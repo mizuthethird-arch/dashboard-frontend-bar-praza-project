@@ -15,11 +15,11 @@ function BrandBand() {
     <div
       role="img"
       aria-label="Bar Praza"
-      className="flex items-center justify-between bg-band px-4 py-4 md:w-[180px] md:flex-col md:justify-center md:gap-6 md:px-0 md:py-12"
+      className="flex items-center justify-between bg-band px-4 py-4 md:w-[130px] md:shrink-0 md:flex-col md:justify-center md:gap-6 md:px-0 md:py-12"
     >
       <div
         aria-hidden="true"
-        className="flex font-display text-[32px] leading-none text-naranja md:flex-col md:gap-4 md:text-[88px]"
+        className="flex font-display text-[32px] leading-none text-naranja md:flex-col md:gap-3 md:text-[96px]"
       >
         {WORDMARK_LETTERS.map((letter, index) => (
           <span key={index}>{letter}</span>
@@ -132,7 +132,7 @@ function ThemeToggle() {
 export function LoginPage() {
   return (
     <main className="flex min-h-dvh flex-col bg-paper font-body text-ink md:h-dvh md:flex-row">
-      <section className="flex flex-col md:h-full md:flex-[999_1_560px] md:flex-row">
+      <section className="flex flex-col md:h-full md:flex-1 md:flex-row">
         <BrandBand />
         <div className="relative min-h-[320px] flex-1 overflow-hidden md:min-h-0">
           <img
@@ -143,7 +143,7 @@ export function LoginPage() {
         </div>
       </section>
 
-      <section className="relative flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 md:flex-[1_1_360px] md:px-6 md:py-10">
+      <section className="relative flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 md:w-[360px] md:shrink-0 md:px-6 md:py-10">
         <ThemeToggle />
 
         <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
