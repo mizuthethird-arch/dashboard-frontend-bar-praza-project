@@ -1,0 +1,117 @@
+/*
+ * Bar Praza design tokens.
+ * Source: "Bar Praza · Sistema de diseño · V1" (Guía de diseño).
+ *
+ * Day is the default. Night applies when <html data-theme="night"> is set.
+ * Every color has a day and a night value. Use the token name, never a raw hex.
+ */
+
+/* ---------- Color: raw values, switched by theme ---------- */
+
+:root {
+  --paper: #e9e1d3; /* page background */
+  --paper-deep: #ddd4c4; /* sunken panels, alternating rows */
+  --ink: #1c1a17; /* text, borders, drawing lines */
+  --ink-muted: #5a5249; /* descriptions, footnotes, secondary text */
+  --band: #1c1a17; /* the PRAZA bar and inverted backgrounds */
+  --on-band: #e9e1d3; /* text and borders on band, both themes */
+  --naranja: #e8892b; /* brand accent, fills only, one per screen */
+  --naranja-text: #9a4e12; /* links and highlighted prices, text-safe */
+  --olive: #55632a; /* secondary accent, low use */
+  --vino: #9c2f24; /* error */
+  --shadow-color: #1c1a17; /* block shadow color */
+}
+
+:root[data-theme='night'] {
+  --paper: #1c1a17;
+  --paper-deep: #262320;
+  --ink: #e9e1d3;
+  --ink-muted: #b3a998;
+  --band: #0f0e0c;
+  --on-band: #e9e1d3;
+  --naranja: #e8892b;
+  --naranja-text: #f0a253;
+  --olive: #a9b56c;
+  --vino: #e58272;
+  --shadow-color: #000000;
+}
+
+/* ---------- Spacing (base 4 px) ---------- */
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+}
+
+/* ---------- Lines and icons ---------- */
+
+:root {
+  --line-hair: 1.5px; /* hairline */
+  --line-ui: 2px; /* interface lines, icon stroke */
+  --line-bold: 3px; /* emphasis */
+  --icon-size: 24px; /* icon grid */
+}
+
+/* ---------- Controls and layout ---------- */
+
+:root {
+  --control-min-height: 48px; /* buttons and fields */
+  --form-max-width: 400px; /* widest form column */
+  --content-max-width: 1120px; /* widest content area */
+  --gutter-mobile: var(--space-4); /* 360 px viewport */
+  --gutter-tablet: var(--space-6); /* 768 px viewport */
+  --gutter-desktop: var(--space-16); /* 1280 px viewport */
+  /* Breakpoints: 360 px (design first), 768 px, 1280 px.
+     Media queries cannot read custom properties, so write the values literally:
+     @media (min-width: 768px) { ... }   @media (min-width: 1280px) { ... } */
+}
+
+/* ---------- Type ---------- */
+
+:root {
+  --typeface-display: Bungee, 'Arial Black', Impact, sans-serif;
+  --typeface-body: Archivo, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Shorthand: weight size/line-height family */
+  --text-display-xl: 400 72px / 72px var(--typeface-display);
+  --text-display-l: 400 48px / 52px var(--typeface-display);
+  --text-display-m: 400 32px / 36px var(--typeface-display);
+  --text-band-label: 400 24px / 24px var(--typeface-display);
+  --text-heading: 700 28px / 34px var(--typeface-body);
+  --text-subheading: 600 20px / 26px var(--typeface-body);
+  --text-body: 400 16px / 24px var(--typeface-body);
+  --text-price: 600 16px / 24px var(--typeface-body);
+  --text-small: 400 14px / 20px var(--typeface-body);
+  --text-caption: 600 12px / 16px var(--typeface-body); /* uppercase, letter-spacing 0.08em */
+  --caption-tracking: 0.08em;
+  /* Rules: two weights per screen at most. Body (16/24, 600) is the primary button label. */
+}
+
+/* ---------- Tailwind v4 theme: utilities for color, font, radius, shadow ---------- */
+
+@theme {
+  --color-paper: var(--paper);
+  --color-paper-deep: var(--paper-deep);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-band: var(--band);
+  --color-on-band: var(--on-band);
+  --color-naranja: var(--naranja);
+  --color-naranja-text: var(--naranja-text);
+  --color-olive: var(--olive);
+  --color-vino: var(--vino);
+
+  --font-display: var(--typeface-display);
+  --font-body: var(--typeface-body);
+
+  --radius-s: 4px;
+  --radius-pill: 999px;
+
+  --shadow-block: 4px 4px 0 0 var(--shadow-color);
+}
