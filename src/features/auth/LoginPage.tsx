@@ -84,6 +84,7 @@ function MoonIcon() {
       strokeLinejoin="round"
     >
       <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+      <circle cx="17.5" cy="6.5" r="1.6" stroke="none" className="fill-naranja" />
     </svg>
   )
 }

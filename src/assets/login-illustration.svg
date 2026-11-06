@@ -71,6 +71,6 @@
         <g transform="matrix(0.994522, -0.104528, 0.104528, 0.994522, -32.5223, 39.438)" color="rgb(28, 26, 23)" fill="rgb(0, 0, 0)" stroke="none">
           <rect x="290" y="300" width="140" height="60" rx="30" fill="rgb(28, 26, 23)" color="rgb(28, 26, 23)" stroke="none"/>
           <path d="M300,348 L266,374 L318,356 Z" fill="rgb(28, 26, 23)" color="rgb(28, 26, 23)" stroke="none"/>
-          <text x="360" y="342" text-anchor="middle" font-family="Bungee, &quot;Arial Black&quot;, Impact, sans-serif" font-size="24px" fill="rgb(28, 26, 23)" color="rgb(28, 26, 23)" stroke="none" dominant-baseline="auto" font-size-adjust="none" font-stretch="100%" font-style="normal" font-variant="normal" font-weight="400" direction="ltr" letter-spacing="normal" text-decoration="none" text-rendering="auto" unicode-bidi="normal" word-spacing="0px" writing-mode="horizontal-tb" user-select="text">¡HOLA!</text>
+          <text x="360" y="342" text-anchor="middle" font-family="Bungee, &quot;Arial Black&quot;, Impact, sans-serif" font-size="24px" fill="rgb(232, 137, 43)" color="rgb(28, 26, 23)" stroke="none" dominant-baseline="auto" font-size-adjust="none" font-stretch="100%" font-style="normal" font-variant="normal" font-weight="400" direction="ltr" letter-spacing="normal" text-decoration="none" text-rendering="auto" unicode-bidi="normal" word-spacing="0px" writing-mode="horizontal-tb" user-select="text">¡HOLA!</text>
         </g>
       </g></g></svg>
