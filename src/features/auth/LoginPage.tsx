@@ -133,7 +133,7 @@ function ThemeToggle() {
 export function LoginPage() {
   return (
     <main className="flex min-h-dvh flex-col bg-paper font-body text-ink md:h-dvh md:flex-row">
-      <section className="flex flex-col md:h-full md:flex-1 md:flex-row">
+      <section className="flex flex-col md:h-full md:flex-[0_0_72.8%] md:flex-row">
         <BrandBand />
         <div className="relative min-h-[320px] flex-1 overflow-hidden md:min-h-0">
           <img
@@ -144,7 +144,7 @@ export function LoginPage() {
         </div>
       </section>
 
-      <section className="relative flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 md:w-[360px] md:shrink-0 md:px-6 md:py-10">
+      <section className="relative flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 md:min-w-[360px] md:px-6 md:py-10">
         <ThemeToggle />
 
         <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
