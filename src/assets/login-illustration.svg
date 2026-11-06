@@ -50,7 +50,7 @@
           <path d="M408,130 Q420,140 432,130" fill="none" stroke="rgb(233, 225, 211)" stroke-width="4px" color="rgb(28, 26, 23)" stroke-linecap="round" stroke-linejoin="round"/>
         </g>
 
-        <g transform="matrix(0.5, 0, 0, 0.5, 240, 315)" stroke="rgb(28, 26, 23)" stroke-width="12px" stroke-linejoin="round" stroke-linecap="round" color="rgb(28, 26, 23)" fill="rgb(0, 0, 0)">
+        <g transform="matrix(0.5, 0, 0, 0.5, 320, 315)" stroke="rgb(28, 26, 23)" stroke-width="12px" stroke-linejoin="round" stroke-linecap="round" color="rgb(28, 26, 23)" fill="rgb(0, 0, 0)">
           <path d="M236,728 V560 Q236,450 360,450 H560 V728 Z" fill="rgb(154, 78, 18)" color="rgb(28, 26, 23)" stroke="rgb(28, 26, 23)" stroke-linecap="round" stroke-linejoin="round" stroke-width="12px"/>
           <g fill="none" stroke-width="10px" color="rgb(28, 26, 23)" stroke="rgb(28, 26, 23)" stroke-linecap="round" stroke-linejoin="round">
             <path d="M250,590 Q360,540 470,580" color="rgb(28, 26, 23)" fill="none" stroke="rgb(28, 26, 23)" stroke-linecap="round" stroke-linejoin="round" stroke-width="10px"/>
