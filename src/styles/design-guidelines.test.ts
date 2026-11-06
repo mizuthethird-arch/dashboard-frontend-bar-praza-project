@@ -32,20 +32,8 @@ const sources = readSourceTree(SRC_DIR)
 const TOKENS_FILE = 'src/styles/tokens.css'
 const tokensCss = sources[TOKENS_FILE]
 
-// Design artwork that ships with fixed day colors. Listed here on purpose, so
-// the exception is visible in review. Add a file only with a reason.
-const FIXED_ARTWORK = new Set([
-  'src/assets/login-illustration.svg',
-  'src/assets/login/arcs.svg',
-  'src/assets/login/bartender.svg',
-  'src/assets/login/hola.svg',
-  'src/assets/login/olive.svg',
-  'src/assets/login/pigeon.svg',
-  'src/assets/login/squiggle.svg',
-])
-
 const isTokenFile = (file: string) => file === TOKENS_FILE
-const isExempt = (file: string) => isTokenFile(file) || FIXED_ARTWORK.has(file)
+const isExempt = (file: string) => isTokenFile(file)
 
 const RAW_COLOR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla)\(/
 const FONT_FAMILY_NAME = /\b(?:Bungee|Archivo|Helvetica Neue|Arial Black|Impact)\b/
@@ -112,9 +100,89 @@ describe('colors', () => {
       '--paper': '#151412',
       '--paper-deep': '#221e1b',
       '--band': '#0c0b09',
-      '--ink': '#efe8d8',
+      '--ink': '#efe7d8',
       '--shadow-color': '#e8892b',
     })
+  })
+})
+
+// The login artwork keeps its own palette: most of the drawing is printed on cream
+// and orange, so it does not follow the interface colours from theme to theme. The
+// shapes that sit on the paper itself are the ones the dark reference recolours.
+describe('artwork palette', () => {
+  const ARTWORK_TOKENS = [
+    '--art-cream',
+    '--art-ink',
+    '--art-orange',
+    '--art-awning',
+    '--art-olive',
+    '--art-vino',
+    '--art-arc',
+    '--art-outline',
+    '--art-squiggle',
+    '--art-banner',
+    '--art-badge',
+    '--art-badge-label',
+  ]
+
+  it('defines the day artwork values', () => {
+    expect(hexTokens(dayBlock)).toMatchObject({
+      '--art-cream': '#e9e1d3',
+      '--art-ink': '#1c1a17',
+      '--art-orange': '#e8892b',
+      '--art-awning': '#9a4e12',
+      '--art-olive': '#55632a',
+      '--art-vino': '#9c2f24',
+      '--art-arc': '#ddd4c4',
+      '--art-outline': '#1c1a17',
+      '--art-squiggle': '#1c1a17',
+      '--art-banner': '#1c1a17',
+      '--art-badge': '#1c1a17',
+      '--art-badge-label': '#e8892b',
+    })
+  })
+
+  it('recolours only what the dark reference recolours', () => {
+    const day = hexTokens(dayBlock)
+    const night = hexTokens(nightBlock)
+
+    // The paper is dark, so the figures that were drawn in ink on the paper come
+    // back in cream, and the two ink accents turn to the reference gold.
+    expect(night['--art-arc']).toBe('#34302a')
+    expect(night['--art-outline']).toBe('#efe7d8')
+    expect(night['--art-squiggle']).toBe('#e3a93b')
+    expect(night['--art-banner']).toBe('#e3a93b')
+    // The badge inverts: an orange plate with a dark label.
+    expect(night['--art-badge']).toBe('#e8892b')
+    expect(night['--art-badge-label']).toBe('#1c1a17')
+
+    // Everything printed on cream or orange is unchanged.
+    for (const token of [
+      '--art-cream',
+      '--art-ink',
+      '--art-orange',
+      '--art-awning',
+      '--art-olive',
+      '--art-vino',
+    ]) {
+      expect(night[token], token).toBe(day[token])
+    }
+  })
+
+  it('exposes every artwork colour as a theme utility', () => {
+    for (const token of ARTWORK_TOKENS) {
+      const utility = token.replace(/^--art-/, '')
+      expect(tokensCss).toContain(`--color-art-${utility}: var(${token});`)
+    }
+  })
+
+  it('draws the figures from the artwork tokens only', () => {
+    const artwork = sources['src/features/auth/LoginArtwork.tsx']
+    expect(artwork, 'the artwork component exists').toBeTruthy()
+    for (const token of ARTWORK_TOKENS) {
+      const utility = token.replace(/^--art-/, '')
+      expect(artwork, utility).toMatch(new RegExp(`(?:fill|stroke)-art-${utility}\\b`))
+    }
   })
 })
 
