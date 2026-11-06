@@ -306,3 +306,59 @@ test.describe('pointer affordance', () => {
     expect(hover.color).toBe(rest.color)
   })
 })
+
+declare global {
+  interface Window {
+    __viewTransitions?: number
+  }
+}
+
+test.describe('theme animation', () => {
+  /** Count the view transitions the page starts, before any app script runs. */
+  async function countViewTransitions(page: Page) {
+    await page.addInitScript(() => {
+      window.__viewTransitions = 0
+      const start = document.startViewTransition?.bind(document)
+      if (!start) return
+      document.startViewTransition = ((update: () => void) => {
+        window.__viewTransitions = (window.__viewTransitions ?? 0) + 1
+        return start(update)
+      }) as typeof document.startViewTransition
+    })
+  }
+
+  test('reveals the new theme with exactly one view transition', async ({ page }) => {
+    await countViewTransitions(page)
+    await openLogin(page)
+
+    await page.getByRole('button', { name: 'Activar modo noche' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+    expect(await page.evaluate(() => window.__viewTransitions)).toBe(1)
+  })
+
+  test('still switches when the browser has no view transitions', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(document, 'startViewTransition', {
+        value: undefined,
+        configurable: true,
+      })
+    })
+    await openLogin(page)
+
+    await page.getByRole('button', { name: 'Activar modo noche' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+  })
+
+  test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' })
+
+    test('switches instantly, without a view transition', async ({ page }) => {
+      await countViewTransitions(page)
+      await openLogin(page)
+
+      await page.getByRole('button', { name: 'Activar modo noche' }).click()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+      expect(await page.evaluate(() => window.__viewTransitions)).toBe(0)
+    })
+  })
+})
