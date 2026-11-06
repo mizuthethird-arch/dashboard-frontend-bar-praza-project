@@ -133,7 +133,7 @@ function ThemeToggle() {
 export function LoginPage() {
   return (
     <main className="flex min-h-dvh flex-col bg-paper font-body text-ink md:h-dvh md:flex-row">
-      <section className="flex flex-col md:h-full md:min-w-0 md:flex-[0_1_auto] md:flex-row">
+      <section className="flex flex-col md:h-full md:max-w-[72.8%] md:min-w-0 md:flex-[0_1_auto] md:flex-row">
         <BrandBand />
         {/* The artwork keeps its own proportions (918 x 900), so it meets the band on the
             left and the form column on the right, as in the design. */}
