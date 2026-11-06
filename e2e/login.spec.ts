@@ -143,3 +143,95 @@ test.describe('reduced motion', () => {
     expect(Number.parseFloat(duration)).toBeLessThan(0.01)
   })
 })
+
+/** Every block of text must wrap inside its box, never be cut off by it. */
+async function clippedText(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('h1, p, button')]
+      .filter((element) => element.scrollWidth > element.clientWidth + 1)
+      .map((element) => element.textContent?.trim().slice(0, 40) ?? ''),
+  )
+}
+
+test.describe('zoom', () => {
+  // Browser zoom shrinks the CSS viewport: 200% of a 1280x800 window is 640x400 CSS px.
+  const ZOOM_CASES = [
+    { window: '1280x800', width: 640, height: 400 },
+    { window: '1440x900', width: 720, height: 450 },
+    { window: '1920x1080', width: 960, height: 540 },
+    // 2560 wide at 200% is still 1280 CSS px, i.e. exactly the desktop breakpoint.
+    { window: '2560x1440', width: 1280, height: 720 },
+  ]
+
+  for (const { window, width, height } of ZOOM_CASES) {
+    test(`keeps the page usable at 200% zoom on ${window}`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await openLogin(page)
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow, `horizontal overflow at 200% zoom on ${window}`).toBeLessThanOrEqual(0)
+      expect(await clippedText(page)).toEqual([])
+
+      const primary = page.getByRole('button', { name: 'Continuar con correo' })
+      await primary.scrollIntoViewIfNeeded()
+      await expect(primary).toBeVisible()
+      const box = await primary.boundingBox()
+      expect(box!.height).toBeGreaterThanOrEqual(44)
+    })
+  }
+
+  test('reflows at 400% zoom without sideways scrolling', async ({ page }) => {
+    // 1.4.10 Reflow: 1280 CSS px of content at 400% zoom is a 320 px viewport.
+    await page.setViewportSize({ width: 320, height: 256 })
+    await openLogin(page)
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(0)
+    expect(await clippedText(page)).toEqual([])
+  })
+})
+
+test.describe('forced colors', () => {
+  test.use({ forcedColors: 'active' })
+
+  test('keeps the content, the artwork and the focus indicator visible', async ({ page }) => {
+    await openLogin(page)
+
+    // Guard the guard: prove the emulation is actually on, not silently ignored.
+    expect(
+      await page.evaluate(() => window.matchMedia('(forced-colors: active)').matches),
+      'forced-colors emulation is active',
+    ).toBe(true)
+
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Continuar con correo' })).toBeVisible()
+
+    // Decorative SVGs are images: they must still paint in a forced palette.
+    const figure = page.locator('img[data-figure]').first()
+    expect(
+      await figure.evaluate((image) => (image as HTMLImageElement).naturalWidth),
+    ).toBeGreaterThan(0)
+
+    // Tab reaches the toggle and the primary action; focus must stay visible.
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    const focus = await page.evaluate(() => {
+      const element = document.activeElement as HTMLElement | null
+      if (!element) return null
+      const styles = getComputedStyle(element)
+      return {
+        name: element.getAttribute('aria-label') ?? element.textContent?.trim() ?? '',
+        outlineStyle: styles.outlineStyle,
+        outlineWidth: Number.parseFloat(styles.outlineWidth),
+      }
+    })
+
+    expect(focus?.name).toContain('Continuar con correo')
+    expect(focus?.outlineStyle).not.toBe('none')
+    expect(focus?.outlineWidth).toBeGreaterThan(0)
+  })
+})
