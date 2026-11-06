@@ -149,6 +149,28 @@ test.describe('theme', () => {
     await page.getByRole('button', { name: 'Activar modo día' }).click()
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'night')
   })
+
+  // The dark reference inverts the controls: a light surface on the dark page, with the
+  // brand orange left for the block shadow instead of the fill.
+  test('uses light control surfaces on the dark page', async ({ page }) => {
+    await openLogin(page)
+    await page.getByRole('button', { name: 'Activar modo noche' }).click()
+    await page.mouse.move(4, 4)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+
+    const primary = page.getByRole('button', { name: 'Continuar con correo' })
+    const rest = await visual(primary)
+    expect(luminance(rest.background), 'button fill is light').toBeGreaterThan(0.6)
+    expect(luminance(rest.color), 'button text is dark').toBeLessThan(0.1)
+    expect(shadowColour(rest.shadow), 'button shadow is brand orange').toBe('rgb(232, 137, 43)')
+
+    const toggle = page.getByRole('button', { name: 'Activar modo día' })
+    const toggleRest = await visual(toggle)
+    expect(luminance(toggleRest.background), 'toggle fill is light').toBeGreaterThan(0.6)
+    expect(shadowColour(toggleRest.shadow), 'toggle shadow is brand orange').toBe(
+      'rgb(232, 137, 43)',
+    )
+  })
 })
 
 test.describe('reduced motion', () => {

@@ -106,6 +106,16 @@ describe('colors', () => {
     const night = Object.keys(hexTokens(nightBlock)).sort()
     expect(night).toEqual(day)
   })
+
+  it('defines the night palette exactly as the dark reference specifies', () => {
+    expect(hexTokens(nightBlock)).toMatchObject({
+      '--paper': '#151412',
+      '--paper-deep': '#221e1b',
+      '--band': '#0c0b09',
+      '--ink': '#efe8d8',
+      '--shadow-color': '#e8892b',
+    })
+  })
 })
 
 describe('fonts', () => {
