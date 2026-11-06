@@ -27,3 +27,28 @@ button:not(:disabled) {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* View change in the form column: the current panel leaves to the right, the next
+   one arrives from the right. The same duration drives the timer in LoginPage. */
+@keyframes panel-leave {
+  to {
+    opacity: 0;
+    transform: translateX(var(--panel-shift));
+  }
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateX(var(--panel-shift));
+  }
+}
+
+[data-motion='leave'] {
+  animation: panel-leave var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  pointer-events: none;
+}
+
+[data-motion='enter'] {
+  animation: panel-enter var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
+}

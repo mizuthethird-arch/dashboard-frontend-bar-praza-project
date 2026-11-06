@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LoginPage } from './LoginPage'
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
   delete document.documentElement.dataset.theme
 })
 
@@ -152,6 +154,76 @@ describe('LoginPage', () => {
 
       expect(screen.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeTruthy()
       expect(screen.getByRole('button', { name: 'Continuar con correo' })).toBeTruthy()
+    })
+
+    describe('panel slide', () => {
+      const stubMotion = (reduce: boolean) => {
+        vi.useFakeTimers()
+        vi.stubGlobal('matchMedia', (query: string) => ({
+          matches: reduce && query.includes('prefers-reduced-motion'),
+        }))
+      }
+      const panel = () => document.querySelector('[data-panel]') as HTMLElement
+
+      it('slides the options out to the right, then the email view in from the right', () => {
+        stubMotion(false)
+        render(<LoginPage />)
+        expect(panel().dataset.panel).toBe('options')
+        expect(panel().dataset.motion).toBe('rest')
+
+        fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+        // The old panel is still on screen while it leaves.
+        expect(screen.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeTruthy()
+        expect(panel().dataset.motion).toBe('leave')
+
+        act(() => {
+          vi.runAllTimers()
+        })
+        expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeTruthy()
+        expect(panel().dataset.panel).toBe('email')
+        expect(panel().dataset.motion).toBe('enter')
+      })
+
+      it('slides the same way when going back', () => {
+        stubMotion(false)
+        render(<LoginPage />)
+        fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+        act(() => {
+          vi.runAllTimers()
+        })
+
+        fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+        expect(panel().dataset.motion).toBe('leave')
+        act(() => {
+          vi.runAllTimers()
+        })
+        expect(screen.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeTruthy()
+        expect(panel().dataset.motion).toBe('enter')
+      })
+
+      it('ignores a second press while the panel is leaving', () => {
+        stubMotion(false)
+        render(<LoginPage />)
+        const open = screen.getByRole('button', { name: 'Continuar con correo' })
+
+        fireEvent.click(open)
+        fireEvent.click(open)
+        act(() => {
+          vi.runAllTimers()
+        })
+
+        expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeTruthy()
+      })
+
+      it('changes view at once when the visitor prefers reduced motion', () => {
+        stubMotion(true)
+        render(<LoginPage />)
+
+        fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+
+        expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeTruthy()
+        expect(panel().dataset.motion).toBe('rest')
+      })
     })
 
     it('does not reload the page when the form is submitted', () => {

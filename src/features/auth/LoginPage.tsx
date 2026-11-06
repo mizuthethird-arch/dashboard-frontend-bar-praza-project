@@ -25,6 +25,12 @@ const PIN_HELP_ID = 'login-pin-help'
 
 type View = 'options' | 'email'
 
+type Motion = 'rest' | 'leave' | 'enter'
+
+// Must match --panel-duration in tokens.css: the new panel mounts when the old one
+// has finished leaving.
+const PANEL_LEAVE_MS = 240
+
 type HeadingRef = React.RefObject<HTMLHeadingElement | null>
 
 function BrandBand() {
@@ -215,6 +221,10 @@ function AccessOptions({ headingRef, onEmail }: { headingRef: HeadingRef; onEmai
           </p>
         </div>
       </div>
+
+      <p className="mt-2 text-center [font:var(--text-caption)] text-ink-muted">
+        Uso interno. Si no tienes acceso, pide ayuda a tu responsable.
+      </p>
     </>
   )
 }
@@ -308,8 +318,30 @@ function EmailSignIn({ headingRef, onBack }: { headingRef: HeadingRef; onBack: (
 
 export function LoginPage() {
   const [view, setView] = useState<View>('options')
+  const [motion, setMotion] = useState<Motion>('rest')
   const headingRef = useRef<HTMLHeadingElement>(null)
   const isFirstRender = useRef(true)
+  const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  useEffect(() => () => clearTimeout(leaveTimer.current), [])
+
+  // The current panel leaves to the right, then the next one arrives from the right.
+  const changeView = (next: View) => {
+    if (motion === 'leave') return
+    // Without matchMedia the motion preference is unknown, so the view just changes.
+    const canAnimate =
+      typeof window.matchMedia === 'function' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!canAnimate) {
+      setView(next)
+      return
+    }
+    setMotion('leave')
+    leaveTimer.current = setTimeout(() => {
+      setView(next)
+      setMotion('enter')
+    }, PANEL_LEAVE_MS)
+  }
 
   // A view change replaces the whole panel, so keyboard and screen-reader users are
   // sent to the new heading instead of being left on a control that no longer exists.
@@ -334,21 +366,17 @@ export function LoginPage() {
         </div>
       </section>
 
-      <section className="flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 xl:py-10">
+      <section className="flex flex-1 flex-col justify-center gap-8 overflow-x-clip bg-paper-deep px-4 py-8 xl:py-10">
         <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
           <ThemeToggle />
-          {view === 'options' ? (
-            <AccessOptions headingRef={headingRef} onEmail={() => setView('email')} />
-          ) : (
-            <EmailSignIn headingRef={headingRef} onBack={() => setView('options')} />
-          )}
+          <div data-panel={view} data-motion={motion} className="flex flex-col gap-6">
+            {view === 'options' ? (
+              <AccessOptions headingRef={headingRef} onEmail={() => changeView('email')} />
+            ) : (
+              <EmailSignIn headingRef={headingRef} onBack={() => changeView('options')} />
+            )}
+          </div>
         </div>
-
-        {view === 'options' && (
-          <p className="[font:var(--text-caption)] text-center text-ink-muted">
-            Uso interno. Si no tienes acceso, pide ayuda a tu responsable.
-          </p>
-        )}
       </section>
     </main>
   )

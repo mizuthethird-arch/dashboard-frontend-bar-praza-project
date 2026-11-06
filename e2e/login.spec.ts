@@ -452,3 +452,47 @@ test.describe('theme animation', () => {
     })
   })
 })
+
+test.describe('view change', () => {
+  test('slides the current panel out to the right, then the next one in from the right', async ({
+    page,
+  }) => {
+    await openLogin(page)
+    const panel = page.locator('[data-panel]')
+
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    expect(await panel.evaluate((el) => getComputedStyle(el).animationName)).toBe('panel-leave')
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeVisible()
+    expect(await panel.evaluate((el) => getComputedStyle(el).animationName)).toBe('panel-enter')
+
+    // Once it has arrived the panel sits still, fully opaque, with no sideways scroll.
+    await expect.poll(() => panel.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
+    const scrolls = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    )
+    expect(scrolls, 'sideways scroll').toBe(false)
+  })
+
+  test('uses the same slide to come back', async ({ page }) => {
+    await openLogin(page)
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Volver' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Continuar con correo' })).toBeVisible()
+  })
+
+  test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' })
+
+    test('changes view without a slide', async ({ page }) => {
+      await openLogin(page)
+      await page.getByRole('button', { name: 'Continuar con correo' }).click()
+
+      await expect(page.locator('[data-panel]')).toHaveAttribute('data-motion', 'rest')
+      await expect(page.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeVisible()
+    })
+  })
+})
