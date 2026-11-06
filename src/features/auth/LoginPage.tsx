@@ -168,7 +168,7 @@ export function LoginPage() {
         </div>
       </section>
 
-      <section className="flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 xl:px-4 xl:py-10">
+      <section className="flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 xl:py-10">
         <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
           <ThemeToggle />
           <div className="flex flex-col gap-2">
@@ -185,11 +185,16 @@ export function LoginPage() {
             </button>
 
             <div className="flex flex-col gap-2">
-              <button type="button" disabled className={SECONDARY_BUTTON}>
+              <button
+                type="button"
+                disabled
+                aria-describedby="pin-help"
+                className={SECONDARY_BUTTON}
+              >
                 <PinIcon />
                 Continuar con PIN
               </button>
-              <p className="[font:var(--text-small)] text-ink-muted">
+              <p id="pin-help" className="[font:var(--text-small)] text-ink-muted">
                 El PIN se activa en los dispositivos en los que ya has iniciado sesión con tu
                 correo.
               </p>
