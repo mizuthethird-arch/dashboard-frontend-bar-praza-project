@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { BrandIllustration } from './BrandIllustration'
 
 const WORDMARK_LETTERS = 'PRAZA'.split('')
@@ -9,16 +10,16 @@ const PRIMARY_BUTTON = `${CONTROL} cursor-pointer border-[length:var(--line-hair
 
 const SECONDARY_BUTTON = `${CONTROL} cursor-not-allowed border-[length:var(--line-hair)] border-dashed border-ink-muted bg-paper text-ink-muted`
 
-function WordMark() {
+function BrandBand() {
   return (
     <div
       role="img"
       aria-label="Bar Praza"
-      className="flex items-end gap-2 md:flex-col md:items-start md:gap-0"
+      className="flex items-center justify-between bg-band px-4 py-4 md:w-[180px] md:flex-col md:justify-center md:gap-6 md:px-0 md:py-12"
     >
       <div
         aria-hidden="true"
-        className="flex font-display text-[40px] leading-none text-naranja md:flex-col md:text-[100px] md:leading-[100px]"
+        className="flex font-display text-[32px] leading-none text-naranja md:flex-col md:gap-4 md:text-[88px]"
       >
         {WORDMARK_LETTERS.map((letter, index) => (
           <span key={index}>{letter}</span>
@@ -26,7 +27,7 @@ function WordMark() {
       </div>
       <span
         aria-hidden="true"
-        className="mb-1 bg-band px-1.5 font-display text-[20px] leading-6 tracking-[6px] text-on-band md:mt-5 md:mb-0 md:self-start md:text-[24px]"
+        className="font-display text-[20px] leading-6 tracking-[6px] text-on-band md:text-[24px]"
       >
         BAR
       </span>
@@ -70,15 +71,77 @@ function PinIcon() {
   )
 }
 
+function MoonIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+    </svg>
+  )
+}
+
+function SunIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+    >
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4" />
+    </svg>
+  )
+}
+
+function ThemeToggle() {
+  const [isNight, setIsNight] = useState(false)
+
+  // Day is the default. Night is the data-theme value the tokens are written for.
+  useEffect(() => {
+    if (isNight) {
+      document.documentElement.dataset.theme = 'night'
+    } else {
+      delete document.documentElement.dataset.theme
+    }
+  }, [isNight])
+
+  return (
+    <button
+      type="button"
+      aria-label={isNight ? 'Activar modo día' : 'Activar modo noche'}
+      onClick={() => setIsNight((value) => !value)}
+      className="absolute top-4 right-4 flex size-12 cursor-pointer items-center justify-center border-[length:var(--line-hair)] border-ink bg-paper text-ink shadow-block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink md:top-6 md:right-6"
+    >
+      {isNight ? <SunIcon /> : <MoonIcon />}
+    </button>
+  )
+}
+
 export function LoginPage() {
   return (
-    <main className="flex min-h-dvh flex-col bg-paper font-body text-ink md:flex-row">
-      <section className="flex flex-col gap-6 px-4 pt-6 md:h-dvh md:flex-[999_1_560px] md:flex-row md:justify-between md:gap-0 md:overflow-hidden md:p-6">
-        <WordMark />
-        <BrandIllustration className="h-auto w-full max-w-[500px] self-end md:h-full md:w-auto" />
+    <main className="flex min-h-dvh flex-col bg-paper font-body text-ink md:h-dvh md:flex-row">
+      <section className="flex flex-col md:h-full md:flex-[999_1_560px] md:flex-row">
+        <BrandBand />
+        <div className="relative min-h-[320px] flex-1 overflow-hidden md:min-h-0">
+          <BrandIllustration className="absolute inset-0 h-full w-full" />
+        </div>
       </section>
 
-      <section className="flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 md:flex-[1_1_360px] md:px-6 md:py-10">
+      <section className="relative flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 md:flex-[1_1_360px] md:px-6 md:py-10">
+        <ThemeToggle />
+
         <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
           <div className="flex flex-col gap-2">
             <h1 className="[font:var(--text-heading)]">Acceso del equipo</h1>

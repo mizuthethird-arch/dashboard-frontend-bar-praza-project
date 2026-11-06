@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LoginPage } from './LoginPage'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  delete document.documentElement.dataset.theme
+})
 
 describe('LoginPage', () => {
   it('shows the team access heading and the brand name', () => {
@@ -25,5 +28,15 @@ describe('LoginPage', () => {
 
     const button = screen.getByRole('button', { name: 'Continuar con PIN' }) as HTMLButtonElement
     expect(button.disabled).toBe(true)
+  })
+
+  it('switches to the night theme and back', () => {
+    render(<LoginPage />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Activar modo noche' }))
+    expect(document.documentElement.dataset.theme).toBe('night')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Activar modo día' }))
+    expect(document.documentElement.dataset.theme).toBeUndefined()
   })
 })
