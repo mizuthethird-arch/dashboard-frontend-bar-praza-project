@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const PHONE = { width: 390, height: 844 }
 const COMPACT_WIDTHS = [320, 390, 768, 1024, 1279]
@@ -7,6 +7,27 @@ const DESKTOP_WIDTHS = [1280, 1440]
 async function openLogin(page: Page) {
   await page.goto('/auth/login')
   await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
+}
+
+/** The four computed colours that make up a control's rest or hover look. */
+async function visual(locator: Locator) {
+  return locator.evaluate((element) => {
+    const styles = getComputedStyle(element)
+    return {
+      color: styles.color,
+      background: styles.backgroundColor,
+      border: styles.borderColor,
+      shadow: styles.boxShadow,
+    }
+  })
+}
+
+/**
+ * The block colour of a computed box-shadow. Tailwind composes several layers
+ * (inset, ring, offset, ring, shadow); the block shadow is the last colour.
+ */
+function shadowColour(shadow: string) {
+  return shadow.match(/rgba?\([^)]+\)/g)?.at(-1) ?? ''
 }
 
 /** WCAG 2.1 relative luminance of an rgb() colour string. */
@@ -233,5 +254,55 @@ test.describe('forced colors', () => {
     expect(focus?.name).toContain('Continuar con correo')
     expect(focus?.outlineStyle).not.toBe('none')
     expect(focus?.outlineWidth).toBeGreaterThan(0)
+  })
+})
+
+test.describe('pointer affordance', () => {
+  test('every enabled control shows a pointer cursor', async ({ page }) => {
+    await openLogin(page)
+
+    const controls = await page.evaluate(() =>
+      [...document.querySelectorAll('button')].map((button) => ({
+        name: button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '',
+        disabled: (button as HTMLButtonElement).disabled,
+        cursor: getComputedStyle(button).cursor,
+      })),
+    )
+
+    expect(controls.length).toBeGreaterThan(0)
+    for (const control of controls) {
+      expect(control.cursor, `${control.name}`).toBe(control.disabled ? 'not-allowed' : 'pointer')
+    }
+  })
+
+  // The design rule: hovering a control shows its active version. The fill and the
+  // text swap places, and the block shadow takes the colour the fill had at rest.
+  for (const name of ['Continuar con correo', 'Activar modo noche']) {
+    test(`inverts "${name}" on hover`, async ({ page }) => {
+      await openLogin(page)
+      const control = page.getByRole('button', { name })
+      const rest = await visual(control)
+
+      await control.hover()
+      const hover = await visual(control)
+
+      expect(hover.background, 'hovered fill').toBe(rest.color)
+      expect(hover.color, 'hovered text').toBe(rest.background)
+      expect(hover.border, 'hovered border follows the text').toBe(rest.background)
+      expect(shadowColour(hover.shadow), 'hovered shadow').toBe(rest.background)
+      expect(shadowColour(rest.shadow), 'resting shadow').toBe(rest.color)
+    })
+  }
+
+  test('leaves the disabled control without a hover treatment', async ({ page }) => {
+    await openLogin(page)
+    const disabled = page.getByRole('button', { name: 'Continuar con PIN' })
+    const rest = await visual(disabled)
+
+    await disabled.hover({ force: true })
+    const hover = await visual(disabled)
+
+    expect(hover.background).toBe(rest.background)
+    expect(hover.color).toBe(rest.color)
   })
 })

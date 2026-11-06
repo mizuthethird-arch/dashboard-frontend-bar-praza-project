@@ -136,4 +136,7 @@
   --radius-pill: 999px;
 
   --shadow-block: 4px 4px 0 0 var(--shadow-color);
+  /* Hover state: the block shadow takes the colour the fill had at rest. */
+  --shadow-block-naranja: 4px 4px 0 0 var(--naranja);
+  --shadow-block-paper: 4px 4px 0 0 var(--paper);
 }
