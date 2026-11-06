@@ -19,7 +19,7 @@ function BrandBand() {
     >
       <div
         aria-hidden="true"
-        className="flex font-display text-[32px] leading-none text-naranja md:flex-col md:gap-3 md:text-[96px]"
+        className="flex text-naranja [font:var(--text-display-m)] md:flex-col md:gap-8 md:[font:var(--text-display-xl)]"
       >
         {WORDMARK_LETTERS.map((letter, index) => (
           <span key={index}>{letter}</span>
@@ -27,7 +27,7 @@ function BrandBand() {
       </div>
       <span
         aria-hidden="true"
-        className="font-display text-[20px] leading-6 tracking-[6px] text-on-band md:text-[24px]"
+        className="tracking-[var(--caption-tracking)] text-on-band [font:var(--text-band-label)]"
       >
         BAR
       </span>
