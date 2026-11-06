@@ -368,6 +368,22 @@ test.describe('pointer affordance', () => {
     })
   }
 
+  for (const name of ['Iniciar sesión', 'Enviarme un enlace mágico']) {
+    test(`inverts "${name}" on hover in the email view`, async ({ page }) => {
+      await openLogin(page)
+      await page.getByRole('button', { name: 'Continuar con correo' }).click()
+      const control = page.getByRole('button', { name, exact: true })
+      const rest = await visual(control)
+
+      await control.hover()
+      const hover = await visual(control)
+
+      expect(hover.background, 'hovered fill').toBe(rest.color)
+      expect(hover.color, 'hovered text').toBe(rest.background)
+      expect(shadowColour(hover.shadow), 'hovered shadow').toBe(rest.background)
+    })
+  }
+
   test('leaves the disabled control without a hover treatment', async ({ page }) => {
     await openLogin(page)
     const disabled = page.getByRole('button', { name: 'Continuar con PIN' })
