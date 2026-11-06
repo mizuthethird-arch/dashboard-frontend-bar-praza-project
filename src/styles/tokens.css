@@ -16,6 +16,7 @@
   --band: #1c1a17; /* the PRAZA bar and inverted backgrounds */
   --on-band: #e9e1d3; /* text and borders on band, both themes */
   --naranja: #e8892b; /* brand accent, fills only, one per screen */
+  --on-naranja: #1c1a17; /* text on the brand fill, dark in both themes */
   --naranja-text: #9a4e12; /* links and highlighted prices, text-safe */
   --olive: #55632a; /* secondary accent, low use */
   --vino: #9c2f24; /* error */
@@ -30,6 +31,7 @@
   --band: #0f0e0c;
   --on-band: #e9e1d3;
   --naranja: #e8892b;
+  --on-naranja: #1c1a17;
   --naranja-text: #f0a253;
   --olive: #a9b56c;
   --vino: #e58272;
@@ -64,6 +66,11 @@
   --control-min-height: 48px; /* buttons and fields */
   --form-max-width: 400px; /* widest form column */
   --content-max-width: 1120px; /* widest content area */
+  --band-width: 130px; /* the PRAZA bar on the desktop layout */
+  --form-column-min: 392px; /* the form column keeps this width beside the artwork */
+  --artwork-view-height: 45dvh; /* artwork view on the compact layout */
+  /* The artwork column may never squeeze the form below its minimum width. */
+  --artwork-column-max: calc(100vw - var(--band-width) - var(--form-column-min));
   --gutter-mobile: var(--space-4); /* 360 px viewport */
   --gutter-tablet: var(--space-6); /* 768 px viewport */
   --gutter-desktop: var(--space-16); /* 1280 px viewport */
@@ -94,6 +101,7 @@
   /* Login wordmark: scales with the viewport height, as in the design. */
   --wordmark-letter-size: 11.2vh;
   --wordmark-label-size: 2.72vh;
+  --wordmark-label-gap: 2.24vh;
   --wordmark-gap: 1vh;
   --wordmark-tracking: 0.25em;
 
@@ -116,6 +124,7 @@
   --color-band: var(--band);
   --color-on-band: var(--on-band);
   --color-naranja: var(--naranja);
+  --color-on-naranja: var(--on-naranja);
   --color-naranja-text: var(--naranja-text);
   --color-olive: var(--olive);
   --color-vino: var(--vino);

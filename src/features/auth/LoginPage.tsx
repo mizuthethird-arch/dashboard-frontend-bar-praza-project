@@ -22,16 +22,18 @@ const ARTWORK_LAYERS = [
 const CONTROL =
   'flex min-h-[var(--control-min-height)] w-full items-center justify-center gap-3 px-6 py-3 [font:var(--text-price)]'
 
-const PRIMARY_BUTTON = `${CONTROL} cursor-pointer border-[length:var(--line-hair)] border-ink bg-naranja text-ink shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink`
+const PRIMARY_BUTTON = `${CONTROL} cursor-pointer border-[length:var(--line-hair)] border-ink bg-naranja text-on-naranja shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink`
 
 const SECONDARY_BUTTON = `${CONTROL} cursor-not-allowed border-[length:var(--line-hair)] border-dashed border-ink-muted bg-paper text-ink-muted`
+
+const PIN_HELP_ID = 'login-pin-help'
 
 function BrandBand() {
   return (
     <div
       role="img"
       aria-label="Bar Praza"
-      className="flex w-[var(--band-width-mobile)] shrink-0 flex-col items-center justify-center gap-[2.24vh] bg-band px-0 py-6 xl:w-[130px]"
+      className="flex w-[var(--band-width-mobile)] shrink-0 flex-col items-center justify-center gap-[var(--wordmark-label-gap)] bg-band px-0 py-6 xl:w-[var(--band-width)]"
     >
       <div
         aria-hidden="true"
@@ -153,9 +155,9 @@ export function LoginPage() {
           From xl up they sit side by side, and the artwork column keeps the
           artwork's own frame (918.4109 x 900.4559) so the figures always fill it
           at their natural scale instead of leaving a gap on the right. */}
-      <section className="flex h-[45dvh] flex-row overflow-hidden xl:h-full xl:min-w-0 xl:flex-none">
+      <section className="flex h-[var(--artwork-view-height)] flex-row overflow-hidden xl:h-full xl:min-w-0 xl:flex-none">
         <BrandBand />
-        <div className="relative min-h-0 flex-1 overflow-hidden [container-type:size] xl:aspect-[918.4109/900.4559] xl:h-full xl:min-w-0 xl:flex-none xl:max-w-[calc(100vw-522px)]">
+        <div className="relative min-h-0 flex-1 overflow-hidden [container-type:size] xl:aspect-[918.4109/900.4559] xl:h-full xl:min-w-0 xl:flex-none xl:max-w-[var(--artwork-column-max)]">
           {ARTWORK_LAYERS.map(({ name, src }) => (
             <img
               key={name}
@@ -188,13 +190,13 @@ export function LoginPage() {
               <button
                 type="button"
                 disabled
-                aria-describedby="pin-help"
+                aria-describedby={PIN_HELP_ID}
                 className={SECONDARY_BUTTON}
               >
                 <PinIcon />
                 Continuar con PIN
               </button>
-              <p id="pin-help" className="[font:var(--text-small)] text-ink-muted">
+              <p id={PIN_HELP_ID} className="[font:var(--text-small)] text-ink-muted">
                 El PIN se activa en los dispositivos en los que ya has iniciado sesión con tu
                 correo.
               </p>
