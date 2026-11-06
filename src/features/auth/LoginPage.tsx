@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BrandIllustration } from './BrandIllustration'
+import illustrationUrl from '../../assets/login-illustration.svg'
 
 const WORDMARK_LETTERS = 'PRAZA'.split('')
 
@@ -135,7 +135,11 @@ export function LoginPage() {
       <section className="flex flex-col md:h-full md:flex-[999_1_560px] md:flex-row">
         <BrandBand />
         <div className="relative min-h-[320px] flex-1 overflow-hidden md:min-h-0">
-          <BrandIllustration className="absolute inset-0 h-full w-full" />
+          <img
+            src={illustrationUrl}
+            alt=""
+            className="absolute inset-0 h-full w-full object-contain object-bottom"
+          />
         </div>
       </section>
 
