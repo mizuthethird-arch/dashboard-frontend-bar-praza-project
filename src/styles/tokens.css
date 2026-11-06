@@ -90,6 +90,12 @@
   --text-small: 400 14px / 20px var(--typeface-body);
   --text-caption: 600 12px / 16px var(--typeface-body); /* uppercase, letter-spacing 0.08em */
   --caption-tracking: 0.08em;
+
+  /* Login wordmark: scales with the viewport height, as in the design. */
+  --wordmark-letter-size: 11.2vh;
+  --wordmark-label-size: 2.72vh;
+  --wordmark-gap: 1vh;
+  --wordmark-tracking: 0.25em;
   /* Rules: two weights per screen at most. Body (16/24, 600) is the primary button label. */
 }
 
