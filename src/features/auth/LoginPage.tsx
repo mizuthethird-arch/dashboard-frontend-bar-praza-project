@@ -15,11 +15,11 @@ function BrandBand() {
     <div
       role="img"
       aria-label="Bar Praza"
-      className="flex items-center justify-between bg-band px-4 py-4 md:w-[130px] md:shrink-0 md:flex-col md:justify-center md:gap-6 md:px-0 md:py-12"
+      className="flex items-center justify-between bg-band px-4 py-4 md:w-[130px] md:shrink-0 md:flex-col md:justify-center md:gap-[2.24vh] md:px-0 md:py-6"
     >
       <div
         aria-hidden="true"
-        className="flex text-naranja [font:var(--text-display-m)] md:flex-col md:gap-8 md:[font:var(--text-display-xl)]"
+        className="flex text-naranja [font:var(--text-display-m)] md:flex-col md:gap-[var(--wordmark-gap)] md:text-[length:var(--wordmark-letter-size)] md:leading-none"
       >
         {WORDMARK_LETTERS.map((letter, index) => (
           <span key={index}>{letter}</span>
@@ -27,7 +27,7 @@ function BrandBand() {
       </div>
       <span
         aria-hidden="true"
-        className="tracking-[var(--caption-tracking)] text-on-band [font:var(--text-band-label)]"
+        className="tracking-[var(--wordmark-tracking)] text-on-band [font:var(--text-band-label)] md:text-[length:var(--wordmark-label-size)] md:leading-none"
       >
         BAR
       </span>
@@ -123,7 +123,7 @@ function ThemeToggle() {
       type="button"
       aria-label={isNight ? 'Activar modo día' : 'Activar modo noche'}
       onClick={() => setIsNight((value) => !value)}
-      className="absolute top-4 right-4 flex size-12 cursor-pointer items-center justify-center border-[length:var(--line-hair)] border-ink bg-paper text-ink shadow-block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink md:top-6 md:right-6"
+      className="flex size-12 cursor-pointer items-center justify-center self-end border-[length:var(--line-hair)] border-ink bg-paper text-ink shadow-block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
     >
       {isNight ? <SunIcon /> : <MoonIcon />}
     </button>
@@ -133,21 +133,22 @@ function ThemeToggle() {
 export function LoginPage() {
   return (
     <main className="flex min-h-dvh flex-col bg-paper font-body text-ink md:h-dvh md:flex-row">
-      <section className="flex flex-col md:h-full md:flex-[0_0_72.8%] md:flex-row">
+      <section className="flex flex-col md:h-full md:min-w-0 md:flex-[0_1_auto] md:flex-row">
         <BrandBand />
-        <div className="relative min-h-[320px] flex-1 overflow-hidden md:min-h-0">
+        {/* The artwork keeps its own proportions (918 x 900), so it meets the band on the
+            left and the form column on the right, as in the design. */}
+        <div className="relative min-h-[320px] flex-1 overflow-hidden md:h-full md:min-h-0 md:min-w-0 md:flex-[0_1_auto] md:aspect-[918.41/900.46]">
           <img
             src={illustrationUrl}
             alt=""
-            className="absolute inset-0 h-full w-full object-contain object-bottom"
+            className="absolute inset-0 h-full w-full object-contain object-left-bottom"
           />
         </div>
       </section>
 
-      <section className="relative flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 md:min-w-[360px] md:px-6 md:py-10">
-        <ThemeToggle />
-
+      <section className="flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 md:min-w-[360px] md:px-4 md:py-10">
         <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
+          <ThemeToggle />
           <div className="flex flex-col gap-2">
             <h1 className="[font:var(--text-heading)]">Acceso del equipo</h1>
             <p className="[font:var(--text-body)] text-ink-muted">
