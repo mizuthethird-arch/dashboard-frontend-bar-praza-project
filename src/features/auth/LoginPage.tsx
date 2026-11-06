@@ -19,13 +19,6 @@ const ARTWORK_LAYERS = [
   { name: 'hola', src: holaUrl },
 ]
 
-// Every layer is as tall as the artwork fits in the view: the shorter of the
-// view's height and its width scaled to the artwork's shape (0.98045 is the
-// artwork's height over its width). Each layer's width follows from its own
-// SVG, so the layers share one scale and one origin, and an SVG may be wider
-// than the artwork (the arcs are).
-const ARTWORK_HEIGHT = 'min(100cqh, calc(100cqw * 0.98045))'
-
 const CONTROL =
   'flex min-h-[var(--control-min-height)] w-full items-center justify-center gap-3 px-6 py-3 [font:var(--text-price)]'
 
@@ -38,11 +31,11 @@ function BrandBand() {
     <div
       role="img"
       aria-label="Bar Praza"
-      className="flex items-center justify-between bg-band px-4 py-4 md:w-[130px] md:shrink-0 md:flex-col md:justify-center md:gap-[2.24vh] md:px-0 md:py-6"
+      className="flex w-[var(--band-width-mobile)] shrink-0 flex-col items-center justify-center gap-[2.24vh] bg-band px-0 py-6 xl:w-[130px]"
     >
       <div
         aria-hidden="true"
-        className="flex text-naranja [font:var(--text-display-m)] md:flex-col md:gap-[var(--wordmark-gap)] md:text-[length:var(--wordmark-letter-size)] md:leading-none"
+        className="flex flex-col gap-[var(--wordmark-gap-mobile)] text-naranja [font-family:var(--typeface-display)] text-[length:var(--wordmark-letter-size-mobile)] leading-none xl:gap-[var(--wordmark-gap)] xl:text-[length:var(--wordmark-letter-size)]"
       >
         {WORDMARK_LETTERS.map((letter, index) => (
           <span key={index}>{letter}</span>
@@ -50,7 +43,7 @@ function BrandBand() {
       </div>
       <span
         aria-hidden="true"
-        className="tracking-[var(--wordmark-tracking)] text-on-band [font:var(--text-band-label)] md:text-[length:var(--wordmark-label-size)] md:leading-none"
+        className="tracking-[var(--wordmark-tracking)] text-on-band [font:var(--text-band-label-mobile)] xl:text-[length:var(--wordmark-label-size)] xl:leading-none"
       >
         BAR
       </span>
@@ -155,29 +148,27 @@ function ThemeToggle() {
 
 export function LoginPage() {
   return (
-    <main className="flex min-h-dvh flex-col bg-paper font-body text-ink md:h-dvh md:flex-row">
-      {/* The left view takes the rest of the width and clips its artwork, so nothing
-          spills into the form column. */}
-      <section className="flex flex-col overflow-hidden md:h-full md:min-w-0 md:flex-none md:flex-row">
+    <main className="flex min-h-dvh flex-col bg-paper font-body text-ink xl:h-dvh xl:flex-row">
+      {/* Compact layout (below xl): the artwork view on top, the form below it.
+          From xl up they sit side by side, and the artwork column keeps the
+          artwork's own frame (918.4109 x 900.4559) so the figures always fill it
+          at their natural scale instead of leaving a gap on the right. */}
+      <section className="flex h-[45dvh] flex-row overflow-hidden xl:h-full xl:min-w-0 xl:flex-none">
         <BrandBand />
-        {/* The artwork column keeps the artwork's own frame (918.4109 x 900.4559),
-            so the figures always fill it at their natural scale instead of leaving
-            a gap on the right when the viewport is wider than the design. */}
-        <div className="relative min-h-[320px] flex-1 overflow-hidden [container-type:size] md:aspect-[918.4109/900.4559] md:h-full md:min-h-0 md:min-w-0 md:flex-none">
+        <div className="relative min-h-0 flex-1 overflow-hidden [container-type:size] xl:aspect-[918.4109/900.4559] xl:h-full xl:min-w-0 xl:flex-none xl:max-w-[calc(100vw-522px)]">
           {ARTWORK_LAYERS.map(({ name, src }) => (
             <img
               key={name}
               src={src}
               alt=""
               data-figure={name}
-              className="absolute bottom-0 left-0 w-auto max-w-none"
-              style={{ height: ARTWORK_HEIGHT }}
+              className="absolute top-1/2 left-0 h-[max(100cqh,calc(100cqw*0.98045))] w-auto max-w-none -translate-y-1/2"
             />
           ))}
         </div>
       </section>
 
-      <section className="flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 md:flex-1 md:px-4 md:py-10">
+      <section className="flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 xl:px-4 xl:py-10">
         <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
           <ThemeToggle />
           <div className="flex flex-col gap-2">

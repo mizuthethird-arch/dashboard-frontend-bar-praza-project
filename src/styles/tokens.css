@@ -96,6 +96,13 @@
   --wordmark-label-size: 2.72vh;
   --wordmark-gap: 1vh;
   --wordmark-tracking: 0.25em;
+
+  /* Compact layout (below the desktop breakpoint): the band narrows to a spine and
+     the wordmark keeps a fixed size instead of following the viewport height. */
+  --band-width-mobile: 76px;
+  --wordmark-letter-size-mobile: 43px;
+  --wordmark-gap-mobile: 0.5vh;
+  --text-band-label-mobile: 400 12px / 12px var(--typeface-display);
   /* Rules: two weights per screen at most. Body (16/24, 600) is the primary button label. */
 }
 
