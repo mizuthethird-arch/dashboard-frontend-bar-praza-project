@@ -1,0 +1,21 @@
+{
+  "name": "bar-praza-frontend",
+  "dockerComposeFile": ["../compose.yaml"],
+  "service": "frontend",
+  "workspaceFolder": "/app",
+  "forwardPorts": [5283],
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "bradlc.vscode-tailwindcss",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode"
+      ],
+      "settings": {
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.formatOnSave": true,
+        "eslint.workingDirectories": [{ "mode": "auto" }]
+      }
+    }
+  }
+}
