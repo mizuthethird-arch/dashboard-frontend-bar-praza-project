@@ -141,7 +141,7 @@ export function LoginPage() {
           <img
             src={illustrationUrl}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover object-bottom"
+            className="absolute inset-0 h-full w-full object-contain object-left-bottom"
           />
         </div>
       </section>
