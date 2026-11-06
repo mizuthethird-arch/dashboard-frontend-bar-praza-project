@@ -22,7 +22,7 @@
   --shadow-color: #1c1a17; /* block shadow color */
 }
 
-:root[data-theme="night"] {
+:root[data-theme='night'] {
   --paper: #1c1a17;
   --paper-deep: #262320;
   --ink: #e9e1d3;
@@ -75,8 +75,8 @@
 /* ---------- Type ---------- */
 
 :root {
-  --typeface-display: Bungee, "Arial Black", Impact, sans-serif;
-  --typeface-body: Archivo, "Helvetica Neue", Arial, sans-serif;
+  --typeface-display: Bungee, 'Arial Black', Impact, sans-serif;
+  --typeface-body: Archivo, 'Helvetica Neue', Arial, sans-serif;
 
   /* Shorthand: weight size/line-height family */
   --text-display-xl: 400 72px / 72px var(--typeface-display);
