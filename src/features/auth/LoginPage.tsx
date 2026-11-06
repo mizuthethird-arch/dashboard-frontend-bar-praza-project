@@ -1,25 +1,9 @@
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
-import arcsUrl from '../../assets/login/arcs.svg'
-import bartenderUrl from '../../assets/login/bartender.svg'
-import holaUrl from '../../assets/login/hola.svg'
-import oliveUrl from '../../assets/login/olive.svg'
-import pigeonUrl from '../../assets/login/pigeon.svg'
-import squiggleUrl from '../../assets/login/squiggle.svg'
 import { revealOriginFrom, startThemeReveal } from '../theme/theme-reveal'
+import { LoginArtwork } from './LoginArtwork'
 
 const WORDMARK_LETTERS = 'PRAZA'.split('')
-
-// Each figure is its own SVG and its own layer, so moving one leaves the others
-// where they are. Listed back to front.
-const ARTWORK_LAYERS = [
-  { name: 'arcs', src: arcsUrl },
-  { name: 'squiggle', src: squiggleUrl },
-  { name: 'bartender', src: bartenderUrl },
-  { name: 'olive', src: oliveUrl },
-  { name: 'pigeon', src: pigeonUrl },
-  { name: 'hola', src: holaUrl },
-]
 
 const CONTROL =
   'flex min-h-[var(--control-min-height)] w-full items-center justify-center gap-3 px-6 py-3 [font:var(--text-price)]'
@@ -178,15 +162,7 @@ export function LoginPage() {
       <section className="flex h-[var(--artwork-view-height)] flex-row overflow-hidden xl:h-full xl:min-w-0 xl:flex-none">
         <BrandBand />
         <div className="relative min-h-0 flex-1 overflow-hidden [container-type:size] xl:aspect-[918.4109/900.4559] xl:h-full xl:min-w-0 xl:flex-none xl:max-w-[var(--artwork-column-max)]">
-          {ARTWORK_LAYERS.map(({ name, src }) => (
-            <img
-              key={name}
-              src={src}
-              alt=""
-              data-figure={name}
-              className="absolute top-1/2 left-0 h-[max(100cqh,calc(100cqw*0.98045))] w-auto max-w-none -translate-y-1/2"
-            />
-          ))}
+          <LoginArtwork />
         </div>
       </section>
 

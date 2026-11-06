@@ -26,7 +26,7 @@
 :root[data-theme='night'] {
   --paper: #151412;
   --paper-deep: #221e1b;
-  --ink: #efe8d8;
+  --ink: #efe7d8;
   --ink-muted: #b3a998;
   --band: #0c0b09;
   --on-band: #e9e1d3;
@@ -37,12 +37,49 @@
   --vino: #e58272;
   --shadow-color: #e8892b;
 
+  /* Artwork: the figures printed on cream and orange keep their palette, because
+     they never touch the page. The shapes drawn straight on the paper do follow
+     the theme: the arcs sink into the dark, the ink lines become the reference
+     gold, the outline becomes cream, and the badge flips to an orange plate. */
+  --art-cream: #e9e1d3;
+  --art-ink: #1c1a17;
+  --art-orange: #e8892b;
+  --art-awning: #9a4e12;
+  --art-olive: #55632a;
+  --art-vino: #9c2f24;
+  --art-arc: #34302a;
+  --art-outline: #efe7d8;
+  --art-squiggle: #e3a93b;
+  --art-banner: #e3a93b;
+  --art-badge: #e8892b;
+  --art-badge-label: #1c1a17;
+
   /* In the dark theme the controls invert: the light ink becomes the fill, the paper
      becomes the text, and the brand colour moves from the fill to the block shadow. */
   --action-fill: var(--ink);
   --action-text: var(--paper);
   --icon-fill: var(--ink);
   --icon-text: var(--paper);
+}
+
+/* ---------- Artwork (login illustration) ---------- */
+
+/* The illustration is printed artwork, so it owns a palette instead of borrowing
+   the interface colours: most of the drawing sits on cream or orange, and those
+   fills must stay put in both themes. The night values live in the block above. */
+:root {
+  --art-cream: #e9e1d3; /* cream plates, signs and leaves */
+  --art-ink: #1c1a17; /* outlines and details printed on cream and orange */
+  --art-orange: #e8892b; /* the brand fill inside the drawing */
+  --art-awning: #9a4e12; /* the deep orange awning */
+  --art-olive: #55632a; /* olives */
+  --art-vino: #9c2f24; /* berries */
+  --art-arc: #ddd4c4; /* the two arcs behind the figures */
+  --art-outline: #1c1a17; /* the figures drawn on the paper, i.e. the olive branch */
+  --art-squiggle: #1c1a17; /* the thin sway line */
+  --art-banner: #1c1a17; /* the curved banner over the shop */
+  --art-badge: #1c1a17; /* the ¡HOLA! plate */
+  --art-badge-label: #e8892b; /* the ¡HOLA! lettering */
 }
 
 /* ---------- Spacing (base 4 px) ---------- */
@@ -156,6 +193,19 @@
   --color-icon-text: var(--icon-text);
   --color-icon-invert: var(--icon-invert-fill);
   --color-icon-invert-text: var(--icon-invert-text);
+
+  --color-art-cream: var(--art-cream);
+  --color-art-ink: var(--art-ink);
+  --color-art-orange: var(--art-orange);
+  --color-art-awning: var(--art-awning);
+  --color-art-olive: var(--art-olive);
+  --color-art-vino: var(--art-vino);
+  --color-art-arc: var(--art-arc);
+  --color-art-outline: var(--art-outline);
+  --color-art-squiggle: var(--art-squiggle);
+  --color-art-banner: var(--art-banner);
+  --color-art-badge: var(--art-badge);
+  --color-art-badge-label: var(--art-badge-label);
 
   --font-display: var(--typeface-display);
   --font-body: var(--typeface-body);

@@ -173,6 +173,57 @@ test.describe('theme', () => {
   })
 })
 
+test.describe('artwork colours', () => {
+  // The reference sheet prints the illustration on its own palette: cream and
+  // orange keep the drawing visible, so those figures never change. Only the
+  // shapes drawn straight on the paper do — the arcs recede into the dark page,
+  // the ink accents and the outline turn gold and cream, and the badge flips to
+  // an orange plate with a dark label.
+  const ARTWORK_PAINT: Record<
+    'day' | 'night',
+    Record<string, { fill?: string; stroke?: string }>
+  > = {
+    day: {
+      arcs: { stroke: 'rgb(221, 212, 196)' },
+      squiggle: { stroke: 'rgb(28, 26, 23)' },
+      outline: { stroke: 'rgb(28, 26, 23)' },
+      banner: { fill: 'rgb(28, 26, 23)' },
+      badge: { fill: 'rgb(28, 26, 23)' },
+      'badge-label': { fill: 'rgb(232, 137, 43)' },
+      awning: { fill: 'rgb(154, 78, 18)' },
+    },
+    night: {
+      arcs: { stroke: 'rgb(52, 48, 42)' },
+      squiggle: { stroke: 'rgb(227, 169, 59)' },
+      outline: { stroke: 'rgb(239, 231, 216)' },
+      banner: { fill: 'rgb(227, 169, 59)' },
+      badge: { fill: 'rgb(232, 137, 43)' },
+      'badge-label': { fill: 'rgb(28, 26, 23)' },
+      awning: { fill: 'rgb(154, 78, 18)' },
+    },
+  }
+
+  for (const theme of ['day', 'night'] as const) {
+    test(`matches the ${theme} reference colours`, async ({ page }) => {
+      await openLogin(page)
+      if (theme === 'night') await page.getByRole('button', { name: 'Activar modo noche' }).click()
+
+      for (const [part, paints] of Object.entries(ARTWORK_PAINT[theme])) {
+        for (const [property, expected] of Object.entries(paints)) {
+          const actual = await page
+            .locator(`[data-part="${part}"]`)
+            .first()
+            .evaluate(
+              (element, name) => getComputedStyle(element)[name as 'fill' | 'stroke'],
+              property,
+            )
+          expect(actual, `${part} ${property} in the ${theme} theme`).toBe(expected)
+        }
+      }
+    })
+  }
+})
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' })
 
@@ -253,11 +304,12 @@ test.describe('forced colors', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Continuar con correo' })).toBeVisible()
 
-    // Decorative SVGs are images: they must still paint in a forced palette.
-    const figure = page.locator('img[data-figure]').first()
-    expect(
-      await figure.evaluate((image) => (image as HTMLImageElement).naturalWidth),
-    ).toBeGreaterThan(0)
+    // Decorative SVG is inline: it must still paint, and it must still be sized.
+    const figure = page.locator('svg[data-figure]').first()
+    await expect(figure).toBeVisible()
+    const figureBox = await figure.boundingBox()
+    expect(figureBox!.width).toBeGreaterThan(100)
+    expect(figureBox!.height).toBeGreaterThan(100)
 
     // Tab reaches the toggle and the primary action; focus must stay visible.
     await page.keyboard.press('Tab')
