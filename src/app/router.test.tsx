@@ -21,4 +21,12 @@ describe('routes', () => {
     await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
     expect(router.state.location.pathname).toBe('/auth/login')
   })
+
+  it('sends an unknown path to the login page', async () => {
+    const router = createMemoryRouter(routes, { initialEntries: ['/does-not-exist'] })
+    render(<RouterProvider router={router} />)
+
+    await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
+    expect(router.state.location.pathname).toBe('/auth/login')
+  })
 })

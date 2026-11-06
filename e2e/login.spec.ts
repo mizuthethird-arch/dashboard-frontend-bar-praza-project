@@ -1,0 +1,237 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const PHONE = { width: 390, height: 844 }
+const COMPACT_WIDTHS = [320, 390, 768, 1024, 1279]
+const DESKTOP_WIDTHS = [1280, 1440]
+
+async function openLogin(page: Page) {
+  await page.goto('/auth/login')
+  await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
+}
+
+/** WCAG 2.1 relative luminance of an rgb() colour string. */
+function luminance(colour: string) {
+  const channels = (colour.match(/\d+(?:\.\d+)?/g) ?? []).slice(0, 3).map(Number)
+  const [r, g, b] = channels.map((channel) => {
+    const value = channel / 255
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrast(foreground: string, background: string) {
+  const lighter = Math.max(luminance(foreground), luminance(background))
+  const darker = Math.min(luminance(foreground), luminance(background))
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
+test.describe('responsive layout', () => {
+  for (const width of [...COMPACT_WIDTHS, ...DESKTOP_WIDTHS]) {
+    test(`does not scroll sideways at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await openLogin(page)
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(0)
+    })
+  }
+
+  test('stacks the form below the artwork below 1280px', async ({ page }) => {
+    await page.setViewportSize(PHONE)
+    await openLogin(page)
+
+    const band = await page.getByRole('img', { name: 'Bar Praza' }).boundingBox()
+    const heading = await page.getByRole('heading', { level: 1 }).boundingBox()
+
+    expect(band?.width).toBe(76)
+    expect(heading!.y).toBeGreaterThan(band!.height)
+    expect(heading!.x).toBeLessThan(120)
+  })
+
+  test('keeps the two-column split from 1280px', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await openLogin(page)
+
+    const band = await page.getByRole('img', { name: 'Bar Praza' }).boundingBox()
+    const heading = await page.getByRole('heading', { level: 1 }).boundingBox()
+
+    expect(band?.width).toBe(130)
+    expect(band!.height).toBeGreaterThan(800)
+    expect(heading!.x).toBeGreaterThan(850)
+  })
+})
+
+test.describe('accessibility', () => {
+  test('declares the page language', async ({ page }) => {
+    await openLogin(page)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es')
+  })
+
+  test('exposes one level-one heading and only labelled controls', async ({ page }) => {
+    await openLogin(page)
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+
+    for (const control of await page.getByRole('button').all()) {
+      const name = (await control.getAttribute('aria-label')) ?? (await control.textContent())
+      expect(name?.trim()).toBeTruthy()
+    }
+  })
+
+  test('keeps the primary button readable in both themes', async ({ page }) => {
+    await openLogin(page)
+    const button = page.getByRole('button', { name: 'Continuar con correo' })
+
+    for (const theme of ['day', 'night'] as const) {
+      if (theme === 'night') await page.getByRole('button', { name: 'Activar modo noche' }).click()
+
+      const { color, backgroundColor } = await button.evaluate((element) => {
+        const styles = getComputedStyle(element)
+        return { color: styles.color, backgroundColor: styles.backgroundColor }
+      })
+      expect(
+        contrast(color, backgroundColor),
+        `primary button contrast in the ${theme} theme`,
+      ).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  test('reaches the controls with the keyboard and skips the disabled one', async ({ page }) => {
+    await openLogin(page)
+
+    const reached: string[] = []
+    for (let step = 0; step < 3; step += 1) {
+      await page.keyboard.press('Tab')
+      reached.push(
+        await page.evaluate(() => {
+          const element = document.activeElement as HTMLElement | null
+          return element?.getAttribute('aria-label') ?? element?.textContent?.trim() ?? ''
+        }),
+      )
+    }
+
+    expect(reached[0]).toBe('Activar modo noche')
+    expect(reached[1]).toContain('Continuar con correo')
+    expect(reached).not.toContain('Continuar con PIN')
+  })
+})
+
+test.describe('theme', () => {
+  test('switches to night and back, keeping the label honest', async ({ page }) => {
+    await openLogin(page)
+
+    await page.getByRole('button', { name: 'Activar modo noche' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+
+    await page.getByRole('button', { name: 'Activar modo día' }).click()
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'night')
+  })
+})
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  test('removes the transition on the primary button', async ({ page }) => {
+    await openLogin(page)
+
+    const duration = await page
+      .getByRole('button', { name: 'Continuar con correo' })
+      .evaluate((element) => getComputedStyle(element).transitionDuration)
+
+    expect(Number.parseFloat(duration)).toBeLessThan(0.01)
+  })
+})
+
+/** Every block of text must wrap inside its box, never be cut off by it. */
+async function clippedText(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('h1, p, button')]
+      .filter((element) => element.scrollWidth > element.clientWidth + 1)
+      .map((element) => element.textContent?.trim().slice(0, 40) ?? ''),
+  )
+}
+
+test.describe('zoom', () => {
+  // Browser zoom shrinks the CSS viewport: 200% of a 1280x800 window is 640x400 CSS px.
+  const ZOOM_CASES = [
+    { window: '1280x800', width: 640, height: 400 },
+    { window: '1440x900', width: 720, height: 450 },
+    { window: '1920x1080', width: 960, height: 540 },
+    // 2560 wide at 200% is still 1280 CSS px, i.e. exactly the desktop breakpoint.
+    { window: '2560x1440', width: 1280, height: 720 },
+  ]
+
+  for (const { window, width, height } of ZOOM_CASES) {
+    test(`keeps the page usable at 200% zoom on ${window}`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await openLogin(page)
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow, `horizontal overflow at 200% zoom on ${window}`).toBeLessThanOrEqual(0)
+      expect(await clippedText(page)).toEqual([])
+
+      const primary = page.getByRole('button', { name: 'Continuar con correo' })
+      await primary.scrollIntoViewIfNeeded()
+      await expect(primary).toBeVisible()
+      const box = await primary.boundingBox()
+      expect(box!.height).toBeGreaterThanOrEqual(44)
+    })
+  }
+
+  test('reflows at 400% zoom without sideways scrolling', async ({ page }) => {
+    // 1.4.10 Reflow: 1280 CSS px of content at 400% zoom is a 320 px viewport.
+    await page.setViewportSize({ width: 320, height: 256 })
+    await openLogin(page)
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(0)
+    expect(await clippedText(page)).toEqual([])
+  })
+})
+
+test.describe('forced colors', () => {
+  test.use({ forcedColors: 'active' })
+
+  test('keeps the content, the artwork and the focus indicator visible', async ({ page }) => {
+    await openLogin(page)
+
+    // Guard the guard: prove the emulation is actually on, not silently ignored.
+    expect(
+      await page.evaluate(() => window.matchMedia('(forced-colors: active)').matches),
+      'forced-colors emulation is active',
+    ).toBe(true)
+
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Continuar con correo' })).toBeVisible()
+
+    // Decorative SVGs are images: they must still paint in a forced palette.
+    const figure = page.locator('img[data-figure]').first()
+    expect(
+      await figure.evaluate((image) => (image as HTMLImageElement).naturalWidth),
+    ).toBeGreaterThan(0)
+
+    // Tab reaches the toggle and the primary action; focus must stay visible.
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    const focus = await page.evaluate(() => {
+      const element = document.activeElement as HTMLElement | null
+      if (!element) return null
+      const styles = getComputedStyle(element)
+      return {
+        name: element.getAttribute('aria-label') ?? element.textContent?.trim() ?? '',
+        outlineStyle: styles.outlineStyle,
+        outlineWidth: Number.parseFloat(styles.outlineWidth),
+      }
+    })
+
+    expect(focus?.name).toContain('Continuar con correo')
+    expect(focus?.outlineStyle).not.toBe('none')
+    expect(focus?.outlineWidth).toBeGreaterThan(0)
+  })
+})

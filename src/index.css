@@ -1,2 +1,14 @@
 @import 'tailwindcss';
 @import './styles/tokens.css';
+
+/* A reduced-motion preference wins over every transition and animation in the app.
+   The override is deliberate: motion is removed entirely, never merely slowed. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

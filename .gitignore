@@ -9,6 +9,11 @@ coverage
 *.tsbuildinfo
 .pnpm-store
 
+# End-to-end test output
+playwright-report
+test-results
+blob-report
+
 # Logs
 logs
 *.log

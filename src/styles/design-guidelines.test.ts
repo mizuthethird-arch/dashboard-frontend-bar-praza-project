@@ -147,3 +147,26 @@ describe('token references', () => {
     expect(undefinedRefs).toEqual([])
   })
 })
+
+describe('responsive layout', () => {
+  const loginPage = sources['src/features/auth/LoginPage.tsx']
+
+  it('treats every width below 1280 as the mobile layout', () => {
+    // The desktop layout may only start at xl (1280px). A md/sm/lg layout class
+    // here would move that breakpoint and silently change the mobile design.
+    expect(loginPage).toMatch(/\bxl:/)
+    expect(loginPage).not.toMatch(/\b(?:sm|md|lg):/)
+  })
+
+  it('declares the compact layout tokens the login page uses', () => {
+    for (const token of [
+      '--band-width-mobile',
+      '--wordmark-letter-size-mobile',
+      '--wordmark-gap-mobile',
+      '--text-band-label-mobile',
+    ]) {
+      expect(tokensCss).toContain(`${token}:`)
+      expect(loginPage).toContain(`var(${token})`)
+    }
+  })
+})
