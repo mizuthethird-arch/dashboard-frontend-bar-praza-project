@@ -40,15 +40,37 @@ describe('LoginPage', () => {
     expect(document.documentElement.dataset.theme).toBeUndefined()
   })
 
-  it('renders every artwork figure once, as a decorative image', () => {
+  it('renders every artwork figure once, as a decorative drawing', () => {
     render(<LoginPage />)
 
-    const figures = Array.from(document.querySelectorAll('img[data-figure]'))
+    const figures = Array.from(document.querySelectorAll('svg[data-figure]'))
     const names = figures.map((figure) => figure.getAttribute('data-figure')).sort()
 
     expect(names).toEqual(['arcs', 'bartender', 'hola', 'olive', 'pigeon', 'squiggle'])
-    // The artwork is decoration: a screen reader must not announce six images.
-    for (const figure of figures) expect(figure.getAttribute('alt')).toBe('')
+    // The artwork is decoration: a screen reader must not announce six drawings.
+    for (const figure of figures) {
+      expect(figure.getAttribute('aria-hidden')).toBe('true')
+      expect(figure.getAttribute('role')).toBeNull()
+    }
+  })
+
+  it('spells the sign on the badge correctly', () => {
+    render(<LoginPage />)
+
+    // The exported artwork arrived with a double-encoded "¡"; the sign is part of
+    // the Spanish copy, so it must read exactly like the reference.
+    expect(document.querySelector('svg[data-figure="hola"] text')?.textContent).toBe('¡HOLA!')
+  })
+
+  it('keeps the figures and their colours driven by the theme', () => {
+    render(<LoginPage />)
+
+    const before = document.querySelectorAll('svg[data-figure]').length
+    fireEvent.click(screen.getByRole('button', { name: 'Activar modo noche' }))
+
+    // The drawing is the same markup in both themes; only the palette changes.
+    expect(document.querySelectorAll('svg[data-figure]').length).toBe(before)
+    expect(document.querySelector('html')?.dataset.theme).toBe('night')
   })
 
   it('associates the disabled PIN button with the explanation that enables it', () => {
