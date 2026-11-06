@@ -24,18 +24,25 @@
 }
 
 :root[data-theme='night'] {
-  --paper: #1c1a17;
-  --paper-deep: #262320;
-  --ink: #e9e1d3;
+  --paper: #151412;
+  --paper-deep: #221e1b;
+  --ink: #efe8d8;
   --ink-muted: #b3a998;
-  --band: #0f0e0c;
+  --band: #0c0b09;
   --on-band: #e9e1d3;
   --naranja: #e8892b;
   --on-naranja: #1c1a17;
   --naranja-text: #f0a253;
   --olive: #a9b56c;
   --vino: #e58272;
-  --shadow-color: #000000;
+  --shadow-color: #e8892b;
+
+  /* In the dark theme the controls invert: the light ink becomes the fill, the paper
+     becomes the text, and the brand colour moves from the fill to the block shadow. */
+  --action-fill: var(--ink);
+  --action-text: var(--paper);
+  --icon-fill: var(--ink);
+  --icon-text: var(--paper);
 }
 
 /* ---------- Spacing (base 4 px) ---------- */
@@ -71,6 +78,18 @@
   --artwork-view-height: 45dvh; /* artwork view on the compact layout */
   /* The artwork column may never squeeze the form below its minimum width. */
   --artwork-column-max: calc(100vw - var(--band-width) - var(--form-column-min));
+
+  /* Filled controls: the primary action and the icon button. These are the day values;
+     the night theme overrides the fill and the text in its own block. */
+  --action-fill: var(--naranja);
+  --action-text: var(--on-naranja);
+  --icon-fill: var(--paper);
+  --icon-text: var(--ink);
+  /* Hover shows the inversion of the pair above. */
+  --action-invert-fill: var(--action-text);
+  --action-invert-text: var(--action-fill);
+  --icon-invert-fill: var(--icon-text);
+  --icon-invert-text: var(--icon-fill);
   --gutter-mobile: var(--space-4); /* 360 px viewport */
   --gutter-tablet: var(--space-6); /* 768 px viewport */
   --gutter-desktop: var(--space-16); /* 1280 px viewport */
@@ -129,6 +148,15 @@
   --color-olive: var(--olive);
   --color-vino: var(--vino);
 
+  --color-action: var(--action-fill);
+  --color-action-text: var(--action-text);
+  --color-action-invert: var(--action-invert-fill);
+  --color-action-invert-text: var(--action-invert-text);
+  --color-icon: var(--icon-fill);
+  --color-icon-text: var(--icon-text);
+  --color-icon-invert: var(--icon-invert-fill);
+  --color-icon-invert-text: var(--icon-invert-text);
+
   --font-display: var(--typeface-display);
   --font-body: var(--typeface-body);
 
@@ -137,6 +165,6 @@
 
   --shadow-block: 4px 4px 0 0 var(--shadow-color);
   /* Hover state: the block shadow takes the colour the fill had at rest. */
-  --shadow-block-naranja: 4px 4px 0 0 var(--naranja);
-  --shadow-block-paper: 4px 4px 0 0 var(--paper);
+  --shadow-action-invert: 4px 4px 0 0 var(--action-fill);
+  --shadow-icon-invert: 4px 4px 0 0 var(--icon-fill);
 }

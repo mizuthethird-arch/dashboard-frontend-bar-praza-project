@@ -24,7 +24,7 @@ const ARTWORK_LAYERS = [
 const CONTROL =
   'flex min-h-[var(--control-min-height)] w-full items-center justify-center gap-3 px-6 py-3 [font:var(--text-price)]'
 
-const PRIMARY_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-naranja text-on-naranja shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-naranja hover:bg-on-naranja hover:text-naranja hover:shadow-block-naranja`
+const PRIMARY_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-action text-action-text shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-action-invert-text hover:bg-action-invert hover:text-action-invert-text hover:shadow-action-invert`
 
 const SECONDARY_BUTTON = `${CONTROL} cursor-not-allowed border-[length:var(--line-hair)] border-dashed border-ink-muted bg-paper text-ink-muted`
 
@@ -161,7 +161,7 @@ function ThemeToggle() {
       type="button"
       aria-label={isNight ? 'Activar modo día' : 'Activar modo noche'}
       onClick={toggleTheme}
-      className="flex size-12 items-center justify-center self-end border-[length:var(--line-hair)] border-ink bg-paper text-ink shadow-block hover:border-paper hover:bg-ink hover:text-paper hover:shadow-block-paper focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+      className="flex size-12 items-center justify-center self-end border-[length:var(--line-hair)] border-ink bg-icon text-icon-text shadow-block hover:border-icon-invert-text hover:bg-icon-invert hover:text-icon-invert-text hover:shadow-icon-invert focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
     >
       {isNight ? <SunIcon /> : <MoonIcon />}
     </button>
