@@ -19,6 +19,13 @@ const ARTWORK_LAYERS = [
   { name: 'hola', src: holaUrl },
 ]
 
+// Every layer is as tall as the artwork fits in the view: the shorter of the
+// view's height and its width scaled to the artwork's shape (0.98045 is the
+// artwork's height over its width). Each layer's width follows from its own
+// SVG, so the layers share one scale and one origin, and an SVG may be wider
+// than the artwork (the arcs are).
+const ARTWORK_HEIGHT = 'min(100cqh, calc(100cqw * 0.98045))'
+
 const CONTROL =
   'flex min-h-[var(--control-min-height)] w-full items-center justify-center gap-3 px-6 py-3 [font:var(--text-price)]'
 
@@ -151,22 +158,26 @@ export function LoginPage() {
     <main className="flex min-h-dvh flex-col bg-paper font-body text-ink md:h-dvh md:flex-row">
       {/* The left view takes the rest of the width and clips its artwork, so nothing
           spills into the form column. */}
-      <section className="flex flex-col overflow-hidden md:h-full md:min-w-0 md:flex-1 md:flex-row">
+      <section className="flex flex-col overflow-hidden md:h-full md:min-w-0 md:flex-none md:flex-row">
         <BrandBand />
-        <div className="relative min-h-[320px] flex-1 overflow-hidden md:h-full md:min-h-0 md:min-w-0">
+        {/* The artwork column keeps the artwork's own frame (918.4109 x 900.4559),
+            so the figures always fill it at their natural scale instead of leaving
+            a gap on the right when the viewport is wider than the design. */}
+        <div className="relative min-h-[320px] flex-1 overflow-hidden [container-type:size] md:aspect-[918.4109/900.4559] md:h-full md:min-h-0 md:min-w-0 md:flex-none">
           {ARTWORK_LAYERS.map(({ name, src }) => (
             <img
               key={name}
               src={src}
               alt=""
               data-figure={name}
-              className="absolute inset-0 h-full w-full object-contain object-left-bottom"
+              className="absolute bottom-0 left-0 w-auto max-w-none"
+              style={{ height: ARTWORK_HEIGHT }}
             />
           ))}
         </div>
       </section>
 
-      <section className="flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 md:w-[30%] md:flex-none md:px-4 md:py-10">
+      <section className="flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 md:flex-1 md:px-4 md:py-10">
         <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
           <ThemeToggle />
           <div className="flex flex-col gap-2">
