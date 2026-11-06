@@ -1,6 +1,13 @@
 @import 'tailwindcss';
 @import './styles/tokens.css';
 
+/* Every interactive control is clickable by pointer, links included. A disabled
+   control keeps its own cursor so the state stays obvious. */
+a[href],
+button:not(:disabled) {
+  cursor: pointer;
+}
+
 /* A reduced-motion preference wins over every transition and animation in the app.
    The override is deliberate: motion is removed entirely, never merely slowed. */
 @media (prefers-reduced-motion: reduce) {
