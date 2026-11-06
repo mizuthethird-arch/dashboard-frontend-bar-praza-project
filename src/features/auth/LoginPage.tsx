@@ -133,9 +133,9 @@ function ThemeToggle() {
 export function LoginPage() {
   return (
     <main className="flex min-h-dvh flex-col bg-paper font-body text-ink md:h-dvh md:flex-row">
-      {/* The left view takes 45% of the width and clips its artwork, so nothing
+      {/* The left view takes the rest of the width and clips its artwork, so nothing
           spills into the form column. */}
-      <section className="flex flex-col overflow-hidden md:h-full md:w-[45%] md:shrink-0 md:flex-row">
+      <section className="flex flex-col overflow-hidden md:h-full md:min-w-0 md:flex-1 md:flex-row">
         <BrandBand />
         <div className="relative min-h-[320px] flex-1 overflow-hidden md:h-full md:min-h-0 md:min-w-0">
           <img
@@ -146,7 +146,7 @@ export function LoginPage() {
         </div>
       </section>
 
-      <section className="flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 md:min-w-[360px] md:px-4 md:py-10">
+      <section className="flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 md:w-[30%] md:flex-none md:px-4 md:py-10">
         <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
           <ThemeToggle />
           <div className="flex flex-col gap-2">
