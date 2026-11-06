@@ -8,6 +8,14 @@ button:not(:disabled) {
   cursor: pointer;
 }
 
+/* Theme reveal: the old theme holds still while the new one grows out of the
+   control. The circular clip itself is animated from JS on the new snapshot. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 /* A reduced-motion preference wins over every transition and animation in the app.
    The override is deliberate: motion is removed entirely, never merely slowed. */
 @media (prefers-reduced-motion: reduce) {

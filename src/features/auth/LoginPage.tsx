@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import arcsUrl from '../../assets/login/arcs.svg'
 import bartenderUrl from '../../assets/login/bartender.svg'
 import holaUrl from '../../assets/login/hola.svg'
 import oliveUrl from '../../assets/login/olive.svg'
 import pigeonUrl from '../../assets/login/pigeon.svg'
 import squiggleUrl from '../../assets/login/squiggle.svg'
+import { revealOriginFrom, startThemeReveal } from '../theme/theme-reveal'
 
 const WORDMARK_LETTERS = 'PRAZA'.split('')
 
@@ -128,19 +130,37 @@ function ThemeToggle() {
   const [isNight, setIsNight] = useState(false)
 
   // Day is the default. Night is the data-theme value the tokens are written for.
-  useEffect(() => {
-    if (isNight) {
+  const applyTheme = (night: boolean) => {
+    if (night) {
       document.documentElement.dataset.theme = 'night'
     } else {
       delete document.documentElement.dataset.theme
     }
-  }, [isNight])
+  }
+
+  const toggleTheme = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const night = !isNight
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    // The theme is written inside the update callback, before the browser snapshots
+    // the page, so the reveal shows the new theme growing out of the control.
+    startThemeReveal(
+      () => {
+        flushSync(() => setIsNight(night))
+        applyTheme(night)
+      },
+      revealOriginFrom(event.currentTarget),
+      prefersReducedMotion,
+    )
+  }
 
   return (
     <button
       type="button"
       aria-label={isNight ? 'Activar modo día' : 'Activar modo noche'}
-      onClick={() => setIsNight((value) => !value)}
+      onClick={toggleTheme}
       className="flex size-12 items-center justify-center self-end border-[length:var(--line-hair)] border-ink bg-paper text-ink shadow-block hover:border-paper hover:bg-ink hover:text-paper hover:shadow-block-paper focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
     >
       {isNight ? <SunIcon /> : <MoonIcon />}
