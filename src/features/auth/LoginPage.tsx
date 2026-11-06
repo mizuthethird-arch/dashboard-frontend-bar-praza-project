@@ -1,7 +1,23 @@
 import { useEffect, useState } from 'react'
-import illustrationUrl from '../../assets/login-illustration.svg'
+import arcsUrl from '../../assets/login/arcs.svg'
+import bartenderUrl from '../../assets/login/bartender.svg'
+import holaUrl from '../../assets/login/hola.svg'
+import oliveUrl from '../../assets/login/olive.svg'
+import pigeonUrl from '../../assets/login/pigeon.svg'
+import squiggleUrl from '../../assets/login/squiggle.svg'
 
 const WORDMARK_LETTERS = 'PRAZA'.split('')
+
+// Each figure is its own SVG and its own layer, so moving one leaves the others
+// where they are. Listed back to front.
+const ARTWORK_LAYERS = [
+  { name: 'arcs', src: arcsUrl },
+  { name: 'squiggle', src: squiggleUrl },
+  { name: 'bartender', src: bartenderUrl },
+  { name: 'olive', src: oliveUrl },
+  { name: 'pigeon', src: pigeonUrl },
+  { name: 'hola', src: holaUrl },
+]
 
 const CONTROL =
   'flex min-h-[var(--control-min-height)] w-full items-center justify-center gap-3 px-6 py-3 [font:var(--text-price)]'
@@ -138,11 +154,15 @@ export function LoginPage() {
       <section className="flex flex-col overflow-hidden md:h-full md:min-w-0 md:flex-1 md:flex-row">
         <BrandBand />
         <div className="relative min-h-[320px] flex-1 overflow-hidden md:h-full md:min-h-0 md:min-w-0">
-          <img
-            src={illustrationUrl}
-            alt=""
-            className="absolute inset-0 h-full w-full object-contain object-left-bottom"
-          />
+          {ARTWORK_LAYERS.map(({ name, src }) => (
+            <img
+              key={name}
+              src={src}
+              alt=""
+              data-figure={name}
+              className="absolute inset-0 h-full w-full object-contain object-left-bottom"
+            />
+          ))}
         </div>
       </section>
 

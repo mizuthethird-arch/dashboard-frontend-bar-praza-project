@@ -34,7 +34,15 @@ const tokensCss = sources[TOKENS_FILE]
 
 // Design artwork that ships with fixed day colors. Listed here on purpose, so
 // the exception is visible in review. Add a file only with a reason.
-const FIXED_ARTWORK = new Set(['src/assets/login-illustration.svg'])
+const FIXED_ARTWORK = new Set([
+  'src/assets/login-illustration.svg',
+  'src/assets/login/arcs.svg',
+  'src/assets/login/bartender.svg',
+  'src/assets/login/hola.svg',
+  'src/assets/login/olive.svg',
+  'src/assets/login/pigeon.svg',
+  'src/assets/login/squiggle.svg',
+])
 
 const isTokenFile = (file: string) => file === TOKENS_FILE
 const isExempt = (file: string) => isTokenFile(file) || FIXED_ARTWORK.has(file)
