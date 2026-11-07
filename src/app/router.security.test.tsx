@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { routes } from './router'
-import { getSession, signIn, signOut } from '../features/auth/session'
+import { getSession, SESSION_TTL_MS, signIn, signOut } from '../features/auth/session'
 
 const SESSION = {
   user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Encargado Test' },
@@ -15,6 +15,7 @@ const SESSION = {
 afterEach(() => {
   cleanup()
   signOut()
+  vi.restoreAllMocks()
   localStorage.clear()
   sessionStorage.clear()
 })
@@ -39,6 +40,35 @@ describe('[SEC] REQ-ROUTE: protected content is never shown to a signed-out visi
     await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
     expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
   })
+})
+
+describe('[SEC] REQ-SESSION-2: a signed-in visitor cannot reach the login form again', () => {
+  it('shows the dashboard, and no sign-in fields, at the login address', async () => {
+    signIn(SESSION)
+    const router = createMemoryRouter(routes, { initialEntries: ['/api/v1/staff/auth/login'] })
+    render(<RouterProvider router={router} />)
+
+    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
+    expect(screen.queryByLabelText('Contraseña')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+describe('[SEC] REQ-SESSION-3: an expired session opens no protected route', () => {
+  it.each(['/dashboard', '/api/v1/staff/auth/login'])(
+    'sends a visitor with an expired session from %s to the login form',
+    async (path) => {
+      signIn(SESSION)
+      const now = Date.now()
+      vi.spyOn(Date, 'now').mockReturnValue(now + SESSION_TTL_MS)
+      const router = createMemoryRouter(routes, { initialEntries: [path] })
+      render(<RouterProvider router={router} />)
+
+      await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
+      expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
+      expect(getSession()).toBeNull()
+    },
+  )
 })
 
 describe('[SEC] REQ-SESSION: the session lives in memory only', () => {
