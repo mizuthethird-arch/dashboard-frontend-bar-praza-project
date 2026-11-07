@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { revealOriginFrom, startThemeReveal } from '../theme/theme-reveal'
 import { LoginArtwork } from './LoginArtwork'
@@ -12,7 +12,26 @@ const PRIMARY_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink b
 
 const SECONDARY_BUTTON = `${CONTROL} cursor-not-allowed border-[length:var(--line-hair)] border-dashed border-ink-muted bg-paper text-ink-muted`
 
+// Same fill, border and inverted hover as the theme toggle: the quiet control.
+const QUIET_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-icon text-icon-text shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-icon-invert-text hover:bg-icon-invert hover:text-icon-invert-text hover:shadow-icon-invert`
+
+const FIELD =
+  'min-h-[var(--control-min-height)] w-full border-[length:var(--line-hair)] border-ink bg-paper px-4 py-3 text-ink [font:var(--text-body)] placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink'
+
+const TEXT_ACTION =
+  'px-2 py-1 [font:var(--text-price)] hover:bg-ink hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+
 const PIN_HELP_ID = 'login-pin-help'
+
+type View = 'options' | 'email'
+
+type Motion = 'rest' | 'leave' | 'enter'
+
+// Must match --panel-duration in tokens.css: the new panel mounts when the old one
+// has finished leaving.
+const PANEL_LEAVE_MS = 240
+
+type HeadingRef = React.RefObject<HTMLHeadingElement | null>
 
 function BrandBand() {
   return (
@@ -110,6 +129,23 @@ function SunIcon() {
   )
 }
 
+function ArrowLeftIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-5 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M20 12H4 M10 6l-6 6 6 6" />
+    </svg>
+  )
+}
+
 function ThemeToggle() {
   const [isNight, setIsNight] = useState(false)
 
@@ -152,7 +188,171 @@ function ThemeToggle() {
   )
 }
 
+function AccessOptions({ headingRef, onEmail }: { headingRef: HeadingRef; onEmail: () => void }) {
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+          Acceso del equipo
+        </h1>
+        <p className="[font:var(--text-body)] text-ink-muted">
+          Solo para el personal de Bar Praza. Inicia sesión con tu cuenta del equipo.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <button type="button" onClick={onEmail} className={PRIMARY_BUTTON}>
+          <MailIcon />
+          Continuar con correo
+        </button>
+
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            disabled
+            aria-describedby={PIN_HELP_ID}
+            className={SECONDARY_BUTTON}
+          >
+            <PinIcon />
+            Continuar con PIN
+          </button>
+          <p id={PIN_HELP_ID} className="[font:var(--text-small)] text-ink-muted">
+            El PIN se activa en los dispositivos en los que ya has iniciado sesión con tu correo.
+          </p>
+        </div>
+      </div>
+
+      <p className="mt-2 text-center [font:var(--text-caption)] text-ink-muted">
+        Uso interno. Si no tienes acceso, pide ayuda a tu responsable.
+      </p>
+    </>
+  )
+}
+
+function EmailSignIn({ headingRef, onBack }: { headingRef: HeadingRef; onBack: () => void }) {
+  // There is no sign-in service behind this form yet: submitting only keeps the
+  // page from reloading.
+  const submit = (event: React.FormEvent<HTMLFormElement>) => event.preventDefault()
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onBack}
+        className={`${TEXT_ACTION} -ml-2 flex items-center gap-2 self-start`}
+      >
+        <ArrowLeftIcon />
+        Volver
+      </button>
+
+      <div className="flex flex-col gap-2">
+        <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+          Iniciar sesión
+        </h1>
+        <p className="[font:var(--text-body)] text-ink-muted">
+          Usa el correo y la contraseña de tu cuenta del equipo.
+        </p>
+      </div>
+
+      <form onSubmit={submit} className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <label htmlFor="login-email" className="[font:var(--text-price)]">
+            Correo electrónico
+          </label>
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            placeholder="nombre@praza.es"
+            className={FIELD}
+          />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <label htmlFor="login-password" className="[font:var(--text-price)]">
+            Contraseña
+          </label>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            placeholder="Tu contraseña"
+            className={FIELD}
+          />
+          <button
+            type="button"
+            className={`${TEXT_ACTION} -mr-2 self-end text-naranja-text underline [font:var(--text-small)]`}
+          >
+            ¿Olvidaste la contraseña?
+          </button>
+        </div>
+
+        <button type="submit" className={PRIMARY_BUTTON}>
+          Iniciar sesión
+        </button>
+      </form>
+
+      <div
+        aria-hidden="true"
+        className="flex items-center gap-4 text-ink-muted [font:var(--text-small)]"
+      >
+        <span className="h-0 flex-1 border-t-[length:var(--line-hair)] border-ink-muted" />o
+        <span className="h-0 flex-1 border-t-[length:var(--line-hair)] border-ink-muted" />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <button type="button" className={QUIET_BUTTON}>
+          Enviarme un enlace mágico
+        </button>
+        <p className="[font:var(--text-small)] text-ink-muted">
+          Te llegará un enlace al correo para entrar sin contraseña. Caduca en 15 minutos.
+        </p>
+      </div>
+    </>
+  )
+}
+
 export function LoginPage() {
+  const [view, setView] = useState<View>('options')
+  const [motion, setMotion] = useState<Motion>('rest')
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const isFirstRender = useRef(true)
+  const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  useEffect(() => () => clearTimeout(leaveTimer.current), [])
+
+  // The current panel leaves to the right, then the next one arrives from the right.
+  const changeView = (next: View) => {
+    if (motion === 'leave') return
+    // Without matchMedia the motion preference is unknown, so the view just changes.
+    const canAnimate =
+      typeof window.matchMedia === 'function' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!canAnimate) {
+      setView(next)
+      return
+    }
+    setMotion('leave')
+    leaveTimer.current = setTimeout(() => {
+      setView(next)
+      setMotion('enter')
+    }, PANEL_LEAVE_MS)
+  }
+
+  // A view change replaces the whole panel, so keyboard and screen-reader users are
+  // sent to the new heading instead of being left on a control that no longer exists.
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      return
+    }
+    headingRef.current?.focus()
+  }, [view])
+
   return (
     <main className="flex min-h-dvh flex-col bg-paper font-body text-ink xl:h-dvh xl:flex-row">
       {/* Compact layout (below xl): the artwork view on top, the form below it.
@@ -166,43 +366,17 @@ export function LoginPage() {
         </div>
       </section>
 
-      <section className="flex flex-1 flex-col justify-center gap-8 bg-paper-deep px-4 py-8 xl:py-10">
+      <section className="flex flex-1 flex-col justify-center gap-8 overflow-x-clip bg-paper-deep px-4 py-8 xl:py-10">
         <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
           <ThemeToggle />
-          <div className="flex flex-col gap-2">
-            <h1 className="[font:var(--text-heading)]">Acceso del equipo</h1>
-            <p className="[font:var(--text-body)] text-ink-muted">
-              Solo para el personal de Bar Praza. Inicia sesión con tu cuenta del equipo.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-4">
-            <button type="button" className={PRIMARY_BUTTON}>
-              <MailIcon />
-              Continuar con correo
-            </button>
-
-            <div className="flex flex-col gap-2">
-              <button
-                type="button"
-                disabled
-                aria-describedby={PIN_HELP_ID}
-                className={SECONDARY_BUTTON}
-              >
-                <PinIcon />
-                Continuar con PIN
-              </button>
-              <p id={PIN_HELP_ID} className="[font:var(--text-small)] text-ink-muted">
-                El PIN se activa en los dispositivos en los que ya has iniciado sesión con tu
-                correo.
-              </p>
-            </div>
+          <div data-panel={view} data-motion={motion} className="flex flex-col gap-6">
+            {view === 'options' ? (
+              <AccessOptions headingRef={headingRef} onEmail={() => changeView('email')} />
+            ) : (
+              <EmailSignIn headingRef={headingRef} onBack={() => changeView('options')} />
+            )}
           </div>
         </div>
-
-        <p className="[font:var(--text-caption)] text-center text-ink-muted">
-          Uso interno. Si no tienes acceso, pide ayuda a tu responsable.
-        </p>
       </section>
     </main>
   )

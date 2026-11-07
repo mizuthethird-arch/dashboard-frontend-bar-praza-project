@@ -368,6 +368,22 @@ test.describe('pointer affordance', () => {
     })
   }
 
+  for (const name of ['Iniciar sesión', 'Enviarme un enlace mágico']) {
+    test(`inverts "${name}" on hover in the email view`, async ({ page }) => {
+      await openLogin(page)
+      await page.getByRole('button', { name: 'Continuar con correo' }).click()
+      const control = page.getByRole('button', { name, exact: true })
+      const rest = await visual(control)
+
+      await control.hover()
+      const hover = await visual(control)
+
+      expect(hover.background, 'hovered fill').toBe(rest.color)
+      expect(hover.color, 'hovered text').toBe(rest.background)
+      expect(shadowColour(hover.shadow), 'hovered shadow').toBe(rest.background)
+    })
+  }
+
   test('leaves the disabled control without a hover treatment', async ({ page }) => {
     await openLogin(page)
     const disabled = page.getByRole('button', { name: 'Continuar con PIN' })
@@ -433,6 +449,50 @@ test.describe('theme animation', () => {
       await page.getByRole('button', { name: 'Activar modo noche' }).click()
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
       expect(await page.evaluate(() => window.__viewTransitions)).toBe(0)
+    })
+  })
+})
+
+test.describe('view change', () => {
+  test('slides the current panel out to the right, then the next one in from the right', async ({
+    page,
+  }) => {
+    await openLogin(page)
+    const panel = page.locator('[data-panel]')
+
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    expect(await panel.evaluate((el) => getComputedStyle(el).animationName)).toBe('panel-leave')
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeVisible()
+    expect(await panel.evaluate((el) => getComputedStyle(el).animationName)).toBe('panel-enter')
+
+    // Once it has arrived the panel sits still, fully opaque, with no sideways scroll.
+    await expect.poll(() => panel.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
+    const scrolls = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    )
+    expect(scrolls, 'sideways scroll').toBe(false)
+  })
+
+  test('uses the same slide to come back', async ({ page }) => {
+    await openLogin(page)
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Volver' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Continuar con correo' })).toBeVisible()
+  })
+
+  test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' })
+
+    test('changes view without a slide', async ({ page }) => {
+      await openLogin(page)
+      await page.getByRole('button', { name: 'Continuar con correo' }).click()
+
+      await expect(page.locator('[data-panel]')).toHaveAttribute('data-motion', 'rest')
+      await expect(page.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeVisible()
     })
   })
 })

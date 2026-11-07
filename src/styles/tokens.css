@@ -109,6 +109,8 @@
 :root {
   --control-min-height: 48px; /* buttons and fields */
   --form-max-width: 400px; /* widest form column */
+  --panel-shift: 48px; /* how far a form panel travels while it changes view */
+  --panel-duration: 240ms; /* one half of the view change: out, then in */
   --content-max-width: 1120px; /* widest content area */
   --band-width: 130px; /* the PRAZA bar on the desktop layout */
   --form-column-min: 392px; /* the form column keeps this width beside the artwork */

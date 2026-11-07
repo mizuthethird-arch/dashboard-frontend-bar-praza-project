@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LoginPage } from './LoginPage'
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
   delete document.documentElement.dataset.theme
 })
 
@@ -90,5 +92,149 @@ describe('LoginPage', () => {
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByText(/Uso interno/)).toBeTruthy()
+  })
+
+  describe('email sign-in view', () => {
+    const openEmailView = () => {
+      render(<LoginPage />)
+      fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+    }
+
+    it('opens from "Continuar con correo" with its own heading', () => {
+      openEmailView()
+
+      expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeTruthy()
+      expect(screen.queryByRole('heading', { name: 'Acceso del equipo' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Continuar con PIN' })).toBeNull()
+    })
+
+    it('labels both fields and types them for the browser', () => {
+      openEmailView()
+
+      const email = screen.getByLabelText('Correo electrónico') as HTMLInputElement
+      expect(email.type).toBe('email')
+      expect(email.autocomplete).toBe('email')
+      expect(email.required).toBe(true)
+      expect(email.placeholder).toBe('nombre@praza.es')
+
+      const password = screen.getByLabelText('Contraseña') as HTMLInputElement
+      expect(password.type).toBe('password')
+      expect(password.autocomplete).toBe('current-password')
+      expect(password.required).toBe(true)
+      expect(password.placeholder).toBe('Tu contraseña')
+    })
+
+    it('offers the submit button, the magic link and the forgotten password', () => {
+      openEmailView()
+
+      const submit = screen.getByRole('button', { name: 'Iniciar sesión' }) as HTMLButtonElement
+      expect(submit.type).toBe('submit')
+      expect(screen.getByRole('button', { name: 'Enviarme un enlace mágico' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: '¿Olvidaste la contraseña?' })).toBeTruthy()
+      expect(screen.getByText(/Caduca en 15 minutos/)).toBeTruthy()
+    })
+
+    it('keeps the theme toggle available', () => {
+      openEmailView()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Activar modo noche' }))
+      expect(document.documentElement.dataset.theme).toBe('night')
+    })
+
+    it('moves focus to the new heading so keyboard users land on it', () => {
+      openEmailView()
+
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
+    })
+
+    it('goes back to the access options with "Volver"', () => {
+      openEmailView()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+
+      expect(screen.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Continuar con correo' })).toBeTruthy()
+    })
+
+    describe('panel slide', () => {
+      const stubMotion = (reduce: boolean) => {
+        vi.useFakeTimers()
+        vi.stubGlobal('matchMedia', (query: string) => ({
+          matches: reduce && query.includes('prefers-reduced-motion'),
+        }))
+      }
+      const panel = () => document.querySelector('[data-panel]') as HTMLElement
+
+      it('slides the options out to the right, then the email view in from the right', () => {
+        stubMotion(false)
+        render(<LoginPage />)
+        expect(panel().dataset.panel).toBe('options')
+        expect(panel().dataset.motion).toBe('rest')
+
+        fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+        // The old panel is still on screen while it leaves.
+        expect(screen.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeTruthy()
+        expect(panel().dataset.motion).toBe('leave')
+
+        act(() => {
+          vi.runAllTimers()
+        })
+        expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeTruthy()
+        expect(panel().dataset.panel).toBe('email')
+        expect(panel().dataset.motion).toBe('enter')
+      })
+
+      it('slides the same way when going back', () => {
+        stubMotion(false)
+        render(<LoginPage />)
+        fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+        act(() => {
+          vi.runAllTimers()
+        })
+
+        fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+        expect(panel().dataset.motion).toBe('leave')
+        act(() => {
+          vi.runAllTimers()
+        })
+        expect(screen.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeTruthy()
+        expect(panel().dataset.motion).toBe('enter')
+      })
+
+      it('ignores a second press while the panel is leaving', () => {
+        stubMotion(false)
+        render(<LoginPage />)
+        const open = screen.getByRole('button', { name: 'Continuar con correo' })
+
+        fireEvent.click(open)
+        fireEvent.click(open)
+        act(() => {
+          vi.runAllTimers()
+        })
+
+        expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeTruthy()
+      })
+
+      it('changes view at once when the visitor prefers reduced motion', () => {
+        stubMotion(true)
+        render(<LoginPage />)
+
+        fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+
+        expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeTruthy()
+        expect(panel().dataset.motion).toBe('rest')
+      })
+    })
+
+    it('does not reload the page when the form is submitted', () => {
+      openEmailView()
+
+      const email = screen.getByLabelText('Correo electrónico') as HTMLInputElement
+      fireEvent.change(email, { target: { value: 'ana@praza.es' } })
+      const notPrevented = fireEvent.submit(email.closest('form') as HTMLFormElement)
+
+      expect(notPrevented).toBe(false)
+      expect(email.value).toBe('ana@praza.es')
+    })
   })
 })
