@@ -275,3 +275,22 @@ describe('view changes', () => {
     expect(css).toContain('@keyframes panel-enter')
   })
 })
+
+// D11: a touch screen has no hover (Tailwind only applies hover: where a pointer can
+// hover), so a press has to show the same inverted look the hover shows.
+describe('touch press state', () => {
+  it('gives every hover colour utility an active twin in the same class list', () => {
+    const missing: string[] = []
+    for (const [file, content] of Object.entries(sources)) {
+      if (!file.endsWith('.tsx')) continue
+      content.split('\n').forEach((line, index) => {
+        for (const [, utility] of line.matchAll(/\bhover:((?:bg|text|border)-[a-z-]+)/g)) {
+          if (!line.includes(`active:${utility}`)) {
+            missing.push(`${file}:${index + 1}: hover:${utility} has no active:${utility}`)
+          }
+        }
+      })
+    }
+    expect(missing).toEqual([])
+  })
+})

@@ -8,18 +8,18 @@ const WORDMARK_LETTERS = 'PRAZA'.split('')
 const CONTROL =
   'flex min-h-[var(--control-min-height)] w-full items-center justify-center gap-3 px-6 py-3 [font:var(--text-price)]'
 
-const PRIMARY_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-action text-action-text shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-action-invert-text hover:bg-action-invert hover:text-action-invert-text hover:shadow-action-invert`
+const PRIMARY_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-action text-action-text shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-action-invert-text active:border-action-invert-text hover:bg-action-invert active:bg-action-invert hover:text-action-invert-text active:text-action-invert-text hover:shadow-action-invert`
 
 const SECONDARY_BUTTON = `${CONTROL} cursor-not-allowed border-[length:var(--line-hair)] border-dashed border-ink-muted bg-paper text-ink-muted`
 
 // Same fill, border and inverted hover as the theme toggle: the quiet control.
-const QUIET_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-icon text-icon-text shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-icon-invert-text hover:bg-icon-invert hover:text-icon-invert-text hover:shadow-icon-invert`
+const QUIET_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-icon text-icon-text shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-icon-invert-text active:border-icon-invert-text hover:bg-icon-invert active:bg-icon-invert hover:text-icon-invert-text active:text-icon-invert-text hover:shadow-icon-invert`
 
 const FIELD =
   'min-h-[var(--control-min-height)] w-full border-[length:var(--line-hair)] border-ink bg-paper px-4 py-3 text-ink [font:var(--text-body)] placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink'
 
 const TEXT_ACTION =
-  'px-2 py-1 [font:var(--text-price)] hover:bg-ink hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+  'px-2 py-1 [font:var(--text-price)] hover:bg-ink active:bg-ink hover:text-paper active:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
 
 const PIN_HELP_ID = 'login-pin-help'
 
@@ -181,7 +181,7 @@ function ThemeToggle() {
       type="button"
       aria-label={isNight ? 'Activar modo día' : 'Activar modo noche'}
       onClick={toggleTheme}
-      className="flex size-12 items-center justify-center self-end border-[length:var(--line-hair)] border-ink bg-icon text-icon-text shadow-block hover:border-icon-invert-text hover:bg-icon-invert hover:text-icon-invert-text hover:shadow-icon-invert focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+      className="flex size-12 items-center justify-center self-end border-[length:var(--line-hair)] border-ink bg-icon text-icon-text shadow-block hover:border-icon-invert-text active:border-icon-invert-text hover:bg-icon-invert active:bg-icon-invert hover:text-icon-invert-text active:text-icon-invert-text hover:shadow-icon-invert focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
     >
       {isNight ? <SunIcon /> : <MoonIcon />}
     </button>

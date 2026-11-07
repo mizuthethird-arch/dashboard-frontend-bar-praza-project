@@ -509,3 +509,51 @@ test.describe('view change', () => {
     })
   })
 })
+
+test.describe('touch press', () => {
+  // A phone has no hover: pressing a control has to show the inverted look instead.
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+
+  const pressed = async (page: Page, control: Locator) => {
+    await control.scrollIntoViewIfNeeded()
+    const box = (await control.boundingBox()) as {
+      x: number
+      y: number
+      width: number
+      height: number
+    }
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    return visual(control)
+  }
+
+  for (const name of ['Continuar con correo', 'Activar modo noche']) {
+    test(`inverts "${name}" while it is pressed`, async ({ page }) => {
+      await openLogin(page)
+      const control = page.getByRole('button', { name })
+      const rest = await visual(control)
+
+      const press = await pressed(page, control)
+      await page.mouse.up()
+
+      expect(press.background, 'pressed fill').toBe(rest.color)
+      expect(press.color, 'pressed text').toBe(rest.background)
+    })
+  }
+
+  test('inverts the email view buttons while they are pressed', async ({ page }) => {
+    await openLogin(page)
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    for (const name of ['Iniciar sesión', 'Enviarme un enlace mágico', 'Volver']) {
+      const control = page.getByRole('button', { name, exact: true })
+      await expect(control).toBeVisible()
+      await page.waitForTimeout(400)
+      const rest = await visual(control)
+
+      const press = await pressed(page, control)
+      await page.mouse.up()
+
+      expect(press.color, `${name} text`).not.toBe(rest.color)
+    }
+  })
+})
