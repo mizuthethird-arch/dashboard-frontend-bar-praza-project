@@ -605,7 +605,7 @@ test.describe('sign-in sequence', () => {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
-    await page.getByLabel('Contraseña').fill('secreto')
+    await page.getByLabel('Contraseña').fill('una-clave-larga-1')
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
   }
 
@@ -641,7 +641,7 @@ test.describe('sign-in sequence', () => {
 
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
-    await page.getByLabel('Contraseña').fill('secreto')
+    await page.getByLabel('Contraseña').fill('una-clave-larga-1')
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
 
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'lock')
@@ -659,5 +659,43 @@ test.describe('sign-in sequence', () => {
       )
       expect(scrolls, `${view} scrolls sideways`).toBe(false)
     }
+  })
+})
+
+test.describe('input validation', () => {
+  async function openPasswordForm(page: Page) {
+    await openLogin(page)
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    await expect(page.getByLabel('Contraseña')).toBeVisible()
+  }
+
+  test('shows generic errors and stays put for a bad email and a short password', async ({
+    page,
+  }) => {
+    await openPasswordForm(page)
+    await page.getByLabel('Correo electrónico').fill('test@<script>')
+    await page.getByLabel('Contraseña').fill('corta')
+    await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
+
+    await expect(page.getByRole('alert')).toHaveCount(2)
+    await expect(page.getByRole('alert').first()).toHaveText(
+      'Introduce un correo electrónico válido.',
+    )
+    await expect(page.getByLabel('Correo electrónico')).toBeFocused()
+    await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'email')
+    expect(page.url()).not.toContain('script')
+  })
+
+  test('does not turn a script in the email field into markup', async ({ page }) => {
+    await openPasswordForm(page)
+    await page.getByLabel('Correo electrónico').fill('<script>window.__xss = 1</script>')
+    await page.getByLabel('Contraseña').fill('una-clave-larga-1')
+    await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
+
+    await expect(page.getByRole('alert')).toBeVisible()
+    expect(
+      await page.evaluate(() => (window as unknown as { __xss?: number }).__xss),
+    ).toBeUndefined()
+    expect(await page.locator('main script').count()).toBe(0)
   })
 })

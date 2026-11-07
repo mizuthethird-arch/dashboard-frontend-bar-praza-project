@@ -84,4 +84,37 @@ describe('startThemeReveal', () => {
     expect(options.pseudoElement).toBe('::view-transition-new(root)')
     expect(options.duration).toBeGreaterThan(0)
   })
+
+  it('still switches when the element cannot animate', async () => {
+    const update = vi.fn()
+    const ready = Promise.resolve()
+    Reflect.set(document, 'startViewTransition', (run: () => void) => {
+      run()
+      return { ready }
+    })
+    const animate = document.documentElement.animate
+    Reflect.set(document.documentElement, 'animate', undefined)
+
+    expect(startThemeReveal(update, { x: 1, y: 1 }, false)).toBe(true)
+    await ready
+    await Promise.resolve()
+
+    expect(update).toHaveBeenCalledTimes(1)
+    Reflect.set(document.documentElement, 'animate', animate)
+  })
+
+  it('swallows a skipped transition: the theme change already happened', async () => {
+    const update = vi.fn()
+    const ready = Promise.reject(new Error('skipped'))
+    Reflect.set(document, 'startViewTransition', (run: () => void) => {
+      run()
+      return { ready }
+    })
+
+    expect(startThemeReveal(update, { x: 1, y: 1 }, false)).toBe(true)
+    await expect(ready).rejects.toThrow('skipped')
+    await Promise.resolve()
+
+    expect(update).toHaveBeenCalledTimes(1)
+  })
 })

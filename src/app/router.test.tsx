@@ -53,7 +53,9 @@ describe('routes', () => {
     fireEvent.change(screen.getByLabelText('Correo electrónico'), {
       target: { value: 'ana@praza.es' },
     })
-    fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'secreto' } })
+    fireEvent.change(screen.getByLabelText('Contraseña'), {
+      target: { value: 'una-clave-larga-1' },
+    })
     fireEvent.submit(screen.getByLabelText('Correo electrónico').closest('form') as HTMLElement)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(LOCK_MS)
