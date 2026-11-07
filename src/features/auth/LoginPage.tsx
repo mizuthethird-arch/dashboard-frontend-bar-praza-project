@@ -23,7 +23,7 @@ const TEXT_ACTION =
 
 const PIN_HELP_ID = 'login-pin-help'
 
-type View = 'options' | 'email' | 'magic'
+type View = 'options' | 'email' | 'magic' | 'sent'
 
 type Motion = 'rest' | 'leave' | 'enter'
 
@@ -324,9 +324,65 @@ function EmailSignIn({
   )
 }
 
-function MagicLinkSignIn({ headingRef, onBack }: { headingRef: HeadingRef; onBack: () => void }) {
-  // No sign-in service yet: submitting only keeps the page from reloading.
-  const submit = (event: React.FormEvent<HTMLFormElement>) => event.preventDefault()
+function LinkSent({
+  headingRef,
+  onBack,
+  onPassword,
+}: {
+  headingRef: HeadingRef
+  onBack: () => void
+  onPassword: () => void
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onBack}
+        className={`${TEXT_ACTION} -ml-2 flex items-center gap-2 self-start`}
+      >
+        <ArrowLeftIcon />
+        Volver
+      </button>
+
+      <div className="flex flex-col gap-2">
+        <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+          Revisa tu correo
+        </h1>
+        <p className="[font:var(--text-body)] text-ink-muted">
+          Te hemos enviado un enlace para entrar a tu correo del equipo. Caduca en 15 minutos.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <button type="button" className={PRIMARY_BUTTON}>
+          Reenviar enlace
+        </button>
+        <button
+          type="button"
+          onClick={onPassword}
+          className={`${TEXT_ACTION} self-center text-naranja-text underline`}
+        >
+          Usar contraseña
+        </button>
+      </div>
+    </>
+  )
+}
+
+function MagicLinkSignIn({
+  headingRef,
+  onBack,
+  onSent,
+}: {
+  headingRef: HeadingRef
+  onBack: () => void
+  onSent: () => void
+}) {
+  // No sign-in service yet: submitting only moves on to the "sent" view.
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    onSent()
+  }
 
   return (
     <>
@@ -438,7 +494,18 @@ export function LoginPage() {
               />
             )}
             {view === 'magic' && (
-              <MagicLinkSignIn headingRef={headingRef} onBack={() => changeView('email')} />
+              <MagicLinkSignIn
+                headingRef={headingRef}
+                onBack={() => changeView('email')}
+                onSent={() => changeView('sent')}
+              />
+            )}
+            {view === 'sent' && (
+              <LinkSent
+                headingRef={headingRef}
+                onBack={() => changeView('magic')}
+                onPassword={() => changeView('email')}
+              />
             )}
           </div>
         </div>

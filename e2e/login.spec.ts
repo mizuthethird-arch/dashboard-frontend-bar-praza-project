@@ -557,3 +557,31 @@ test.describe('touch press', () => {
     }
   })
 })
+
+test.describe('link sent view', () => {
+  test('follows the magic link form with the sent view and its actions', async ({ page }) => {
+    await openLogin(page)
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    await page.getByRole('button', { name: 'Enviarme un enlace mágico' }).click()
+    // The password view's email field is still on screen while it leaves.
+    await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
+    await page.getByLabel('Correo electrónico').fill('ana@praza.es')
+    await page.getByRole('button', { name: 'Enviar enlace mágico' }).click()
+
+    await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'sent')
+    await expect(page.getByRole('heading', { level: 1, name: 'Revisa tu correo' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Reenviar enlace' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Usar contraseña' }).click()
+    await expect(page.getByLabel('Contraseña')).toBeVisible()
+  })
+
+  test('does not leave the magic link view with an empty email', async ({ page }) => {
+    await openLogin(page)
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    await page.getByRole('button', { name: 'Enviarme un enlace mágico' }).click()
+    await page.getByRole('button', { name: 'Enviar enlace mágico' }).click()
+
+    await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
+  })
+})
