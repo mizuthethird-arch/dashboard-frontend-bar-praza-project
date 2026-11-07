@@ -8,7 +8,10 @@ import {
   login,
 } from './api'
 
-const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl'
+const SESSION = {
+  user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Encargado Test' },
+  staff: { id: 's-1', venueId: 'v-1', role: 'encargado' },
+}
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -36,7 +39,7 @@ const initOf = (fetchMock: ReturnType<typeof stubFetch>) =>
 
 describe('login request', () => {
   it('posts the credentials as JSON to the staff login endpoint, with cookies', async () => {
-    const fetchMock = stubFetch(reply(200, { token: JWT }))
+    const fetchMock = stubFetch(reply(200, SESSION))
 
     await login('ana@praza.es', 'una-clave-larga-1')
 
@@ -53,7 +56,7 @@ describe('login request', () => {
   })
 
   it('sends the email trimmed and the password untouched', async () => {
-    const fetchMock = stubFetch(reply(200, { token: JWT }))
+    const fetchMock = stubFetch(reply(200, SESSION))
 
     await login('  ana@praza.es  ', '  clave con espacios  ')
 
@@ -64,7 +67,7 @@ describe('login request', () => {
   })
 
   it('gives the request a timeout signal', async () => {
-    const fetchMock = stubFetch(reply(200, { token: JWT }))
+    const fetchMock = stubFetch(reply(200, SESSION))
 
     await login('ana@praza.es', 'una-clave-larga-1')
 
@@ -73,24 +76,33 @@ describe('login request', () => {
 })
 
 describe('login success', () => {
-  it.each([
-    ['a top-level token', { token: JWT }],
-    ['a top-level accessToken', { accessToken: JWT, expiresIn: 900 }],
-    ['a token nested one level down', { data: { token: JWT, staff: { id: 1 } } }],
-  ])('returns the JWT found in %s', async (_label, body) => {
-    stubFetch(reply(200, body))
+  it('returns the user and the staff membership the API answers with', async () => {
+    stubFetch(reply(200, SESSION))
 
-    expect(await login('ana@praza.es', 'una-clave-larga-1')).toEqual({ ok: true, token: JWT })
+    expect(await login('ana@praza.es', 'una-clave-larga-1')).toEqual({ ok: true, session: SESSION })
+  })
+
+  it('keeps only the profile fields it knows', async () => {
+    stubFetch(
+      reply(200, {
+        user: { ...SESSION.user, passwordHash: 'x', extra: 1 },
+        staff: { ...SESSION.staff, internal: true },
+        debug: 'x',
+      }),
+    )
+
+    expect(await login('ana@praza.es', 'una-clave-larga-1')).toEqual({ ok: true, session: SESSION })
   })
 
   it.each([
-    ['no token at all', { staff: { id: 1 } }],
-    ['a token that is not a JWT', { token: 'not-a-jwt' }],
-    ['a token that is not a string', { token: 12345 }],
-    ['an empty object', {}],
+    ['the user', { staff: SESSION.staff }],
+    ['the staff membership', { user: SESSION.user }],
+    ['both', {}],
+    ['a user that is not an object', { user: 'ana', staff: SESSION.staff }],
+    ['a staff membership that is not an object', { user: SESSION.user, staff: [] }],
     ['a JSON null', null],
-    ['an array', [JWT]],
-  ])('treats a 200 with %s as a failed sign-in', async (_label, body) => {
+    ['an array', [SESSION]],
+  ])('treats a 200 without %s as a failed sign-in', async (_label, body) => {
     stubFetch(reply(200, body))
 
     expect(await login('ana@praza.es', 'una-clave-larga-1')).toEqual({
@@ -98,6 +110,27 @@ describe('login success', () => {
       message: UNAVAILABLE_MESSAGE,
     })
   })
+
+  it.each([
+    ['user', 'id'],
+    ['user', 'email'],
+    ['user', 'displayName'],
+    ['staff', 'id'],
+    ['staff', 'venueId'],
+    ['staff', 'role'],
+  ] as const)(
+    'treats a 200 whose %s %s is missing, empty or not text as failed',
+    async (part, field) => {
+      for (const value of [undefined, '', 42]) {
+        stubFetch(reply(200, { ...SESSION, [part]: { ...SESSION[part], [field]: value } }))
+
+        expect(await login('ana@praza.es', 'una-clave-larga-1')).toEqual({
+          ok: false,
+          message: UNAVAILABLE_MESSAGE,
+        })
+      }
+    },
+  )
 
   it('treats a 200 with a body that is not JSON as a failed sign-in', async () => {
     stubFetch(reply(200, undefined, '<html>proxy error</html>'))

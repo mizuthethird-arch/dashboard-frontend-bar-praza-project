@@ -4,11 +4,11 @@ import { LoginPage } from './LoginPage'
 import { signIn } from './session'
 
 // The page does not know the API or the router: the route gives it the sign-in call and
-// tells it where a finished sign-in leads. The JWT goes to the session, never to the page.
+// tells it where a finished sign-in leads. The profile goes to the session, never to the page.
 async function authenticate(email: string, password: string): Promise<AuthOutcome> {
   const result = await login(email, password)
   if (!result.ok) return result
-  signIn(result.token)
+  signIn(result.session)
   return { ok: true }
 }
 

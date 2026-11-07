@@ -3,9 +3,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { routes } from './router'
-import { getToken, signIn, signOut } from '../features/auth/session'
+import { getSession, signIn, signOut } from '../features/auth/session'
 
-const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl'
+const SESSION = {
+  user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Encargado Test' },
+  staff: { id: 's-1', venueId: 'v-1', role: 'encargado' },
+}
 
 // Security requirements as tests (ISO 27001 A.8.26): access control on the client routes.
 
@@ -42,21 +45,22 @@ describe('[SEC] REQ-SESSION: the session lives in memory only', () => {
   it('writes nothing to localStorage, sessionStorage or cookies when signing in', () => {
     const cookies = document.cookie
 
-    signIn(JWT)
+    signIn(SESSION)
 
     expect(localStorage.length).toBe(0)
     expect(sessionStorage.length).toBe(0)
     expect(document.cookie).toBe(cookies)
-    expect(getToken()).toBe(JWT)
+    expect(getSession()).toEqual(SESSION)
   })
 
-  it('never writes the JWT to the page', async () => {
-    signIn(JWT)
+  it('never writes the session data to the page', async () => {
+    signIn(SESSION)
     const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
     render(<RouterProvider router={router} />)
 
     await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
-    expect(document.body.innerHTML).not.toContain(JWT)
+    expect(document.body.innerHTML).not.toContain(SESSION.user.email)
+    expect(document.body.innerHTML).not.toContain(SESSION.staff.venueId)
   })
 
   it('does not trust a flag planted in the browser storage', async () => {

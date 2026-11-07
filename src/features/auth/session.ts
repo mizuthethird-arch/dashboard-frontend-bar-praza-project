@@ -1,19 +1,25 @@
 import { redirect } from 'react-router'
 import { LOGIN_ROUTE } from './routes'
 
-// The signed-in visitor's JWT. It lives in memory only: nothing about the session is
-// written to localStorage, sessionStorage or a cookie the page can read, so a planted
-// flag cannot open a protected route and a reload asks for the sign-in again. (The
-// device cookie is set by the API and is not readable from the page.)
-let token: string | null = null
+// Who signed in, as the login answered. It carries no secret: the session itself is the
+// `sid` cookie the API sets (HttpOnly, so the page cannot read it).
+export type StaffSession = {
+  user: { id: string; email: string; displayName: string }
+  staff: { id: string; venueId: string; role: string }
+}
 
-export const isSignedIn = () => token !== null
-export const getToken = () => token
-export const signIn = (jwt: string) => {
-  token = jwt || null
+// It lives in memory only: nothing about the session is written to localStorage,
+// sessionStorage or a cookie the page can read, so a planted flag cannot open a protected
+// route and a reload asks for the sign-in again.
+let session: StaffSession | null = null
+
+export const isSignedIn = () => session !== null
+export const getSession = () => session
+export const signIn = (profile: StaffSession) => {
+  session = profile
 }
 export const signOut = () => {
-  token = null
+  session = null
 }
 
 // Route loader for every protected route: a signed-out visitor never reaches the page.

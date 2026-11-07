@@ -3,11 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { routes } from './router'
-import { getToken, isSignedIn, signIn, signOut } from '../features/auth/session'
+import { getSession, isSignedIn, signIn, signOut } from '../features/auth/session'
 import { INVALID_CREDENTIALS_MESSAGE } from '../features/auth/api'
 import { LOADING_MS, LOCK_MS } from '../features/auth/sign-in-timing'
 
-const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl'
+const SESSION = {
+  user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Encargado Test' },
+  staff: { id: 's-1', venueId: 'v-1', role: 'encargado' },
+}
 
 afterEach(() => {
   cleanup()
@@ -49,18 +52,18 @@ describe('routes', () => {
   })
 
   it('renders the dashboard at /dashboard for a signed-in visitor', async () => {
-    signIn(JWT)
+    signIn(SESSION)
     const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
     render(<RouterProvider router={router} />)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeTruthy()
   })
 
-  it('sends the visitor to /dashboard after the sign-in sequence, holding the JWT', async () => {
+  it('sends the visitor to /dashboard after the sign-in sequence, holding the profile', async () => {
     vi.useFakeTimers()
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response(JSON.stringify({ token: JWT }), { status: 200 })),
+      vi.fn(async () => new Response(JSON.stringify(SESSION), { status: 200 })),
     )
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('prefers-reduced-motion'),
@@ -92,7 +95,7 @@ describe('routes', () => {
 
     expect(router.state.location.pathname).toBe('/dashboard')
     expect(isSignedIn()).toBe(true)
-    expect(getToken()).toBe(JWT)
+    expect(getSession()).toEqual(SESSION)
   })
 
   it('stays on the login page, signed out, when the API refuses the credentials', async () => {
@@ -153,7 +156,7 @@ describe('protected routes', () => {
   })
 
   it('lets a signed-in visitor through, and locks the route again after signOut', async () => {
-    signIn(JWT)
+    signIn(SESSION)
     const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
     render(<RouterProvider router={router} />)
     await screen.findByRole('heading', { level: 1, name: 'Dashboard' })

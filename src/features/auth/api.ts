@@ -2,6 +2,8 @@
 // API (the API sends no CORS headers). Whatever the server says, the page only ever
 // shows one of the fixed messages below: no account hints, no server internals.
 
+import type { StaffSession } from './session'
+
 export const LOGIN_PATH = '/api/v1/staff/auth/login'
 const TIMEOUT_MS = 10_000
 
@@ -14,21 +16,21 @@ export const UNAVAILABLE_MESSAGE =
 // invalidInput: the refusal is about what the visitor typed, so the fields are outlined.
 type Refusal = { ok: false; message: string; invalidInput?: boolean }
 export type AuthOutcome = { ok: true } | Refusal
-export type LoginResult = { ok: true; token: string } | Refusal
-
-const JWT_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/
+export type LoginResult = { ok: true; session: StaffSession } | Refusal
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
-const isJwt = (value: unknown): value is string =>
-  typeof value === 'string' && JWT_SHAPE.test(value)
+const isText = (value: unknown): value is string => typeof value === 'string' && value !== ''
 
-// The response field that carries the JWT is not fixed yet, so the token is the first
-// JWT-shaped string at the top level of the body or one object down.
-function findJwt(body: unknown) {
-  if (!isRecord(body)) return undefined
-  const values = Object.values(body)
-  return values.find(isJwt) ?? values.filter(isRecord).flatMap(Object.values).find(isJwt)
+// A successful login answers with the user and the staff membership. Anything else, or any
+// field that is not text, is not a sign-in; fields the page does not use are dropped.
+function toSession(body: unknown): StaffSession | undefined {
+  if (!isRecord(body) || !isRecord(body.user) || !isRecord(body.staff)) return undefined
+  const { user, staff } = body
+  const fields = [user.id, user.email, user.displayName, staff.id, staff.venueId, staff.role]
+  if (!fields.every(isText)) return undefined
+  const [id, email, displayName, staffId, venueId, role] = fields
+  return { user: { id, email, displayName }, staff: { id: staffId, venueId, role } }
 }
 
 function refusal(status: number): LoginResult {
@@ -42,7 +44,7 @@ export async function login(email: string, password: string): Promise<LoginResul
   try {
     const response = await fetch(LOGIN_PATH, {
       method: 'POST',
-      // The cookie that remembers the device is set by the API and kept by the browser.
+      // The `sid` cookie that remembers the device is set by the API and kept by the browser.
       credentials: 'include',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ email: email.trim(), password }),
@@ -50,8 +52,8 @@ export async function login(email: string, password: string): Promise<LoginResul
     })
     if (!response.ok) return refusal(response.status)
 
-    const token = findJwt(await response.json())
-    return token ? { ok: true, token } : { ok: false, message: UNAVAILABLE_MESSAGE }
+    const session = toSession(await response.json())
+    return session ? { ok: true, session } : { ok: false, message: UNAVAILABLE_MESSAGE }
   } catch {
     return { ok: false, message: UNAVAILABLE_MESSAGE }
   }
