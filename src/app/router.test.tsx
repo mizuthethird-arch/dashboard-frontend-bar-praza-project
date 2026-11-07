@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { routes } from './router'
-import { getSession, isSignedIn, signIn, signOut } from '../features/auth/session'
+import { getSession, isSignedIn, SESSION_TTL_MS, signIn, signOut } from '../features/auth/session'
 import { INVALID_CREDENTIALS_MESSAGE } from '../features/auth/api'
 import { LOADING_MS, LOCK_MS } from '../features/auth/sign-in-timing'
 
@@ -59,6 +59,27 @@ describe('routes', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeTruthy()
   })
 
+  it.each(['/', '/auth/login', '/api/v1/staff/auth/login', '/does-not-exist'])(
+    'sends a signed-in visitor from %s on to /dashboard',
+    async (path) => {
+      signIn(SESSION)
+      const router = createMemoryRouter(routes, { initialEntries: [path] })
+      render(<RouterProvider router={router} />)
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeTruthy()
+      expect(router.state.location.pathname).toBe('/dashboard')
+    },
+  )
+
+  it('does not show the login form to a signed-in visitor', async () => {
+    signIn(SESSION)
+    const router = createMemoryRouter(routes, { initialEntries: ['/api/v1/staff/auth/login'] })
+    render(<RouterProvider router={router} />)
+
+    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
+    expect(screen.queryByLabelText('Correo electrónico')).toBeNull()
+  })
+
   it('sends the visitor to /dashboard after the sign-in sequence, holding the profile', async () => {
     vi.useFakeTimers()
     vi.stubGlobal(
@@ -109,6 +130,10 @@ describe('routes', () => {
     }))
     const router = createMemoryRouter(routes, { initialEntries: ['/api/v1/staff/auth/login'] })
     render(<RouterProvider router={router} />)
+    // The login route has a loader, so the form appears once it has run.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
     fireEvent.change(screen.getByLabelText('Correo electrónico'), {
@@ -168,6 +193,35 @@ describe('protected routes', () => {
     })
 
     expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
+  })
+
+  it('keeps a signed-in visitor on the dashboard until the 24 hours are up', async () => {
+    vi.useFakeTimers()
+    signIn(SESSION)
+    const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
+    render(<RouterProvider router={router} />)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SESSION_TTL_MS - 1)
+    })
+
+    expect(router.state.location.pathname).toBe('/dashboard')
+  })
+
+  it('sends a visitor whose session ends while on the dashboard back to the login page', async () => {
+    vi.useFakeTimers()
+    signIn(SESSION)
+    const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
+    render(<RouterProvider router={router} />)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SESSION_TTL_MS)
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+
+    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
+    expect(isSignedIn()).toBe(false)
+    expect(screen.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeTruthy()
   })
 
   it('protects every route behind the guard, not only /dashboard', () => {
