@@ -1,0 +1,518 @@
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { revealOriginFrom, startThemeReveal } from '../theme/theme-reveal'
+import { LoginArtwork } from './LoginArtwork'
+
+const WORDMARK_LETTERS = 'PRAZA'.split('')
+
+const CONTROL =
+  'flex min-h-[var(--control-min-height)] w-full items-center justify-center gap-3 px-6 py-3 [font:var(--text-price)]'
+
+const PRIMARY_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-action text-action-text shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-action-invert-text active:border-action-invert-text hover:bg-action-invert active:bg-action-invert hover:text-action-invert-text active:text-action-invert-text hover:shadow-action-invert`
+
+const SECONDARY_BUTTON = `${CONTROL} cursor-not-allowed border-[length:var(--line-hair)] border-dashed border-ink-muted bg-paper text-ink-muted`
+
+// Same fill, border and inverted hover as the theme toggle: the quiet control.
+const QUIET_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-icon text-icon-text shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-icon-invert-text active:border-icon-invert-text hover:bg-icon-invert active:bg-icon-invert hover:text-icon-invert-text active:text-icon-invert-text hover:shadow-icon-invert`
+
+const FIELD =
+  'min-h-[var(--control-min-height)] w-full border-[length:var(--line-hair)] border-ink bg-paper px-4 py-3 text-ink [font:var(--text-body)] placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink'
+
+const TEXT_ACTION =
+  'px-2 py-1 [font:var(--text-price)] hover:bg-ink active:bg-ink hover:text-paper active:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+
+const PIN_HELP_ID = 'login-pin-help'
+
+type View = 'options' | 'email' | 'magic' | 'sent'
+
+type Motion = 'rest' | 'leave' | 'enter'
+
+// Must match --panel-duration in tokens.css: the new panel mounts when the old one
+// has finished leaving.
+const PANEL_LEAVE_MS = 240
+
+type HeadingRef = React.RefObject<HTMLHeadingElement | null>
+
+function BrandBand() {
+  return (
+    <div
+      role="img"
+      aria-label="Bar Praza"
+      className="flex w-[var(--band-width-mobile)] shrink-0 flex-col items-center justify-center gap-[var(--wordmark-label-gap)] bg-band px-0 py-6 xl:w-[var(--band-width)]"
+    >
+      <div
+        aria-hidden="true"
+        className="flex flex-col gap-[var(--wordmark-gap-mobile)] text-naranja [font-family:var(--typeface-display)] text-[length:var(--wordmark-letter-size-mobile)] leading-none xl:gap-[var(--wordmark-gap)] xl:text-[length:var(--wordmark-letter-size)]"
+      >
+        {WORDMARK_LETTERS.map((letter, index) => (
+          <span key={index}>{letter}</span>
+        ))}
+      </div>
+      <span
+        aria-hidden="true"
+        className="tracking-[var(--wordmark-tracking)] text-on-band [font:var(--text-band-label-mobile)] xl:text-[length:var(--wordmark-label-size)] xl:leading-none"
+      >
+        BAR
+      </span>
+    </div>
+  )
+}
+
+function MailIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-6 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="3" y="5" width="18" height="14" />
+      <path d="M3 6 L12 13 L21 6" />
+    </svg>
+  )
+}
+
+function PinIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-6 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="5" y="11" width="14" height="10" />
+      <path d="M8 11 V8 A4 4 0 0 1 16 8 V11" />
+    </svg>
+  )
+}
+
+function MoonIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+      <circle cx="17.5" cy="6.5" r="1.6" stroke="none" className="fill-naranja" />
+    </svg>
+  )
+}
+
+function SunIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+    >
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4" />
+    </svg>
+  )
+}
+
+function ArrowLeftIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-5 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M20 12H4 M10 6l-6 6 6 6" />
+    </svg>
+  )
+}
+
+function ThemeToggle() {
+  const [isNight, setIsNight] = useState(false)
+
+  // Day is the default. Night is the data-theme value the tokens are written for.
+  const applyTheme = (night: boolean) => {
+    if (night) {
+      document.documentElement.dataset.theme = 'night'
+    } else {
+      delete document.documentElement.dataset.theme
+    }
+  }
+
+  const toggleTheme = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const night = !isNight
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    // The theme is written inside the update callback, before the browser snapshots
+    // the page, so the reveal shows the new theme growing out of the control.
+    startThemeReveal(
+      () => {
+        flushSync(() => setIsNight(night))
+        applyTheme(night)
+      },
+      revealOriginFrom(event.currentTarget),
+      prefersReducedMotion,
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      aria-label={isNight ? 'Activar modo día' : 'Activar modo noche'}
+      onClick={toggleTheme}
+      className="flex size-12 items-center justify-center self-end border-[length:var(--line-hair)] border-ink bg-icon text-icon-text shadow-block hover:border-icon-invert-text active:border-icon-invert-text hover:bg-icon-invert active:bg-icon-invert hover:text-icon-invert-text active:text-icon-invert-text hover:shadow-icon-invert focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+    >
+      {isNight ? <SunIcon /> : <MoonIcon />}
+    </button>
+  )
+}
+
+function AccessOptions({ headingRef, onEmail }: { headingRef: HeadingRef; onEmail: () => void }) {
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+          Acceso del equipo
+        </h1>
+        <p className="[font:var(--text-body)] text-ink-muted">
+          Solo para el personal de Bar Praza. Inicia sesión con tu cuenta del equipo.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <button type="button" onClick={onEmail} className={PRIMARY_BUTTON}>
+          <MailIcon />
+          Continuar con correo
+        </button>
+
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            disabled
+            aria-describedby={PIN_HELP_ID}
+            className={SECONDARY_BUTTON}
+          >
+            <PinIcon />
+            Continuar con PIN
+          </button>
+          <p id={PIN_HELP_ID} className="[font:var(--text-small)] text-ink-muted">
+            El PIN se activa en los dispositivos en los que ya has iniciado sesión con tu correo.
+          </p>
+        </div>
+      </div>
+
+      <p className="mt-2 text-center [font:var(--text-caption)] text-ink-muted">
+        Uso interno. Si no tienes acceso, pide ayuda a tu responsable.
+      </p>
+    </>
+  )
+}
+
+function EmailSignIn({
+  headingRef,
+  onBack,
+  onMagicLink,
+}: {
+  headingRef: HeadingRef
+  onBack: () => void
+  onMagicLink: () => void
+}) {
+  // There is no sign-in service behind this form yet: submitting only keeps the
+  // page from reloading.
+  const submit = (event: React.FormEvent<HTMLFormElement>) => event.preventDefault()
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onBack}
+        className={`${TEXT_ACTION} -ml-2 flex items-center gap-2 self-start`}
+      >
+        <ArrowLeftIcon />
+        Volver
+      </button>
+
+      <div className="flex flex-col gap-2">
+        <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+          Iniciar sesión
+        </h1>
+        <p className="[font:var(--text-body)] text-ink-muted">
+          Usa el correo y la contraseña de tu cuenta del equipo.
+        </p>
+      </div>
+
+      <form onSubmit={submit} className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <label htmlFor="login-email" className="[font:var(--text-price)]">
+            Correo electrónico
+          </label>
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            placeholder="nombre@praza.es"
+            className={FIELD}
+          />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <label htmlFor="login-password" className="[font:var(--text-price)]">
+            Contraseña
+          </label>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            placeholder="Tu contraseña"
+            className={FIELD}
+          />
+          <button
+            type="button"
+            className={`${TEXT_ACTION} -mr-2 self-end text-naranja-text underline [font:var(--text-small)]`}
+          >
+            ¿Olvidaste la contraseña?
+          </button>
+        </div>
+
+        <button type="submit" className={PRIMARY_BUTTON}>
+          Iniciar sesión
+        </button>
+      </form>
+
+      <div
+        aria-hidden="true"
+        className="flex items-center gap-4 text-ink-muted [font:var(--text-small)]"
+      >
+        <span className="h-0 flex-1 border-t-[length:var(--line-hair)] border-ink-muted" />o
+        <span className="h-0 flex-1 border-t-[length:var(--line-hair)] border-ink-muted" />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <button type="button" onClick={onMagicLink} className={QUIET_BUTTON}>
+          Enviarme un enlace mágico
+        </button>
+        <p className="[font:var(--text-small)] text-ink-muted">
+          Te llegará un enlace al correo para entrar sin contraseña. Caduca en 15 minutos.
+        </p>
+      </div>
+    </>
+  )
+}
+
+function LinkSent({
+  headingRef,
+  onBack,
+  onResend,
+  onPassword,
+}: {
+  headingRef: HeadingRef
+  onBack: () => void
+  onResend: () => void
+  onPassword: () => void
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onBack}
+        className={`${TEXT_ACTION} -ml-2 flex items-center gap-2 self-start`}
+      >
+        <ArrowLeftIcon />
+        Volver
+      </button>
+
+      <div className="flex flex-col gap-2">
+        <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+          Revisa tu correo
+        </h1>
+        <p className="[font:var(--text-body)] text-ink-muted">
+          Te hemos enviado un enlace para entrar a tu correo del equipo. Caduca en 15 minutos.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <button type="button" onClick={onResend} className={PRIMARY_BUTTON}>
+          Reenviar enlace
+        </button>
+        <button
+          type="button"
+          onClick={onPassword}
+          className={`${TEXT_ACTION} self-center text-naranja-text underline`}
+        >
+          Usar contraseña
+        </button>
+      </div>
+    </>
+  )
+}
+
+function MagicLinkSignIn({
+  headingRef,
+  onBack,
+  onSent,
+}: {
+  headingRef: HeadingRef
+  onBack: () => void
+  onSent: () => void
+}) {
+  // No sign-in service yet: submitting only moves on to the "sent" view.
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    onSent()
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onBack}
+        className={`${TEXT_ACTION} -ml-2 flex items-center gap-2 self-start`}
+      >
+        <ArrowLeftIcon />
+        Volver
+      </button>
+
+      <div className="flex flex-col gap-2">
+        <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+          Iniciar sesión
+        </h1>
+        <p className="[font:var(--text-body)] text-ink-muted">
+          Usa el correo y la contraseña de tu cuenta del equipo.
+        </p>
+      </div>
+
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <label htmlFor="magic-email" className="sr-only">
+            Correo electrónico
+          </label>
+          <input
+            id="magic-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            placeholder="nombre@praza.es"
+            className={FIELD}
+          />
+        </div>
+
+        <button type="submit" className={QUIET_BUTTON}>
+          <MailIcon />
+          Enviar enlace mágico
+        </button>
+      </form>
+    </>
+  )
+}
+
+export function LoginPage() {
+  const [view, setView] = useState<View>('options')
+  const [motion, setMotion] = useState<Motion>('rest')
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const isFirstRender = useRef(true)
+  const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  useEffect(() => () => clearTimeout(leaveTimer.current), [])
+
+  // The current panel leaves to the right, then the next one arrives from the right.
+  const changeView = (next: View) => {
+    if (motion === 'leave') return
+    // Without matchMedia the motion preference is unknown, so the view just changes.
+    const canAnimate =
+      typeof window.matchMedia === 'function' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!canAnimate) {
+      setView(next)
+      return
+    }
+    setMotion('leave')
+    leaveTimer.current = setTimeout(() => {
+      setView(next)
+      setMotion('enter')
+    }, PANEL_LEAVE_MS)
+  }
+
+  // A view change replaces the whole panel, so keyboard and screen-reader users are
+  // sent to the new heading instead of being left on a control that no longer exists.
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      return
+    }
+    headingRef.current?.focus()
+  }, [view])
+
+  return (
+    <main className="flex min-h-dvh flex-col bg-paper font-body text-ink xl:h-dvh xl:flex-row">
+      {/* Compact layout (below xl): the artwork view on top, the form below it.
+          From xl up they sit side by side, and the artwork column keeps the
+          artwork's own frame (918.4109 x 900.4559) so the figures always fill it
+          at their natural scale instead of leaving a gap on the right. */}
+      <section className="flex h-[var(--artwork-view-height)] flex-row overflow-hidden xl:h-full xl:min-w-0 xl:flex-none">
+        <BrandBand />
+        <div className="relative min-h-0 flex-1 overflow-hidden [container-type:size] xl:aspect-[918.4109/900.4559] xl:h-full xl:min-w-0 xl:flex-none xl:max-w-[var(--artwork-column-max)]">
+          <LoginArtwork />
+        </div>
+      </section>
+
+      <section className="flex flex-1 flex-col justify-center gap-8 overflow-x-clip bg-paper-deep px-4 py-8 xl:py-10">
+        <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
+          <ThemeToggle />
+          <div data-panel={view} data-motion={motion} className="flex flex-col gap-6">
+            {view === 'options' && (
+              <AccessOptions headingRef={headingRef} onEmail={() => changeView('email')} />
+            )}
+            {view === 'email' && (
+              <EmailSignIn
+                headingRef={headingRef}
+                onBack={() => changeView('options')}
+                onMagicLink={() => changeView('magic')}
+              />
+            )}
+            {view === 'magic' && (
+              <MagicLinkSignIn
+                headingRef={headingRef}
+                onBack={() => changeView('email')}
+                onSent={() => changeView('sent')}
+              />
+            )}
+            {view === 'sent' && (
+              <LinkSent
+                headingRef={headingRef}
+                onBack={() => changeView('magic')}
+                onResend={() => changeView('magic')}
+                onPassword={() => changeView('email')}
+              />
+            )}
+          </div>
+        </div>
+      </section>
+    </main>
+  )
+}
