@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LoginPage } from './LoginPage'
+import { LOADING_MS, LOCK_MS } from './sign-in-timing'
 
 afterEach(() => {
   cleanup()
@@ -251,6 +252,105 @@ describe('LoginPage', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Usar contraseña' }))
 
         expect(screen.getByLabelText('Contraseña')).toBeTruthy()
+      })
+    })
+
+    describe('sign-in sequence', () => {
+      const reducedMotion = () => {
+        vi.useFakeTimers()
+        vi.stubGlobal('matchMedia', (query: string) => ({
+          matches: query.includes('prefers-reduced-motion'),
+        }))
+      }
+      const panel = () => document.querySelector('[data-panel]') as HTMLElement
+      const signIn = (onSignedIn?: () => void, settleMs = 0) => {
+        render(<LoginPage onSignedIn={onSignedIn} />)
+        fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+        act(() => {
+          vi.advanceTimersByTime(settleMs)
+        })
+        fireEvent.change(screen.getByLabelText('Correo electrónico'), {
+          target: { value: 'ana@praza.es' },
+        })
+        fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'secreto' } })
+        fireEvent.submit(screen.getByLabelText('Correo electrónico').closest('form') as HTMLElement)
+      }
+      const wait = (ms: number) =>
+        act(() => {
+          vi.advanceTimersByTime(ms)
+        })
+
+      it('shows the lock view when the password form is submitted', () => {
+        reducedMotion()
+        signIn()
+
+        expect(panel().dataset.panel).toBe('lock')
+        expect(screen.getByRole('heading', { level: 1, name: 'Iniciando sesión' })).toBeTruthy()
+        expect(document.querySelector('[data-lock]')).not.toBeNull()
+        expect(screen.queryByRole('button', { name: 'Volver' })).toBeNull()
+      })
+
+      it('lets the opening shackle draw outside the icon box', () => {
+        reducedMotion()
+        signIn()
+
+        // The shackle lifts above the 24-unit frame; a clipped svg would cut it.
+        expect(document.querySelector('[data-lock]')?.classList.contains('overflow-visible')).toBe(
+          true,
+        )
+      })
+
+      it('moves on to the spinner once the lock has opened', () => {
+        reducedMotion()
+        signIn()
+
+        wait(LOCK_MS - 1)
+        expect(panel().dataset.panel).toBe('lock')
+        wait(1)
+
+        expect(panel().dataset.panel).toBe('loading')
+        expect(screen.getByRole('status').textContent).toContain('Entrando...')
+        expect(document.querySelector('[data-spinner]')).not.toBeNull()
+      })
+
+      it('signs the visitor in once the spinner has run, and only once', () => {
+        reducedMotion()
+        const onSignedIn = vi.fn()
+        signIn(onSignedIn)
+
+        wait(LOCK_MS)
+        wait(LOADING_MS - 1)
+        expect(onSignedIn).not.toHaveBeenCalled()
+        wait(1)
+        wait(LOADING_MS)
+
+        expect(onSignedIn).toHaveBeenCalledTimes(1)
+      })
+
+      it('slides between the lock and the spinner when motion is allowed', () => {
+        vi.useFakeTimers()
+        vi.stubGlobal('matchMedia', () => ({ matches: false }))
+        signIn(undefined, 240)
+        wait(240)
+        expect(panel().dataset.panel).toBe('lock')
+
+        wait(LOCK_MS)
+        expect(panel().dataset.motion).toBe('leave')
+        wait(240)
+
+        expect(panel().dataset.panel).toBe('loading')
+        expect(panel().dataset.motion).toBe('enter')
+      })
+
+      it('stops the sequence when the page is left', () => {
+        reducedMotion()
+        const onSignedIn = vi.fn()
+        signIn(onSignedIn)
+        cleanup()
+
+        wait(LOCK_MS + LOADING_MS + 1000)
+
+        expect(onSignedIn).not.toHaveBeenCalled()
       })
     })
 

@@ -599,3 +599,65 @@ test.describe('link sent view', () => {
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
   })
 })
+
+test.describe('sign-in sequence', () => {
+  async function submitPassword(page: Page) {
+    await openLogin(page)
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    await page.getByLabel('Correo electrónico').fill('ana@praza.es')
+    await page.getByLabel('Contraseña').fill('secreto')
+    await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
+  }
+
+  test('opens the lock, shows the spinner, then lands on /dashboard', async ({ page }) => {
+    await submitPassword(page)
+
+    const panel = page.locator('[data-panel]')
+    await expect(panel).toHaveAttribute('data-panel', 'lock')
+    await expect(page.locator('[data-lock]')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Activar modo noche' })).toBeHidden()
+    // The shackle rises above the icon frame while it opens: the svg must not clip it.
+    expect(
+      await page.locator('[data-lock]').evaluate((element) => getComputedStyle(element).overflow),
+    ).toBe('visible')
+    expect(
+      await page
+        .locator('[data-lock-shackle]')
+        .evaluate((element) => getComputedStyle(element).animationName),
+    ).toBe('lock-open')
+
+    await expect(panel).toHaveAttribute('data-panel', 'loading')
+    await expect(page.locator('[data-spinner]')).toBeVisible()
+    await expect(page.getByText('Entrando...')).toBeVisible()
+
+    await expect(page).toHaveURL(/\/dashboard$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
+  })
+
+  test('leaves the theme toggle working after the sequence views', async ({ page }) => {
+    await openLogin(page)
+    await page.getByRole('button', { name: 'Activar modo noche' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    await page.getByLabel('Correo electrónico').fill('ana@praza.es')
+    await page.getByLabel('Contraseña').fill('secreto')
+    await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
+
+    await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'lock')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+  })
+
+  test('the lock and spinner leave no sideways scroll on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await submitPassword(page)
+
+    for (const view of ['lock', 'loading']) {
+      await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', view)
+      const scrolls = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      )
+      expect(scrolls, `${view} scrolls sideways`).toBe(false)
+    }
+  })
+})

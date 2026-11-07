@@ -52,3 +52,26 @@ button:not(:disabled) {
 [data-motion='enter'] {
   animation: panel-enter var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
 }
+
+/* Sign-in sequence: the lock rests closed, then the shackle lifts and swings open
+   around its left foot. The hold after it is the timer in sign-in-timing.ts. */
+@keyframes lock-open {
+  from {
+    transform: none;
+  }
+
+  45% {
+    transform: translateY(-3px);
+  }
+
+  to {
+    transform: translateY(-3px) rotate(-32deg);
+  }
+}
+
+[data-lock-shackle] {
+  transform-box: view-box;
+  transform-origin: 8px 11px;
+  animation: lock-open var(--lock-open-duration) cubic-bezier(0.32, 0.72, 0, 1)
+    var(--lock-open-delay) both;
+}
