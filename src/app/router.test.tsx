@@ -3,8 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { routes } from './router'
-import { isSignedIn, signIn, signOut } from '../features/auth/session'
+import { getToken, isSignedIn, signIn, signOut } from '../features/auth/session'
+import { INVALID_CREDENTIALS_MESSAGE } from '../features/auth/api'
 import { LOADING_MS, LOCK_MS } from '../features/auth/sign-in-timing'
+
+const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl'
 
 afterEach(() => {
   cleanup()
@@ -38,15 +41,19 @@ describe('routes', () => {
   })
 
   it('renders the dashboard at /dashboard for a signed-in visitor', async () => {
-    signIn()
+    signIn(JWT)
     const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
     render(<RouterProvider router={router} />)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeTruthy()
   })
 
-  it('sends the visitor to /dashboard after the sign-in sequence', async () => {
+  it('sends the visitor to /dashboard after the sign-in sequence, holding the JWT', async () => {
     vi.useFakeTimers()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ token: JWT }), { status: 200 })),
+    )
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('prefers-reduced-motion'),
     }))
@@ -70,6 +77,39 @@ describe('routes', () => {
 
     expect(router.state.location.pathname).toBe('/dashboard')
     expect(isSignedIn()).toBe(true)
+    expect(getToken()).toBe(JWT)
+  })
+
+  it('stays on the login page, signed out, when the API refuses the credentials', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 401 })),
+    )
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+    }))
+    const router = createMemoryRouter(routes, { initialEntries: ['/auth/login'] })
+    render(<RouterProvider router={router} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+    fireEvent.change(screen.getByLabelText('Correo electrónico'), {
+      target: { value: 'ana@praza.es' },
+    })
+    fireEvent.change(screen.getByLabelText('Contraseña'), {
+      target: { value: 'una-clave-larga-1' },
+    })
+    fireEvent.submit(screen.getByLabelText('Correo electrónico').closest('form') as HTMLElement)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LOCK_MS + LOADING_MS)
+    })
+
+    expect(router.state.location.pathname).toBe('/auth/login')
+    expect(isSignedIn()).toBe(false)
+    expect(screen.getByRole('alert').textContent).toBe(INVALID_CREDENTIALS_MESSAGE)
   })
 })
 
@@ -96,7 +136,7 @@ describe('protected routes', () => {
   })
 
   it('lets a signed-in visitor through, and locks the route again after signOut', async () => {
-    signIn()
+    signIn(JWT)
     const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
     render(<RouterProvider router={router} />)
     await screen.findByRole('heading', { level: 1, name: 'Dashboard' })

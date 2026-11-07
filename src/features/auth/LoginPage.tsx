@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { revealOriginFrom, startThemeReveal } from '../theme/theme-reveal'
 import { LoginArtwork } from './LoginArtwork'
+import { UNAVAILABLE_MESSAGE, type AuthOutcome } from './api'
 import { LOADING_MS, LOCK_MS } from './sign-in-timing'
 import {
   MAX_EMAIL_LENGTH,
@@ -316,14 +317,14 @@ function EmailSignIn({
   onBack,
   onMagicLink,
   onSignIn,
+  refusal,
 }: {
   headingRef: HeadingRef
   onBack: () => void
   onMagicLink: () => void
-  onSignIn: () => void
+  onSignIn: (email: string, password: string) => void
+  refusal?: string
 }) {
-  // There is no sign-in service behind this form yet: submitting starts the
-  // lock and spinner sequence instead of a request.
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -336,7 +337,7 @@ function EmailSignIn({
     setErrors(next)
     if (next.email) return focusField(form, 'email')
     if (next.password) return focusField(form, 'password')
-    onSignIn()
+    onSignIn(readField(form, 'email'), readField(form, 'password'))
   }
 
   return (
@@ -391,6 +392,12 @@ function EmailSignIn({
             ¿Olvidaste la contraseña?
           </button>
         </div>
+
+        {refusal && (
+          <p role="alert" className="text-vino [font:var(--text-small)]">
+            {refusal}
+          </p>
+        )}
 
         <button type="submit" className={PRIMARY_BUTTON}>
           Iniciar sesión
@@ -590,18 +597,40 @@ function MagicLinkSignIn({
   )
 }
 
-export function LoginPage({ onSignedIn }: { onSignedIn?: () => void }) {
+export function LoginPage({
+  authenticate,
+  onSignedIn,
+}: {
+  authenticate: (email: string, password: string) => Promise<AuthOutcome>
+  onSignedIn?: () => void
+}) {
   const [view, setView] = useState<View>('options')
   const [motion, setMotion] = useState<Motion>('rest')
   const headingRef = useRef<HTMLHeadingElement>(null)
   const isFirstRender = useRef(true)
   const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // The API's answer to the current attempt (null until it comes), and whether the
+  // spinner has run for its minimum time. An answer for an old attempt is ignored.
+  const [outcome, setOutcome] = useState<AuthOutcome | null>(null)
+  const [spun, setSpun] = useState(false)
+  const attempt = useRef(0)
+  // A refusal remounts the form: it may arrive while the form is still sliding out, and
+  // a refused password must never stay in the field.
+  const [formKey, setFormKey] = useState(0)
 
-  useEffect(() => () => clearTimeout(leaveTimer.current), [])
+  useEffect(
+    () => () => {
+      clearTimeout(leaveTimer.current)
+      attempt.current += 1
+    },
+    [],
+  )
 
   // The current panel leaves to the right, then the next one arrives from the right.
-  const changeView = (next: View) => {
-    if (motion === 'leave') return
+  // Sliding replaces a slide already under way: that is how a refusal from the API
+  // reaches the form even while the lock is still moving.
+  const slideTo = (next: View) => {
+    clearTimeout(leaveTimer.current)
     // Without matchMedia the motion preference is unknown, so the view just changes.
     const canAnimate =
       typeof window.matchMedia === 'function' &&
@@ -617,22 +646,51 @@ export function LoginPage({ onSignedIn }: { onSignedIn?: () => void }) {
     }, PANEL_LEAVE_MS)
   }
 
+  const changeView = (next: View) => {
+    if (motion === 'leave') return
+    slideTo(next)
+  }
+
   // Effect events always see the latest changeView and onSignedIn without
   // restarting the timers below.
   const advanceTo = useEffectEvent((next: View) => changeView(next))
   const finishSignIn = useEffectEvent(() => onSignedIn?.())
 
-  // The sign-in sequence: lock, then spinner, then the visitor is sent on.
+  const startSignIn = (email: string, password: string) => {
+    const id = ++attempt.current
+    setOutcome(null)
+    setSpun(false)
+    authenticate(email, password)
+      .catch((): AuthOutcome => ({ ok: false, message: UNAVAILABLE_MESSAGE }))
+      .then((result) => {
+        if (id !== attempt.current) return
+        setOutcome(result)
+        if (result.ok) return
+        setFormKey((key) => key + 1)
+        slideTo('email')
+      })
+    changeView('lock')
+  }
+
+  const refusal = outcome && !outcome.ok ? outcome.message : undefined
+  const accepted = outcome?.ok === true
+
+  // The sign-in sequence: lock, then spinner (at least LOADING_MS, and until the API has
+  // answered), then the visitor is sent on. A refusal at any point returns to the form.
   useEffect(() => {
     if (view === 'lock') {
       const timer = setTimeout(() => advanceTo('loading'), LOCK_MS)
       return () => clearTimeout(timer)
     }
     if (view === 'loading') {
-      const timer = setTimeout(finishSignIn, LOADING_MS)
+      const timer = setTimeout(() => setSpun(true), LOADING_MS)
       return () => clearTimeout(timer)
     }
   }, [view])
+
+  useEffect(() => {
+    if (view === 'loading' && spun && accepted) finishSignIn()
+  }, [view, spun, accepted])
 
   // A view change replaces the whole panel, so keyboard and screen-reader users are
   // sent to the new heading instead of being left on a control that no longer exists.
@@ -668,10 +726,18 @@ export function LoginPage({ onSignedIn }: { onSignedIn?: () => void }) {
             )}
             {view === 'email' && (
               <EmailSignIn
+                key={formKey}
                 headingRef={headingRef}
-                onBack={() => changeView('options')}
-                onMagicLink={() => changeView('magic')}
-                onSignIn={() => changeView('lock')}
+                onBack={() => {
+                  setOutcome(null)
+                  changeView('options')
+                }}
+                onMagicLink={() => {
+                  setOutcome(null)
+                  changeView('magic')
+                }}
+                onSignIn={startSignIn}
+                refusal={refusal}
               />
             )}
             {view === 'magic' && (

@@ -2,7 +2,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LoginPage } from './LoginPage'
+import { UNAVAILABLE_MESSAGE, type AuthOutcome } from './api'
 import { LOADING_MS, LOCK_MS } from './sign-in-timing'
+
+type Authenticate = (email: string, password: string) => Promise<AuthOutcome>
+
+const accept = () => Promise.resolve({ ok: true as const })
 
 afterEach(() => {
   cleanup()
@@ -13,28 +18,28 @@ afterEach(() => {
 
 describe('LoginPage', () => {
   it('shows the team access heading and the brand name', () => {
-    render(<LoginPage />)
+    render(<LoginPage authenticate={accept} />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeTruthy()
     expect(screen.getByRole('img', { name: 'Bar Praza' })).toBeTruthy()
   })
 
   it('enables the email sign-in button', () => {
-    render(<LoginPage />)
+    render(<LoginPage authenticate={accept} />)
 
     const button = screen.getByRole('button', { name: 'Continuar con correo' }) as HTMLButtonElement
     expect(button.disabled).toBe(false)
   })
 
   it('keeps the PIN sign-in button disabled', () => {
-    render(<LoginPage />)
+    render(<LoginPage authenticate={accept} />)
 
     const button = screen.getByRole('button', { name: 'Continuar con PIN' }) as HTMLButtonElement
     expect(button.disabled).toBe(true)
   })
 
   it('switches to the night theme and back', () => {
-    render(<LoginPage />)
+    render(<LoginPage authenticate={accept} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Activar modo noche' }))
     expect(document.documentElement.dataset.theme).toBe('night')
@@ -47,7 +52,7 @@ describe('LoginPage', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('prefers-reduced-motion'),
     }))
-    render(<LoginPage />)
+    render(<LoginPage authenticate={accept} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Activar modo noche' }))
 
@@ -55,7 +60,7 @@ describe('LoginPage', () => {
   })
 
   it('renders every artwork figure once, as a decorative drawing', () => {
-    render(<LoginPage />)
+    render(<LoginPage authenticate={accept} />)
 
     const figures = Array.from(document.querySelectorAll('svg[data-figure]'))
     const names = figures.map((figure) => figure.getAttribute('data-figure')).sort()
@@ -69,7 +74,7 @@ describe('LoginPage', () => {
   })
 
   it('spells the sign on the badge correctly', () => {
-    render(<LoginPage />)
+    render(<LoginPage authenticate={accept} />)
 
     // The exported artwork arrived with a double-encoded "¡"; the sign is part of
     // the Spanish copy, so it must read exactly like the reference.
@@ -77,7 +82,7 @@ describe('LoginPage', () => {
   })
 
   it('keeps the figures and their colours driven by the theme', () => {
-    render(<LoginPage />)
+    render(<LoginPage authenticate={accept} />)
 
     const before = document.querySelectorAll('svg[data-figure]').length
     fireEvent.click(screen.getByRole('button', { name: 'Activar modo noche' }))
@@ -88,7 +93,7 @@ describe('LoginPage', () => {
   })
 
   it('associates the disabled PIN button with the explanation that enables it', () => {
-    render(<LoginPage />)
+    render(<LoginPage authenticate={accept} />)
 
     const pin = screen.getByRole('button', { name: 'Continuar con PIN' })
     expect((pin as HTMLButtonElement).disabled).toBe(true)
@@ -100,7 +105,7 @@ describe('LoginPage', () => {
   })
 
   it('has a single level-one heading and the internal-use caption', () => {
-    render(<LoginPage />)
+    render(<LoginPage authenticate={accept} />)
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByText(/Uso interno/)).toBeTruthy()
@@ -108,7 +113,7 @@ describe('LoginPage', () => {
 
   describe('email sign-in view', () => {
     const openEmailView = () => {
-      render(<LoginPage />)
+      render(<LoginPage authenticate={accept} />)
       fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
     }
 
@@ -274,8 +279,12 @@ describe('LoginPage', () => {
         }))
       }
       const panel = () => document.querySelector('[data-panel]') as HTMLElement
-      const signIn = (onSignedIn?: () => void, settleMs = 0) => {
-        render(<LoginPage onSignedIn={onSignedIn} />)
+      const signIn = (
+        onSignedIn?: () => void,
+        settleMs = 0,
+        authenticate: Authenticate = accept,
+      ) => {
+        render(<LoginPage authenticate={authenticate} onSignedIn={onSignedIn} />)
         fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
         act(() => {
           vi.advanceTimersByTime(settleMs)
@@ -326,18 +335,149 @@ describe('LoginPage', () => {
         expect(document.querySelector('[data-spinner]')).not.toBeNull()
       })
 
-      it('signs the visitor in once the spinner has run, and only once', () => {
+      const flush = (ms = 0) =>
+        act(async () => {
+          await vi.advanceTimersByTimeAsync(ms)
+        })
+      const deferred = () => {
+        let settle!: (outcome: AuthOutcome) => void
+        const promise = new Promise<AuthOutcome>((resolve) => {
+          settle = resolve
+        })
+        return { promise, settle }
+      }
+
+      it('asks the API with the email and the password that were typed', () => {
+        reducedMotion()
+        const authenticate = vi.fn(accept)
+        signIn(undefined, 0, authenticate)
+
+        expect(authenticate).toHaveBeenCalledTimes(1)
+        expect(authenticate).toHaveBeenCalledWith('ana@praza.es', 'una-clave-larga-1')
+      })
+
+      it('keeps the spinner until the API has answered, however long that takes', async () => {
+        reducedMotion()
+        const request = deferred()
+        const onSignedIn = vi.fn()
+        signIn(onSignedIn, 0, () => request.promise)
+
+        await flush(LOCK_MS)
+        await flush(LOADING_MS + 60_000)
+        expect(panel().dataset.panel).toBe('loading')
+        expect(onSignedIn).not.toHaveBeenCalled()
+
+        request.settle({ ok: true })
+        await flush()
+
+        expect(onSignedIn).toHaveBeenCalledTimes(1)
+      })
+
+      it('still plays the lock and the full spinner when the API answers at once', async () => {
         reducedMotion()
         const onSignedIn = vi.fn()
         signIn(onSignedIn)
 
-        wait(LOCK_MS)
-        wait(LOADING_MS - 1)
+        await flush(LOCK_MS - 1)
+        expect(panel().dataset.panel).toBe('lock')
+        await flush(1)
+        await flush(LOADING_MS - 1)
         expect(onSignedIn).not.toHaveBeenCalled()
-        wait(1)
-        wait(LOADING_MS)
+        await flush(1)
+        await flush(LOADING_MS)
 
         expect(onSignedIn).toHaveBeenCalledTimes(1)
+      })
+
+      it.each([
+        ['while the lock opens', 100],
+        ['while the spinner runs', LOCK_MS + 100],
+      ])('goes back to the form with the message when the API refuses %s', async (_label, at) => {
+        reducedMotion()
+        const request = deferred()
+        const onSignedIn = vi.fn()
+        signIn(onSignedIn, 0, () => request.promise)
+        await flush(at)
+
+        request.settle({ ok: false, message: 'No pudimos iniciar sesión.' })
+        await flush()
+
+        expect(panel().dataset.panel).toBe('email')
+        expect(screen.getByRole('alert').textContent).toBe('No pudimos iniciar sesión.')
+        expect(document.activeElement?.tagName).toBe('H1')
+
+        await flush(LOCK_MS + LOADING_MS)
+        expect(onSignedIn).not.toHaveBeenCalled()
+        expect(panel().dataset.panel).toBe('email')
+      })
+
+      it('empties the password after a refusal and clears the message on the next try', async () => {
+        reducedMotion()
+        const authenticate = vi
+          .fn<Authenticate>()
+          .mockResolvedValueOnce({ ok: false, message: 'No pudimos iniciar sesión.' })
+          .mockResolvedValueOnce({ ok: true })
+        const onSignedIn = vi.fn()
+        signIn(onSignedIn, 0, authenticate)
+        await flush()
+
+        expect((screen.getByLabelText('Contraseña') as HTMLInputElement).value).toBe('')
+        fireEvent.change(screen.getByLabelText('Correo electrónico'), {
+          target: { value: 'ana@praza.es' },
+        })
+        fireEvent.change(screen.getByLabelText('Contraseña'), {
+          target: { value: 'otra-clave-larga-2' },
+        })
+        fireEvent.submit(screen.getByLabelText('Correo electrónico').closest('form') as HTMLElement)
+
+        expect(panel().dataset.panel).toBe('lock')
+        expect(screen.queryByRole('alert')).toBeNull()
+        await flush(LOCK_MS)
+        await flush(LOADING_MS)
+        expect(authenticate).toHaveBeenLastCalledWith('ana@praza.es', 'otra-clave-larga-2')
+        expect(onSignedIn).toHaveBeenCalledTimes(1)
+      })
+
+      it('empties the password even when the refusal beats the slide out of the form', async () => {
+        vi.useFakeTimers()
+        vi.stubGlobal('matchMedia', () => ({ matches: false }))
+        const refuse = () => Promise.resolve({ ok: false as const, message: 'No pudimos.' })
+        signIn(undefined, 240, refuse)
+
+        // The form is still on screen, sliding out, when the answer arrives.
+        await flush(10)
+        expect(panel().dataset.panel).toBe('email')
+        await flush(240)
+
+        expect(panel().dataset.panel).toBe('email')
+        expect(screen.getByRole('alert').textContent).toBe('No pudimos.')
+        expect((screen.getByLabelText('Contraseña') as HTMLInputElement).value).toBe('')
+        expect((screen.getByLabelText('Correo electrónico') as HTMLInputElement).value).toBe('')
+      })
+
+      it('treats a request that throws as an unavailable service', async () => {
+        reducedMotion()
+        const onSignedIn = vi.fn()
+        signIn(onSignedIn, 0, () => Promise.reject(new Error('boom')))
+        await flush()
+
+        expect(panel().dataset.panel).toBe('email')
+        expect(screen.getByRole('alert').textContent).toBe(UNAVAILABLE_MESSAGE)
+        expect(onSignedIn).not.toHaveBeenCalled()
+      })
+
+      it('ignores an answer that arrives after the page was left', async () => {
+        reducedMotion()
+        const request = deferred()
+        const onSignedIn = vi.fn()
+        signIn(onSignedIn, 0, () => request.promise)
+        cleanup()
+
+        request.settle({ ok: true })
+        await flush(LOCK_MS)
+        await flush(LOADING_MS)
+
+        expect(onSignedIn).not.toHaveBeenCalled()
       })
 
       it('slides between the lock and the spinner when motion is allowed', () => {
@@ -378,7 +518,7 @@ describe('LoginPage', () => {
 
       it('slides the options out to the right, then the email view in from the right', () => {
         stubMotion(false)
-        render(<LoginPage />)
+        render(<LoginPage authenticate={accept} />)
         expect(panel().dataset.panel).toBe('options')
         expect(panel().dataset.motion).toBe('rest')
 
@@ -397,7 +537,7 @@ describe('LoginPage', () => {
 
       it('slides the same way when going back', () => {
         stubMotion(false)
-        render(<LoginPage />)
+        render(<LoginPage authenticate={accept} />)
         fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
         act(() => {
           vi.runAllTimers()
@@ -414,7 +554,7 @@ describe('LoginPage', () => {
 
       it('ignores a second press while the panel is leaving', () => {
         stubMotion(false)
-        render(<LoginPage />)
+        render(<LoginPage authenticate={accept} />)
         const open = screen.getByRole('button', { name: 'Continuar con correo' })
 
         fireEvent.click(open)
@@ -428,7 +568,7 @@ describe('LoginPage', () => {
 
       it('changes view at once when the visitor prefers reduced motion', () => {
         stubMotion(true)
-        render(<LoginPage />)
+        render(<LoginPage authenticate={accept} />)
 
         fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
 

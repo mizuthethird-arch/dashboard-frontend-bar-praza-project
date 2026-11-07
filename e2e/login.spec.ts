@@ -1,6 +1,19 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const PHONE = { width: 390, height: 844 }
+const LOGIN_API = '**/v1/staff/auth/login'
+const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl'
+
+// The staff API is never reached from these tests: every sign-in is answered here.
+test.beforeEach(async ({ page }) => {
+  await page.route(LOGIN_API, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ token: JWT }),
+    }),
+  )
+})
 const COMPACT_WIDTHS = [320, 390, 768, 1024, 1279]
 const DESKTOP_WIDTHS = [1280, 1440]
 
@@ -623,6 +636,103 @@ test.describe('protected routes', () => {
     await page.reload()
 
     await expect(page).toHaveURL(/\/auth\/login$/)
+  })
+})
+
+test.describe('login API', () => {
+  async function fillAndSubmit(page: Page, email = 'ana@praza.es', password = 'una-clave-larga-1') {
+    await page.goto('/auth/login')
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    await page.getByLabel('Correo electrónico').fill(email)
+    await page.getByLabel('Contraseña').fill(password)
+    await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
+  }
+
+  test('posts the credentials as JSON to /v1/staff/auth/login', async ({ page }) => {
+    const request = page.waitForRequest(LOGIN_API)
+
+    await fillAndSubmit(page, '  ana@praza.es  ')
+
+    const sent = await request
+    expect(sent.method()).toBe('POST')
+    expect(sent.headers()['content-type']).toContain('application/json')
+    expect(sent.postDataJSON()).toEqual({ email: 'ana@praza.es', password: 'una-clave-larga-1' })
+    await expect(page).toHaveURL(/\/dashboard$/)
+  })
+
+  test('goes back to the form with a generic message when the credentials are wrong', async ({
+    page,
+  }) => {
+    await page.route(LOGIN_API, (route) =>
+      route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          error: { code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' },
+        }),
+      }),
+    )
+
+    await fillAndSubmit(page)
+
+    await expect(page.getByRole('alert')).toHaveText('Correo o contraseña incorrectos.')
+    await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'email')
+    await expect(page.getByLabel('Contraseña')).toHaveValue('')
+    await expect(page).toHaveURL(/\/auth\/login$/)
+    await expect(page.locator('body')).not.toContainText('INVALID_CREDENTIALS')
+  })
+
+  test('shows the rate limit message on a 429', async ({ page }) => {
+    await page.route(LOGIN_API, (route) => route.fulfill({ status: 429, body: '{}' }))
+
+    await fillAndSubmit(page)
+
+    await expect(page.getByRole('alert')).toContainText('Demasiados intentos')
+  })
+
+  test('shows the unavailable message when the API cannot be reached', async ({ page }) => {
+    await page.route(LOGIN_API, (route) => route.abort('connectionrefused'))
+
+    await fillAndSubmit(page)
+
+    await expect(page.getByRole('alert')).toContainText('No pudimos conectar')
+    await expect(page).toHaveURL(/\/auth\/login$/)
+  })
+
+  test('keeps the spinner on screen while the API is slow, then lands on /dashboard', async ({
+    page,
+  }) => {
+    let answer!: () => void
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await page.route(LOGIN_API, async (route) => {
+      await gate
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ token: JWT }),
+      })
+    })
+
+    await fillAndSubmit(page)
+    await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'loading')
+    await page.waitForTimeout(2600)
+    await expect(page.locator('[data-spinner]')).toBeVisible()
+    await expect(page).toHaveURL(/\/auth\/login$/)
+
+    answer()
+
+    await expect(page).toHaveURL(/\/dashboard$/)
+  })
+
+  test('never leaves the JWT in the page or in the browser storage', async ({ page }) => {
+    await fillAndSubmit(page)
+    await expect(page).toHaveURL(/\/dashboard$/)
+
+    expect(await page.content()).not.toContain(JWT)
+    expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0)
+    expect(await page.evaluate(() => document.cookie)).not.toContain(JWT)
   })
 })
 
