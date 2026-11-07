@@ -474,6 +474,19 @@ test.describe('view change', () => {
     expect(scrolls, 'sideways scroll').toBe(false)
   })
 
+  test('slides to the magic link view and back to the password view', async ({ page }) => {
+    await openLogin(page)
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    await page.getByRole('button', { name: 'Enviarme un enlace mágico' }).click()
+
+    await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
+    await expect(page.getByRole('button', { name: 'Enviar enlace mágico' })).toBeVisible()
+    await expect(page.getByLabel('Contraseña')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Volver' }).click()
+    await expect(page.getByLabel('Contraseña')).toBeVisible()
+  })
+
   test('uses the same slide to come back', async ({ page }) => {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()

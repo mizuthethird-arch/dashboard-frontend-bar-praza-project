@@ -23,7 +23,7 @@ const TEXT_ACTION =
 
 const PIN_HELP_ID = 'login-pin-help'
 
-type View = 'options' | 'email'
+type View = 'options' | 'email' | 'magic'
 
 type Motion = 'rest' | 'leave' | 'enter'
 
@@ -229,7 +229,15 @@ function AccessOptions({ headingRef, onEmail }: { headingRef: HeadingRef; onEmai
   )
 }
 
-function EmailSignIn({ headingRef, onBack }: { headingRef: HeadingRef; onBack: () => void }) {
+function EmailSignIn({
+  headingRef,
+  onBack,
+  onMagicLink,
+}: {
+  headingRef: HeadingRef
+  onBack: () => void
+  onMagicLink: () => void
+}) {
   // There is no sign-in service behind this form yet: submitting only keeps the
   // page from reloading.
   const submit = (event: React.FormEvent<HTMLFormElement>) => event.preventDefault()
@@ -305,13 +313,62 @@ function EmailSignIn({ headingRef, onBack }: { headingRef: HeadingRef; onBack: (
       </div>
 
       <div className="flex flex-col gap-2">
-        <button type="button" className={QUIET_BUTTON}>
+        <button type="button" onClick={onMagicLink} className={QUIET_BUTTON}>
           Enviarme un enlace mágico
         </button>
         <p className="[font:var(--text-small)] text-ink-muted">
           Te llegará un enlace al correo para entrar sin contraseña. Caduca en 15 minutos.
         </p>
       </div>
+    </>
+  )
+}
+
+function MagicLinkSignIn({ headingRef, onBack }: { headingRef: HeadingRef; onBack: () => void }) {
+  // No sign-in service yet: submitting only keeps the page from reloading.
+  const submit = (event: React.FormEvent<HTMLFormElement>) => event.preventDefault()
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onBack}
+        className={`${TEXT_ACTION} -ml-2 flex items-center gap-2 self-start`}
+      >
+        <ArrowLeftIcon />
+        Volver
+      </button>
+
+      <div className="flex flex-col gap-2">
+        <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+          Iniciar sesión
+        </h1>
+        <p className="[font:var(--text-body)] text-ink-muted">
+          Usa el correo y la contraseña de tu cuenta del equipo.
+        </p>
+      </div>
+
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <label htmlFor="magic-email" className="sr-only">
+            Correo electrónico
+          </label>
+          <input
+            id="magic-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            placeholder="nombre@praza.es"
+            className={FIELD}
+          />
+        </div>
+
+        <button type="submit" className={QUIET_BUTTON}>
+          <MailIcon />
+          Enviar enlace mágico
+        </button>
+      </form>
     </>
   )
 }
@@ -370,10 +427,18 @@ export function LoginPage() {
         <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
           <ThemeToggle />
           <div data-panel={view} data-motion={motion} className="flex flex-col gap-6">
-            {view === 'options' ? (
+            {view === 'options' && (
               <AccessOptions headingRef={headingRef} onEmail={() => changeView('email')} />
-            ) : (
-              <EmailSignIn headingRef={headingRef} onBack={() => changeView('options')} />
+            )}
+            {view === 'email' && (
+              <EmailSignIn
+                headingRef={headingRef}
+                onBack={() => changeView('options')}
+                onMagicLink={() => changeView('magic')}
+              />
+            )}
+            {view === 'magic' && (
+              <MagicLinkSignIn headingRef={headingRef} onBack={() => changeView('email')} />
             )}
           </div>
         </div>

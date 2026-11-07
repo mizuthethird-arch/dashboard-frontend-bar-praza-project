@@ -156,6 +156,51 @@ describe('LoginPage', () => {
       expect(screen.getByRole('button', { name: 'Continuar con correo' })).toBeTruthy()
     })
 
+    describe('magic link view', () => {
+      const openMagicView = () => {
+        openEmailView()
+        fireEvent.click(screen.getByRole('button', { name: 'Enviarme un enlace mágico' }))
+      }
+
+      it('opens from "Enviarme un enlace mágico" with only the email field', () => {
+        openMagicView()
+
+        expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeTruthy()
+        const email = screen.getByLabelText('Correo electrónico') as HTMLInputElement
+        expect(email.type).toBe('email')
+        expect(email.required).toBe(true)
+        expect(screen.queryByLabelText('Contraseña')).toBeNull()
+        expect(document.querySelector('[data-panel]')?.getAttribute('data-panel')).toBe('magic')
+      })
+
+      it('offers the "Enviar enlace mágico" submit button', () => {
+        openMagicView()
+
+        const send = screen.getByRole('button', {
+          name: 'Enviar enlace mágico',
+        }) as HTMLButtonElement
+        expect(send.type).toBe('submit')
+        expect(screen.queryByRole('button', { name: 'Enviarme un enlace mágico' })).toBeNull()
+      })
+
+      it('moves focus to the heading and goes back to the password view with "Volver"', () => {
+        openMagicView()
+        expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
+
+        fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+
+        expect(screen.getByLabelText('Contraseña')).toBeTruthy()
+      })
+
+      it('does not reload the page when the form is submitted', () => {
+        openMagicView()
+
+        const form = screen.getByLabelText('Correo electrónico').closest('form') as HTMLFormElement
+
+        expect(fireEvent.submit(form)).toBe(false)
+      })
+    })
+
     describe('panel slide', () => {
       const stubMotion = (reduce: boolean) => {
         vi.useFakeTimers()
