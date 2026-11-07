@@ -3,8 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LoginPage } from './LoginPage'
 import { UNAVAILABLE_MESSAGE, type AuthOutcome } from './api'
-import { LOADING_MS, LOCK_MS, TOAST_EXIT_MS, TOAST_MS } from './sign-in-timing'
-import { applyTheme, followSystemTheme } from '../theme/theme-preference'
+import { LOADING_MS, LOCK_MS } from './sign-in-timing'
 
 type Authenticate = (email: string, password: string) => Promise<AuthOutcome>
 
@@ -439,7 +438,209 @@ describe('LoginPage', () => {
           matches: query.includes('prefers-reduced-motion'),
         }))
       }
-      const allowMotion = () => {
+      const panel = () => document.querySelector('[data-panel]') as HTMLElement
+      const signIn = (
+        onSignedIn?: () => void,
+        settleMs = 0,
+        authenticate: Authenticate = accept,
+      ) => {
+        render(<LoginPage authenticate={authenticate} onSignedIn={onSignedIn} />)
+        fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+        act(() => {
+          vi.advanceTimersByTime(settleMs)
+        })
+        fireEvent.change(screen.getByLabelText('Correo electrónico'), {
+          target: { value: 'ana@praza.es' },
+        })
+        fireEvent.change(screen.getByLabelText('Contraseña'), {
+          target: { value: 'una-clave-larga-1' },
+        })
+        fireEvent.submit(screen.getByLabelText('Correo electrónico').closest('form') as HTMLElement)
+      }
+      const wait = (ms: number) =>
+        act(() => {
+          vi.advanceTimersByTime(ms)
+        })
+
+      it('shows the lock view when the password form is submitted', () => {
+        reducedMotion()
+        signIn()
+
+        expect(panel().dataset.panel).toBe('lock')
+        expect(screen.getByRole('heading', { level: 1, name: 'Iniciando sesión' })).toBeTruthy()
+        expect(document.querySelector('[data-lock]')).not.toBeNull()
+        expect(screen.queryByRole('button', { name: 'Volver' })).toBeNull()
+      })
+
+      it('lets the opening shackle draw outside the icon box', () => {
+        reducedMotion()
+        signIn()
+
+        // The shackle lifts above the 24-unit frame; a clipped svg would cut it.
+        expect(document.querySelector('[data-lock]')?.classList.contains('overflow-visible')).toBe(
+          true,
+        )
+      })
+
+      it('moves on to the spinner once the lock has opened', () => {
+        reducedMotion()
+        signIn()
+
+        wait(LOCK_MS - 1)
+        expect(panel().dataset.panel).toBe('lock')
+        wait(1)
+
+        expect(panel().dataset.panel).toBe('loading')
+        expect(screen.getByRole('status').textContent).toContain('Entrando...')
+        expect(document.querySelector('[data-spinner]')).not.toBeNull()
+      })
+
+      const flush = (ms = 0) =>
+        act(async () => {
+          await vi.advanceTimersByTimeAsync(ms)
+        })
+      const deferred = () => {
+        let settle!: (outcome: AuthOutcome) => void
+        const promise = new Promise<AuthOutcome>((resolve) => {
+          settle = resolve
+        })
+        return { promise, settle }
+      }
+
+      it('asks the API with the email and the password that were typed', () => {
+        reducedMotion()
+        const authenticate = vi.fn(accept)
+        signIn(undefined, 0, authenticate)
+
+        expect(authenticate).toHaveBeenCalledTimes(1)
+        expect(authenticate).toHaveBeenCalledWith('ana@praza.es', 'una-clave-larga-1')
+      })
+
+      it('keeps the spinner until the API has answered, however long that takes', async () => {
+        reducedMotion()
+        const request = deferred()
+        const onSignedIn = vi.fn()
+        signIn(onSignedIn, 0, () => request.promise)
+
+        await flush(LOCK_MS)
+        await flush(LOADING_MS + 60_000)
+        expect(panel().dataset.panel).toBe('loading')
+        expect(onSignedIn).not.toHaveBeenCalled()
+
+        request.settle({ ok: true })
+        await flush()
+
+        expect(onSignedIn).toHaveBeenCalledTimes(1)
+      })
+
+      it('still plays the lock and the full spinner when the API answers at once', async () => {
+        reducedMotion()
+        const onSignedIn = vi.fn()
+        signIn(onSignedIn)
+
+        await flush(LOCK_MS - 1)
+        expect(panel().dataset.panel).toBe('lock')
+        await flush(1)
+        await flush(LOADING_MS - 1)
+        expect(onSignedIn).not.toHaveBeenCalled()
+        await flush(1)
+        await flush(LOADING_MS)
+
+        expect(onSignedIn).toHaveBeenCalledTimes(1)
+      })
+
+      it.each([
+        ['while the lock opens', 100],
+        ['while the spinner runs', LOCK_MS + 100],
+      ])('goes back to the form with the message when the API refuses %s', async (_label, at) => {
+        reducedMotion()
+        const request = deferred()
+        const onSignedIn = vi.fn()
+        signIn(onSignedIn, 0, () => request.promise)
+        await flush(at)
+
+        request.settle({ ok: false, message: 'No pudimos iniciar sesión.' })
+        await flush()
+
+        expect(panel().dataset.panel).toBe('email')
+        expect(screen.getByRole('alert').textContent).toBe('No pudimos iniciar sesión.')
+        expect(document.activeElement?.tagName).toBe('H1')
+
+        await flush(LOCK_MS + LOADING_MS)
+        expect(onSignedIn).not.toHaveBeenCalled()
+        expect(panel().dataset.panel).toBe('email')
+      })
+
+      it('empties the password after a refusal and clears the message on the next try', async () => {
+        reducedMotion()
+        const authenticate = vi
+          .fn<Authenticate>()
+          .mockResolvedValueOnce({ ok: false, message: 'No pudimos iniciar sesión.' })
+          .mockResolvedValueOnce({ ok: true })
+        const onSignedIn = vi.fn()
+        signIn(onSignedIn, 0, authenticate)
+        await flush()
+
+        expect((screen.getByLabelText('Contraseña') as HTMLInputElement).value).toBe('')
+        fireEvent.change(screen.getByLabelText('Correo electrónico'), {
+          target: { value: 'ana@praza.es' },
+        })
+        fireEvent.change(screen.getByLabelText('Contraseña'), {
+          target: { value: 'otra-clave-larga-2' },
+        })
+        fireEvent.submit(screen.getByLabelText('Correo electrónico').closest('form') as HTMLElement)
+
+        expect(panel().dataset.panel).toBe('lock')
+        expect(screen.queryByRole('alert')).toBeNull()
+        await flush(LOCK_MS)
+        await flush(LOADING_MS)
+        expect(authenticate).toHaveBeenLastCalledWith('ana@praza.es', 'otra-clave-larga-2')
+        expect(onSignedIn).toHaveBeenCalledTimes(1)
+      })
+
+      it('empties the password even when the refusal beats the slide out of the form', async () => {
+        vi.useFakeTimers()
+        vi.stubGlobal('matchMedia', () => ({ matches: false }))
+        const refuse = () => Promise.resolve({ ok: false as const, message: 'No pudimos.' })
+        signIn(undefined, 240, refuse)
+
+        // The form is still on screen, sliding out, when the answer arrives.
+        await flush(10)
+        expect(panel().dataset.panel).toBe('email')
+        await flush(240)
+
+        expect(panel().dataset.panel).toBe('email')
+        expect(screen.getByRole('alert').textContent).toBe('No pudimos.')
+        expect((screen.getByLabelText('Contraseña') as HTMLInputElement).value).toBe('')
+        expect((screen.getByLabelText('Correo electrónico') as HTMLInputElement).value).toBe('')
+      })
+
+      it('treats a request that throws as an unavailable service', async () => {
+        reducedMotion()
+        const onSignedIn = vi.fn()
+        signIn(onSignedIn, 0, () => Promise.reject(new Error('boom')))
+        await flush()
+
+        expect(panel().dataset.panel).toBe('email')
+        expect(screen.getByRole('alert').textContent).toBe(UNAVAILABLE_MESSAGE)
+        expect(onSignedIn).not.toHaveBeenCalled()
+      })
+
+      it('ignores an answer that arrives after the page was left', async () => {
+        reducedMotion()
+        const request = deferred()
+        const onSignedIn = vi.fn()
+        signIn(onSignedIn, 0, () => request.promise)
+        cleanup()
+
+        request.settle({ ok: true })
+        await flush(LOCK_MS)
+        await flush(LOADING_MS)
+
+        expect(onSignedIn).not.toHaveBeenCalled()
+      })
+
+      it('slides between the lock and the spinner when motion is allowed', () => {
         vi.useFakeTimers()
         vi.stubGlobal('matchMedia', () => ({ matches: false }))
       }

@@ -11,7 +11,7 @@ import {
 import { revealOriginFrom, startThemeReveal } from '../theme/theme-reveal'
 import { LoginArtwork } from './LoginArtwork'
 import { UNAVAILABLE_MESSAGE, type AuthOutcome } from './api'
-import { LOADING_MS, LOCK_MS, TOAST_EXIT_MS, TOAST_MS } from './sign-in-timing'
+import { LOADING_MS, LOCK_MS } from './sign-in-timing'
 import {
   MAX_EMAIL_LENGTH,
   MAX_PASSWORD_LENGTH,
@@ -335,18 +335,14 @@ function EmailSignIn({
   onBack,
   onMagicLink,
   onSignIn,
+  refusal,
 }: {
   headingRef: HeadingRef
   onBack: () => void
   onMagicLink: () => void
-  onSignIn: (email: string, password: string) => Promise<AuthOutcome>
+  onSignIn: (email: string, password: string) => void
+  refusal?: string
 }) {
-  // While the API answers the form stays on screen, busy. A refusal leaves it as it was
-  // (no view swap), with the email kept and the password emptied.
-  const [pending, setPending] = useState(false)
-  // The API refused what was typed: both fields stay outlined until the next try.
-  const [refused, setRefused] = useState(false)
-  const busy = useRef(false)
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -360,17 +356,7 @@ function EmailSignIn({
     setErrors(next)
     if (next.email) return focusField(form, 'email')
     if (next.password) return focusField(form, 'password')
-    busy.current = true
-    setPending(true)
-    setRefused(false)
-    const outcome = await onSignIn(readField(form, 'email'), readField(form, 'password'))
-    // An accepted sign-in stays busy while the form slides out.
-    if (outcome.ok) return
-    busy.current = false
-    setPending(false)
-    setRefused(outcome.invalidInput === true)
-    ;(form.elements.namedItem('password') as HTMLInputElement).value = ''
-    focusField(form, 'password')
+    onSignIn(readField(form, 'email'), readField(form, 'password'))
   }
 
   return (
@@ -428,15 +414,15 @@ function EmailSignIn({
           </button>
         </div>
 
-        {pending ? (
-          <button type="submit" disabled aria-busy="true" className={`${PRIMARY_REST} opacity-60`}>
-            Iniciando sesión...
-          </button>
-        ) : (
-          <button type="submit" className={PRIMARY_BUTTON}>
-            Iniciar sesión
-          </button>
+        {refusal && (
+          <p role="alert" className="text-vino [font:var(--text-small)]">
+            {refusal}
+          </p>
         )}
+
+        <button type="submit" className={PRIMARY_BUTTON}>
+          Iniciar sesión
+        </button>
       </form>
 
       <div
@@ -632,68 +618,6 @@ function MagicLinkSignIn({
   )
 }
 
-function CloseIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="size-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-    >
-      <path d="M6 6 L18 18 M18 6 L6 18" />
-    </svg>
-  )
-}
-
-// A refusal is told in a toast over the page, never by swapping the view: the visitor
-// stays on the form and can try again. It closes by itself, or with its button.
-function Toast({ message, onClosed }: { message: string; onClosed: () => void }) {
-  const [leaving, setLeaving] = useState(false)
-  const exitTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-
-  // It leaves with an animation, then is removed; without motion it is removed at once.
-  const dismiss = () => {
-    if (leaving) return
-    if (!canAnimate()) {
-      onClosed()
-      return
-    }
-    setLeaving(true)
-    exitTimer.current = setTimeout(onClosed, TOAST_EXIT_MS)
-  }
-  const autoDismiss = useEffectEvent(dismiss)
-
-  useEffect(() => {
-    const timer = setTimeout(autoDismiss, TOAST_MS)
-    return () => {
-      clearTimeout(timer)
-      clearTimeout(exitTimer.current)
-    }
-  }, [])
-
-  return (
-    <div
-      role="alert"
-      data-toast
-      data-leaving={leaving ? '' : undefined}
-      className="fixed inset-x-4 bottom-4 mx-auto flex max-w-[var(--form-max-width)] items-start gap-3 border-[length:var(--line-hair)] border-vino bg-paper p-4 text-ink shadow-block [font:var(--text-body)]"
-    >
-      <p className="flex-1">{message}</p>
-      <button
-        type="button"
-        aria-label="Cerrar aviso"
-        onClick={dismiss}
-        className={`${TEXT_ACTION} -m-2 shrink-0 p-2`}
-      >
-        <CloseIcon />
-      </button>
-    </div>
-  )
-}
-
 export function LoginPage({
   authenticate,
   onSignedIn,
@@ -706,10 +630,14 @@ export function LoginPage({
   const headingRef = useRef<HTMLHeadingElement>(null)
   const isFirstRender = useRef(true)
   const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  // Counts sign-in attempts: an answer for an old attempt, or one that arrives after the
-  // page was left, is ignored. The toast id makes a repeated refusal a new toast.
+  // The API's answer to the current attempt (null until it comes), and whether the
+  // spinner has run for its minimum time. An answer for an old attempt is ignored.
+  const [outcome, setOutcome] = useState<AuthOutcome | null>(null)
+  const [spun, setSpun] = useState(false)
   const attempt = useRef(0)
-  const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
+  // A refusal remounts the form: it may arrive while the form is still sliding out, and
+  // a refused password must never stay in the field.
+  const [formKey, setFormKey] = useState(0)
 
   useEffect(
     () => () => {
@@ -720,9 +648,15 @@ export function LoginPage({
   )
 
   // The current panel leaves to the right, then the next one arrives from the right.
-  const changeView = (next: View) => {
-    if (motion === 'leave') return
-    if (!canAnimate()) {
+  // Sliding replaces a slide already under way: that is how a refusal from the API
+  // reaches the form even while the lock is still moving.
+  const slideTo = (next: View) => {
+    clearTimeout(leaveTimer.current)
+    // Without matchMedia the motion preference is unknown, so the view just changes.
+    const canAnimate =
+      typeof window.matchMedia === 'function' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!canAnimate) {
       setView(next)
       return
     }
@@ -733,46 +667,51 @@ export function LoginPage({
     }, PANEL_LEAVE_MS)
   }
 
+  const changeView = (next: View) => {
+    if (motion === 'leave') return
+    slideTo(next)
+  }
+
   // Effect events always see the latest changeView and onSignedIn without
   // restarting the timers below.
   const advanceTo = useEffectEvent((next: View) => changeView(next))
   const finishSignIn = useEffectEvent(() => onSignedIn?.())
 
-  // Resolves with the API's answer. Acceptance begins the sequence; a refusal stays on the
-  // form: no view swap, only a toast.
-  const startSignIn = async (email: string, password: string): Promise<AuthOutcome> => {
+  const startSignIn = (email: string, password: string) => {
     const id = ++attempt.current
-    const outcome = await authenticate(email, password).catch((): AuthOutcome => ({
-      ok: false,
-      message: UNAVAILABLE_MESSAGE,
-    }))
-    if (id !== attempt.current) return { ok: true }
-    if (!outcome.ok) setToast({ id, message: outcome.message })
-    else {
-      setToast(null)
-      changeView('lock')
-    }
-    return outcome
+    setOutcome(null)
+    setSpun(false)
+    authenticate(email, password)
+      .catch((): AuthOutcome => ({ ok: false, message: UNAVAILABLE_MESSAGE }))
+      .then((result) => {
+        if (id !== attempt.current) return
+        setOutcome(result)
+        if (result.ok) return
+        setFormKey((key) => key + 1)
+        slideTo('email')
+      })
+    changeView('lock')
   }
 
-  // Leaving the form while it waits drops the answer that is still on its way.
-  const leaveForm = (next: View) => {
-    attempt.current += 1
-    changeView(next)
-  }
+  const refusal = outcome && !outcome.ok ? outcome.message : undefined
+  const accepted = outcome?.ok === true
 
-  // The sign-in sequence once the API has accepted: lock, then spinner, then the visitor
-  // is sent on.
+  // The sign-in sequence: lock, then spinner (at least LOADING_MS, and until the API has
+  // answered), then the visitor is sent on. A refusal at any point returns to the form.
   useEffect(() => {
     if (view === 'lock') {
       const timer = setTimeout(() => advanceTo('loading'), LOCK_MS)
       return () => clearTimeout(timer)
     }
     if (view === 'loading') {
-      const timer = setTimeout(finishSignIn, LOADING_MS)
+      const timer = setTimeout(() => setSpun(true), LOADING_MS)
       return () => clearTimeout(timer)
     }
   }, [view])
+
+  useEffect(() => {
+    if (view === 'loading' && spun && accepted) finishSignIn()
+  }, [view, spun, accepted])
 
   // A view change replaces the whole panel, so keyboard and screen-reader users are
   // sent to the new heading instead of being left on a control that no longer exists.
@@ -808,10 +747,18 @@ export function LoginPage({
             )}
             {view === 'email' && (
               <EmailSignIn
+                key={formKey}
                 headingRef={headingRef}
-                onBack={() => leaveForm('options')}
-                onMagicLink={() => leaveForm('magic')}
+                onBack={() => {
+                  setOutcome(null)
+                  changeView('options')
+                }}
+                onMagicLink={() => {
+                  setOutcome(null)
+                  changeView('magic')
+                }}
                 onSignIn={startSignIn}
+                refusal={refusal}
               />
             )}
             {view === 'magic' && (

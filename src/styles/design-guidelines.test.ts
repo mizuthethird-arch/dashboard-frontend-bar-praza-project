@@ -252,14 +252,16 @@ describe('responsive layout', () => {
 describe('view changes', () => {
   const loginPage = sources['src/features/auth/LoginPage.tsx']
 
-  // D10: every view change slides, so a view can only be switched through changeView.
-  it('switches views only through changeView, which owns the slide', () => {
-    const start = loginPage.indexOf('const changeView = ')
-    const end = loginPage.indexOf('useEffect', start)
-    expect(start, 'changeView exists').toBeGreaterThan(-1)
-    const changeView = loginPage.slice(start, end)
-    expect(changeView).toContain('setMotion')
-    expect(loginPage.replace(changeView, '')).not.toMatch(/setView\(/)
+  // D10: every view change slides, so a view can only be switched through slideTo (and
+  // changeView, which guards it against a slide already under way).
+  it('switches views only through changeView and slideTo, which own the slide', () => {
+    const start = loginPage.indexOf('const slideTo = ')
+    const end = loginPage.indexOf('const advanceTo', start)
+    expect(start, 'slideTo exists').toBeGreaterThan(-1)
+    const slide = loginPage.slice(start, end)
+    expect(slide).toContain('setMotion')
+    expect(slide).toContain('const changeView = ')
+    expect(loginPage.replace(slide, '')).not.toMatch(/setView\(/)
   })
 
   // A refusal is a toast over the form, not a view change, so it never slides the panel.
