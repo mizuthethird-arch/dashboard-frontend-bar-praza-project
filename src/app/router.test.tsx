@@ -104,7 +104,7 @@ describe('routes', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('prefers-reduced-motion'),
     }))
-    const router = createMemoryRouter(routes, { initialEntries: ['/auth/login'] })
+    const router = createMemoryRouter(routes, { initialEntries: ['/api/v1/staff/auth/login'] })
     render(<RouterProvider router={router} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
@@ -122,7 +122,7 @@ describe('routes', () => {
       await vi.advanceTimersByTimeAsync(LOCK_MS + LOADING_MS)
     })
 
-    expect(router.state.location.pathname).toBe('/auth/login')
+    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
     expect(isSignedIn()).toBe(false)
     expect(screen.getByRole('alert').textContent).toBe(INVALID_CREDENTIALS_MESSAGE)
   })
@@ -134,12 +134,14 @@ describe('protected routes', () => {
     render(<RouterProvider router={router} />)
 
     await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
-    expect(router.state.location.pathname).toBe('/auth/login')
+    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
     expect(screen.queryByRole('heading', { level: 1, name: 'Dashboard' })).toBeNull()
   })
 
   it('replaces the protected entry, so Back does not return to it', async () => {
-    const router = createMemoryRouter(routes, { initialEntries: ['/auth/login', '/dashboard'] })
+    const router = createMemoryRouter(routes, {
+      initialEntries: ['/api/v1/staff/auth/login', '/dashboard'],
+    })
     render(<RouterProvider router={router} />)
 
     await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
@@ -147,7 +149,7 @@ describe('protected routes', () => {
       await router.navigate(-1)
     })
 
-    expect(router.state.location.pathname).toBe('/auth/login')
+    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
   })
 
   it('lets a signed-in visitor through, and locks the route again after signOut', async () => {
@@ -158,11 +160,11 @@ describe('protected routes', () => {
 
     signOut()
     await act(async () => {
-      await router.navigate('/auth/login')
+      await router.navigate('/api/v1/staff/auth/login')
       await router.navigate('/dashboard')
     })
 
-    expect(router.state.location.pathname).toBe('/auth/login')
+    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
   })
 
   it('protects every route behind the guard, not only /dashboard', () => {

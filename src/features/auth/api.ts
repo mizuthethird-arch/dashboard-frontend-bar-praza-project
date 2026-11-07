@@ -11,8 +11,10 @@ export const REJECTED_MESSAGE = 'No pudimos iniciar sesión. Revisa tus datos e 
 export const UNAVAILABLE_MESSAGE =
   'No pudimos conectar con el servidor. Inténtalo de nuevo en unos minutos.'
 
-export type AuthOutcome = { ok: true } | { ok: false; message: string }
-export type LoginResult = { ok: true; token: string } | { ok: false; message: string }
+// invalidInput: the refusal is about what the visitor typed, so the fields are outlined.
+type Refusal = { ok: false; message: string; invalidInput?: boolean }
+export type AuthOutcome = { ok: true } | Refusal
+export type LoginResult = { ok: true; token: string } | Refusal
 
 const JWT_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/
 
@@ -29,11 +31,11 @@ function findJwt(body: unknown) {
   return values.find(isJwt) ?? values.filter(isRecord).flatMap(Object.values).find(isJwt)
 }
 
-function refusal(status: number) {
-  if (status === 401) return INVALID_CREDENTIALS_MESSAGE
-  if (status === 429) return RATE_LIMIT_MESSAGE
-  if (status >= 500) return UNAVAILABLE_MESSAGE
-  return REJECTED_MESSAGE
+function refusal(status: number): LoginResult {
+  if (status === 429) return { ok: false, message: RATE_LIMIT_MESSAGE }
+  if (status >= 500) return { ok: false, message: UNAVAILABLE_MESSAGE }
+  const message = status === 401 ? INVALID_CREDENTIALS_MESSAGE : REJECTED_MESSAGE
+  return { ok: false, message, invalidInput: true }
 }
 
 export async function login(email: string, password: string): Promise<LoginResult> {
@@ -46,7 +48,7 @@ export async function login(email: string, password: string): Promise<LoginResul
       body: JSON.stringify({ email: email.trim(), password }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
-    if (!response.ok) return { ok: false, message: refusal(response.status) }
+    if (!response.ok) return refusal(response.status)
 
     const token = findJwt(await response.json())
     return token ? { ok: true, token } : { ok: false, message: UNAVAILABLE_MESSAGE }

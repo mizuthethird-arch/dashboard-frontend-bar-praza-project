@@ -24,7 +24,7 @@ describe('[SEC] REQ-ROUTE: protected content is never shown to a signed-out visi
       render(<RouterProvider router={router} />)
 
       await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
-      expect(router.state.location.pathname).toBe('/auth/login')
+      expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
       expect(screen.queryByText('Dashboard')).toBeNull()
     },
   )
@@ -34,7 +34,7 @@ describe('[SEC] REQ-ROUTE: protected content is never shown to a signed-out visi
     render(<RouterProvider router={router} />)
 
     await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
-    expect(router.state.location.pathname).toBe('/auth/login')
+    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
   })
 })
 
@@ -67,6 +67,6 @@ describe('[SEC] REQ-SESSION: the session lives in memory only', () => {
     render(<RouterProvider router={router} />)
 
     await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
-    expect(router.state.location.pathname).toBe('/auth/login')
+    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
   })
 })

@@ -111,19 +111,26 @@ describe('login success', () => {
 
 describe('login failure', () => {
   it.each([
-    [401, INVALID_CREDENTIALS_MESSAGE],
-    [429, RATE_LIMIT_MESSAGE],
-    [400, REJECTED_MESSAGE],
-    [403, REJECTED_MESSAGE],
-    [404, REJECTED_MESSAGE],
-    [500, UNAVAILABLE_MESSAGE],
-    [502, UNAVAILABLE_MESSAGE],
-    [503, UNAVAILABLE_MESSAGE],
-  ])('maps status %i to a fixed message', async (status, message) => {
-    stubFetch(reply(status, { error: { code: 'X', message: 'server detail' } }))
+    [401, INVALID_CREDENTIALS_MESSAGE, true],
+    [400, REJECTED_MESSAGE, true],
+    [403, REJECTED_MESSAGE, true],
+    [404, REJECTED_MESSAGE, true],
+    [429, RATE_LIMIT_MESSAGE, false],
+    [500, UNAVAILABLE_MESSAGE, false],
+    [502, UNAVAILABLE_MESSAGE, false],
+    [503, UNAVAILABLE_MESSAGE, false],
+  ])(
+    'maps status %i to a fixed message (blaming the typed data: %s)',
+    async (status, message, invalidInput) => {
+      stubFetch(reply(status, { error: { code: 'X', message: 'server detail' } }))
 
-    expect(await login('ana@praza.es', 'una-clave-larga-1')).toEqual({ ok: false, message })
-  })
+      const result = await login('ana@praza.es', 'una-clave-larga-1')
+
+      expect(result).toEqual(
+        invalidInput ? { ok: false, message, invalidInput } : { ok: false, message },
+      )
+    },
+  )
 
   it('never shows what the server said', async () => {
     stubFetch(reply(401, { error: { code: 'NO_SUCH_STAFF', message: 'ana@praza.es not found' } }))
