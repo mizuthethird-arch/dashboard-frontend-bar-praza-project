@@ -1,7 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { revealOriginFrom, startThemeReveal } from '../theme/theme-reveal'
 import { LoginArtwork } from './LoginArtwork'
+import { LOADING_MS, LOCK_MS } from './sign-in-timing'
+import {
+  MAX_EMAIL_LENGTH,
+  MAX_PASSWORD_LENGTH,
+  validateEmail,
+  validatePassword,
+  type FieldResult,
+} from './validation'
 
 const WORDMARK_LETTERS = 'PRAZA'.split('')
 
@@ -23,7 +31,10 @@ const TEXT_ACTION =
 
 const PIN_HELP_ID = 'login-pin-help'
 
-type View = 'options' | 'email' | 'magic' | 'sent'
+type View = 'options' | 'email' | 'magic' | 'sent' | 'lock' | 'loading'
+
+// The two waiting views stand alone: no theme toggle, no way back mid sign-in.
+const WAITING_VIEWS: View[] = ['lock', 'loading']
 
 type Motion = 'rest' | 'leave' | 'enter'
 
@@ -127,6 +138,77 @@ function SunIcon() {
       <path d="M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4" />
     </svg>
   )
+}
+
+const FIELD_INVALID = 'border-vino'
+
+function errorOf(result: FieldResult) {
+  return result.ok ? undefined : result.message
+}
+
+type TextFieldProps = {
+  id: string
+  name: string
+  type: 'email' | 'password'
+  autoComplete: 'email' | 'current-password'
+  placeholder: string
+  label: string
+  maxLength: number
+  hideLabel?: boolean
+  error?: string
+  onEdit: () => void
+}
+
+// One field with its label and its (generic) error: the error is announced and tied
+// to the input, and the typed value is never rendered anywhere else.
+function TextField({
+  id,
+  name,
+  type,
+  autoComplete,
+  placeholder,
+  label,
+  maxLength,
+  hideLabel = false,
+  error,
+  onEdit,
+}: TextFieldProps) {
+  const errorId = `${id}-error`
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : '[font:var(--text-price)]'}>
+        {label}
+      </label>
+      <input
+        id={id}
+        name={name}
+        type={type}
+        autoComplete={autoComplete}
+        maxLength={maxLength}
+        required
+        placeholder={placeholder}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        onChange={onEdit}
+        className={`${FIELD} ${error ? FIELD_INVALID : ''}`}
+      />
+      {error && (
+        <p id={errorId} role="alert" className="text-vino [font:var(--text-small)]">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+// Validation is a UX layer: the browser's own bubbles are off (noValidate) so every
+// message is ours, fixed and generic. The submit is always cancelled here.
+function readField(form: HTMLFormElement, name: string) {
+  return String(new FormData(form).get(name))
+}
+
+function focusField(form: HTMLFormElement, name: string) {
+  ;(form.elements.namedItem(name) as HTMLInputElement | null)?.focus()
 }
 
 function ArrowLeftIcon() {
@@ -233,14 +315,29 @@ function EmailSignIn({
   headingRef,
   onBack,
   onMagicLink,
+  onSignIn,
 }: {
   headingRef: HeadingRef
   onBack: () => void
   onMagicLink: () => void
+  onSignIn: () => void
 }) {
-  // There is no sign-in service behind this form yet: submitting only keeps the
-  // page from reloading.
-  const submit = (event: React.FormEvent<HTMLFormElement>) => event.preventDefault()
+  // There is no sign-in service behind this form yet: submitting starts the
+  // lock and spinner sequence instead of a request.
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
+
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const next = {
+      email: errorOf(validateEmail(readField(form, 'email'))),
+      password: errorOf(validatePassword(readField(form, 'password'))),
+    }
+    setErrors(next)
+    if (next.email) return focusField(form, 'email')
+    if (next.password) return focusField(form, 'password')
+    onSignIn()
+  }
 
   return (
     <>
@@ -262,34 +359,30 @@ function EmailSignIn({
         </p>
       </div>
 
-      <form onSubmit={submit} className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="login-email" className="[font:var(--text-price)]">
-            Correo electrónico
-          </label>
-          <input
-            id="login-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            placeholder="nombre@praza.es"
-            className={FIELD}
-          />
-        </div>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+        <TextField
+          id="login-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="nombre@praza.es"
+          label="Correo electrónico"
+          maxLength={MAX_EMAIL_LENGTH}
+          error={errors.email}
+          onEdit={() => setErrors((current) => ({ ...current, email: undefined }))}
+        />
 
         <div className="flex flex-col gap-2">
-          <label htmlFor="login-password" className="[font:var(--text-price)]">
-            Contraseña
-          </label>
-          <input
+          <TextField
             id="login-password"
             name="password"
             type="password"
             autoComplete="current-password"
-            required
             placeholder="Tu contraseña"
-            className={FIELD}
+            label="Contraseña"
+            maxLength={MAX_PASSWORD_LENGTH}
+            error={errors.password}
+            onEdit={() => setErrors((current) => ({ ...current, password: undefined }))}
           />
           <button
             type="button"
@@ -321,6 +414,68 @@ function EmailSignIn({
         </p>
       </div>
     </>
+  )
+}
+
+function LockIcon() {
+  return (
+    <svg
+      data-lock
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-20 overflow-visible"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="5" y="11" width="14" height="10" />
+      <path data-lock-shackle d="M8 11 V8 A4 4 0 0 1 16 8 V11" />
+      <circle cx="12" cy="15" r="1.4" stroke="none" className="fill-naranja" />
+      <path d="M12 16.4 V18" />
+    </svg>
+  )
+}
+
+function SpinnerIcon() {
+  return (
+    <svg
+      data-spinner
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-12 animate-spin"
+      fill="none"
+      strokeWidth={2}
+      strokeLinecap="round"
+    >
+      <circle cx="12" cy="12" r="9" className="stroke-ink-muted/30" />
+      <path d="M12 3 A9 9 0 0 1 21 12" className="stroke-ink" />
+      <rect x="10.5" y="1.5" width="3" height="3" stroke="none" className="fill-naranja" />
+    </svg>
+  )
+}
+
+function LockView({ headingRef }: { headingRef: HeadingRef }) {
+  return (
+    <div className="flex flex-col items-center gap-4 text-ink">
+      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+        Iniciando sesión
+      </h1>
+      <LockIcon />
+    </div>
+  )
+}
+
+function LoadingView({ headingRef }: { headingRef: HeadingRef }) {
+  return (
+    <div role="status" className="flex flex-col items-center gap-4 text-ink">
+      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+        Iniciando sesión
+      </h1>
+      <SpinnerIcon />
+      <p className="text-ink-muted [font:var(--text-body)]">Entrando...</p>
+    </div>
   )
 }
 
@@ -381,8 +536,14 @@ function MagicLinkSignIn({
   onSent: () => void
 }) {
   // No sign-in service yet: submitting only moves on to the "sent" view.
+  const [error, setError] = useState<string>()
+
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    const form = event.currentTarget
+    const message = errorOf(validateEmail(readField(form, 'email')))
+    setError(message)
+    if (message) return focusField(form, 'email')
     onSent()
   }
 
@@ -406,21 +567,19 @@ function MagicLinkSignIn({
         </p>
       </div>
 
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="magic-email" className="sr-only">
-            Correo electrónico
-          </label>
-          <input
-            id="magic-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            placeholder="nombre@praza.es"
-            className={FIELD}
-          />
-        </div>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <TextField
+          id="magic-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="nombre@praza.es"
+          label="Correo electrónico"
+          maxLength={MAX_EMAIL_LENGTH}
+          hideLabel
+          error={error}
+          onEdit={() => setError(undefined)}
+        />
 
         <button type="submit" className={QUIET_BUTTON}>
           <MailIcon />
@@ -431,7 +590,7 @@ function MagicLinkSignIn({
   )
 }
 
-export function LoginPage() {
+export function LoginPage({ onSignedIn }: { onSignedIn?: () => void }) {
   const [view, setView] = useState<View>('options')
   const [motion, setMotion] = useState<Motion>('rest')
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -458,6 +617,23 @@ export function LoginPage() {
     }, PANEL_LEAVE_MS)
   }
 
+  // Effect events always see the latest changeView and onSignedIn without
+  // restarting the timers below.
+  const advanceTo = useEffectEvent((next: View) => changeView(next))
+  const finishSignIn = useEffectEvent(() => onSignedIn?.())
+
+  // The sign-in sequence: lock, then spinner, then the visitor is sent on.
+  useEffect(() => {
+    if (view === 'lock') {
+      const timer = setTimeout(() => advanceTo('loading'), LOCK_MS)
+      return () => clearTimeout(timer)
+    }
+    if (view === 'loading') {
+      const timer = setTimeout(finishSignIn, LOADING_MS)
+      return () => clearTimeout(timer)
+    }
+  }, [view])
+
   // A view change replaces the whole panel, so keyboard and screen-reader users are
   // sent to the new heading instead of being left on a control that no longer exists.
   useEffect(() => {
@@ -483,7 +659,9 @@ export function LoginPage() {
 
       <section className="flex flex-1 flex-col justify-center gap-8 overflow-x-clip bg-paper-deep px-4 py-8 xl:py-10">
         <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
-          <ThemeToggle />
+          <div className={WAITING_VIEWS.includes(view) ? 'hidden' : 'flex flex-col'}>
+            <ThemeToggle />
+          </div>
           <div data-panel={view} data-motion={motion} className="flex flex-col gap-6">
             {view === 'options' && (
               <AccessOptions headingRef={headingRef} onEmail={() => changeView('email')} />
@@ -493,6 +671,7 @@ export function LoginPage() {
                 headingRef={headingRef}
                 onBack={() => changeView('options')}
                 onMagicLink={() => changeView('magic')}
+                onSignIn={() => changeView('lock')}
               />
             )}
             {view === 'magic' && (
@@ -502,6 +681,8 @@ export function LoginPage() {
                 onSent={() => changeView('sent')}
               />
             )}
+            {view === 'lock' && <LockView headingRef={headingRef} />}
+            {view === 'loading' && <LoadingView headingRef={headingRef} />}
             {view === 'sent' && (
               <LinkSent
                 headingRef={headingRef}

@@ -1,0 +1,54 @@
+name: CodeQL
+
+# Static analysis on every pull request (ISO 27001 A.8.29): insecure sinks such as
+# eval or innerHTML, injection and hard-coded credentials are looked for with the
+# security-extended queries. The SARIF report is kept as an artifact, so the evidence
+# exists even where GitHub code scanning is not enabled for the repository. With code
+# scanning enabled, remove `upload: never` and raise `security-events` to write to publish
+# the results in the Security tab as well.
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  schedule:
+    - cron: '17 3 * * 1'
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+# The CodeQL action reads its own workflow run; private repositories need actions: read.
+permissions:
+  actions: read
+  contents: read
+  security-events: read
+
+jobs:
+  analyze:
+    name: analyze
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: '/language:javascript-typescript'
+          upload: never
+          output: codeql-results
+
+      - name: Keep the CodeQL report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: codeql-sarif
+          path: codeql-results
+          if-no-files-found: ignore
