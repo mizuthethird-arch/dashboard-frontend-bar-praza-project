@@ -43,6 +43,17 @@ describe('LoginPage', () => {
     expect(document.documentElement.dataset.theme).toBeUndefined()
   })
 
+  it('switches the theme without the reveal when reduced motion is preferred', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+    }))
+    render(<LoginPage />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Activar modo noche' }))
+
+    expect(document.documentElement.dataset.theme).toBe('night')
+  })
+
   it('renders every artwork figure once, as a decorative drawing', () => {
     render(<LoginPage />)
 
@@ -272,7 +283,9 @@ describe('LoginPage', () => {
         fireEvent.change(screen.getByLabelText('Correo electrónico'), {
           target: { value: 'ana@praza.es' },
         })
-        fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'secreto' } })
+        fireEvent.change(screen.getByLabelText('Contraseña'), {
+          target: { value: 'una-clave-larga-1' },
+        })
         fireEvent.submit(screen.getByLabelText('Correo electrónico').closest('form') as HTMLElement)
       }
       const wait = (ms: number) =>

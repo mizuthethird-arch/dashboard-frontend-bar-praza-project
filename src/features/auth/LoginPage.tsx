@@ -3,6 +3,13 @@ import { flushSync } from 'react-dom'
 import { revealOriginFrom, startThemeReveal } from '../theme/theme-reveal'
 import { LoginArtwork } from './LoginArtwork'
 import { LOADING_MS, LOCK_MS } from './sign-in-timing'
+import {
+  MAX_EMAIL_LENGTH,
+  MAX_PASSWORD_LENGTH,
+  validateEmail,
+  validatePassword,
+  type FieldResult,
+} from './validation'
 
 const WORDMARK_LETTERS = 'PRAZA'.split('')
 
@@ -133,6 +140,77 @@ function SunIcon() {
   )
 }
 
+const FIELD_INVALID = 'border-vino'
+
+function errorOf(result: FieldResult) {
+  return result.ok ? undefined : result.message
+}
+
+type TextFieldProps = {
+  id: string
+  name: string
+  type: 'email' | 'password'
+  autoComplete: 'email' | 'current-password'
+  placeholder: string
+  label: string
+  maxLength: number
+  hideLabel?: boolean
+  error?: string
+  onEdit: () => void
+}
+
+// One field with its label and its (generic) error: the error is announced and tied
+// to the input, and the typed value is never rendered anywhere else.
+function TextField({
+  id,
+  name,
+  type,
+  autoComplete,
+  placeholder,
+  label,
+  maxLength,
+  hideLabel = false,
+  error,
+  onEdit,
+}: TextFieldProps) {
+  const errorId = `${id}-error`
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : '[font:var(--text-price)]'}>
+        {label}
+      </label>
+      <input
+        id={id}
+        name={name}
+        type={type}
+        autoComplete={autoComplete}
+        maxLength={maxLength}
+        required
+        placeholder={placeholder}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        onChange={onEdit}
+        className={`${FIELD} ${error ? FIELD_INVALID : ''}`}
+      />
+      {error && (
+        <p id={errorId} role="alert" className="text-vino [font:var(--text-small)]">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+// Validation is a UX layer: the browser's own bubbles are off (noValidate) so every
+// message is ours, fixed and generic. The submit is always cancelled here.
+function readField(form: HTMLFormElement, name: string) {
+  return String(new FormData(form).get(name))
+}
+
+function focusField(form: HTMLFormElement, name: string) {
+  ;(form.elements.namedItem(name) as HTMLInputElement | null)?.focus()
+}
+
 function ArrowLeftIcon() {
   return (
     <svg
@@ -246,8 +324,18 @@ function EmailSignIn({
 }) {
   // There is no sign-in service behind this form yet: submitting starts the
   // lock and spinner sequence instead of a request.
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
+
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    const form = event.currentTarget
+    const next = {
+      email: errorOf(validateEmail(readField(form, 'email'))),
+      password: errorOf(validatePassword(readField(form, 'password'))),
+    }
+    setErrors(next)
+    if (next.email) return focusField(form, 'email')
+    if (next.password) return focusField(form, 'password')
     onSignIn()
   }
 
@@ -271,34 +359,30 @@ function EmailSignIn({
         </p>
       </div>
 
-      <form onSubmit={submit} className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="login-email" className="[font:var(--text-price)]">
-            Correo electrónico
-          </label>
-          <input
-            id="login-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            placeholder="nombre@praza.es"
-            className={FIELD}
-          />
-        </div>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+        <TextField
+          id="login-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="nombre@praza.es"
+          label="Correo electrónico"
+          maxLength={MAX_EMAIL_LENGTH}
+          error={errors.email}
+          onEdit={() => setErrors((current) => ({ ...current, email: undefined }))}
+        />
 
         <div className="flex flex-col gap-2">
-          <label htmlFor="login-password" className="[font:var(--text-price)]">
-            Contraseña
-          </label>
-          <input
+          <TextField
             id="login-password"
             name="password"
             type="password"
             autoComplete="current-password"
-            required
             placeholder="Tu contraseña"
-            className={FIELD}
+            label="Contraseña"
+            maxLength={MAX_PASSWORD_LENGTH}
+            error={errors.password}
+            onEdit={() => setErrors((current) => ({ ...current, password: undefined }))}
           />
           <button
             type="button"
@@ -452,8 +536,14 @@ function MagicLinkSignIn({
   onSent: () => void
 }) {
   // No sign-in service yet: submitting only moves on to the "sent" view.
+  const [error, setError] = useState<string>()
+
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    const form = event.currentTarget
+    const message = errorOf(validateEmail(readField(form, 'email')))
+    setError(message)
+    if (message) return focusField(form, 'email')
     onSent()
   }
 
@@ -477,21 +567,19 @@ function MagicLinkSignIn({
         </p>
       </div>
 
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="magic-email" className="sr-only">
-            Correo electrónico
-          </label>
-          <input
-            id="magic-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            placeholder="nombre@praza.es"
-            className={FIELD}
-          />
-        </div>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <TextField
+          id="magic-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="nombre@praza.es"
+          label="Correo electrónico"
+          maxLength={MAX_EMAIL_LENGTH}
+          hideLabel
+          error={error}
+          onEdit={() => setError(undefined)}
+        />
 
         <button type="submit" className={QUIET_BUTTON}>
           <MailIcon />
