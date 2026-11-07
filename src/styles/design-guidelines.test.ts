@@ -248,3 +248,30 @@ describe('responsive layout', () => {
     }
   })
 })
+
+describe('view changes', () => {
+  const loginPage = sources['src/features/auth/LoginPage.tsx']
+
+  // D10: every view change slides, so a view can only be switched through changeView.
+  it('switches views only through changeView, which owns the slide', () => {
+    const start = loginPage.indexOf('const changeView = ')
+    const end = loginPage.indexOf('useEffect', start)
+    expect(start, 'changeView exists').toBeGreaterThan(-1)
+    const changeView = loginPage.slice(start, end)
+    expect(changeView).toContain('setMotion')
+    expect(loginPage.replace(changeView, '')).not.toMatch(/setView\(/)
+  })
+
+  it('renders every view inside the one panel that carries the slide', () => {
+    expect(loginPage).toMatch(/data-panel=\{view\}\s+data-motion=\{motion\}/)
+    expect(loginPage.match(/data-panel=/g)).toHaveLength(1)
+  })
+
+  it('declares the slide as tokens and keyframes', () => {
+    expect(tokensCss).toMatch(/--panel-shift:/)
+    expect(tokensCss).toMatch(/--panel-duration:/)
+    const css = sources['src/index.css']
+    expect(css).toContain('@keyframes panel-leave')
+    expect(css).toContain('@keyframes panel-enter')
+  })
+})
