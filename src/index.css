@@ -53,6 +53,29 @@ button:not(:disabled) {
   animation: panel-enter var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
+/* A refusal toast rises into place; it is not a view change, so it never uses the slide. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--panel-shift));
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(var(--panel-shift));
+  }
+}
+
+[data-toast] {
+  animation: toast-in var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+[data-toast][data-leaving] {
+  animation: toast-out var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
 /* Sign-in sequence: the lock rests closed, then the shackle lifts and swings open
    around its left foot. The hold after it is the timer in sign-in-timing.ts. */
 @keyframes lock-open {

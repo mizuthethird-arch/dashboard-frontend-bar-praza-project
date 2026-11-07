@@ -262,6 +262,14 @@ describe('view changes', () => {
     expect(loginPage.replace(changeView, '')).not.toMatch(/setView\(/)
   })
 
+  // A refusal is a toast over the form, not a view change, so it never slides the panel.
+  it('tells a refusal in a toast that is not a view', () => {
+    expect(loginPage).toContain('data-toast')
+    expect(loginPage).toMatch(/role="alert"\s+data-toast/)
+    expect(sources['src/index.css']).toContain('@keyframes toast-in')
+    expect(sources['src/index.css']).toContain('@keyframes toast-out')
+  })
+
   it('renders every view inside the one panel that carries the slide', () => {
     expect(loginPage).toMatch(/data-panel=\{view\}\s+data-motion=\{motion\}/)
     expect(loginPage.match(/data-panel=/g)).toHaveLength(1)

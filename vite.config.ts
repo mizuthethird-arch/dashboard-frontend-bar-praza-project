@@ -2,6 +2,16 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { configDefaults, defineConfig } from 'vitest/config'
 
+// The API sends no CORS headers, so the browser only ever talks to this dev server and
+// the dev server forwards /api to API_URL. Inside the container the host's loopback is
+// not 127.0.0.1, so compose sets API_HOST_ALIAS to the name that reaches the host.
+function apiTarget() {
+  const url = new URL(process.env.API_URL ?? 'http://127.0.0.1:3000/')
+  const alias = process.env.API_HOST_ALIAS
+  if (alias && ['127.0.0.1', 'localhost'].includes(url.hostname)) url.hostname = alias
+  return url.origin
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // GitHub Pages serves the repo under /<repo>/, so CI sets VITE_BASE=/<repo>/.
@@ -39,6 +49,16 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
+    proxy: {
+      '/api': {
+        target: apiTarget(),
+        changeOrigin: true,
+        // The login page lives at /api/v1/staff/auth/login too: a page load (it asks for
+        // HTML) is served by the app, only the calls go to the API.
+        bypass: (request) =>
+          request.headers.accept?.includes('text/html') ? '/index.html' : undefined,
+      },
+    },
     watch: {
       // Source is bind-mounted from a Windows drive, where inotify events are unreliable.
       usePolling: true,

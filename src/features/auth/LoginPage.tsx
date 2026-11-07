@@ -2,7 +2,8 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { revealOriginFrom, startThemeReveal } from '../theme/theme-reveal'
 import { LoginArtwork } from './LoginArtwork'
-import { LOADING_MS, LOCK_MS } from './sign-in-timing'
+import { UNAVAILABLE_MESSAGE, type AuthOutcome } from './api'
+import { LOADING_MS, LOCK_MS, TOAST_EXIT_MS, TOAST_MS } from './sign-in-timing'
 import {
   MAX_EMAIL_LENGTH,
   MAX_PASSWORD_LENGTH,
@@ -16,7 +17,9 @@ const WORDMARK_LETTERS = 'PRAZA'.split('')
 const CONTROL =
   'flex min-h-[var(--control-min-height)] w-full items-center justify-center gap-3 px-6 py-3 [font:var(--text-price)]'
 
-const PRIMARY_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-action text-action-text shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-action-invert-text active:border-action-invert-text hover:bg-action-invert active:bg-action-invert hover:text-action-invert-text active:text-action-invert-text hover:shadow-action-invert`
+const PRIMARY_REST = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-action text-action-text shadow-block`
+
+const PRIMARY_BUTTON = `${PRIMARY_REST} transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-action-invert-text active:border-action-invert-text hover:bg-action-invert active:bg-action-invert hover:text-action-invert-text active:text-action-invert-text hover:shadow-action-invert`
 
 const SECONDARY_BUTTON = `${CONTROL} cursor-not-allowed border-[length:var(--line-hair)] border-dashed border-ink-muted bg-paper text-ink-muted`
 
@@ -140,7 +143,12 @@ function SunIcon() {
   )
 }
 
-const FIELD_INVALID = 'border-vino'
+const FIELD_INVALID = 'border-vino focus-visible:outline-vino'
+
+// Without matchMedia the motion preference is unknown, so nothing animates.
+const canAnimate = () =>
+  typeof window.matchMedia === 'function' &&
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function errorOf(result: FieldResult) {
   return result.ok ? undefined : result.message
@@ -156,6 +164,8 @@ type TextFieldProps = {
   maxLength: number
   hideLabel?: boolean
   error?: string
+  // The typed value was refused: outlined like an error, with the message told elsewhere.
+  invalid?: boolean
   onEdit: () => void
 }
 
@@ -171,6 +181,7 @@ function TextField({
   maxLength,
   hideLabel = false,
   error,
+  invalid = false,
   onEdit,
 }: TextFieldProps) {
   const errorId = `${id}-error`
@@ -187,10 +198,10 @@ function TextField({
         maxLength={maxLength}
         required
         placeholder={placeholder}
-        aria-invalid={error ? true : undefined}
+        aria-invalid={error || invalid ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         onChange={onEdit}
-        className={`${FIELD} ${error ? FIELD_INVALID : ''}`}
+        className={`${FIELD} ${error || invalid ? FIELD_INVALID : ''}`}
       />
       {error && (
         <p id={errorId} role="alert" className="text-vino [font:var(--text-small)]">
@@ -320,14 +331,19 @@ function EmailSignIn({
   headingRef: HeadingRef
   onBack: () => void
   onMagicLink: () => void
-  onSignIn: () => void
+  onSignIn: (email: string, password: string) => Promise<AuthOutcome>
 }) {
-  // There is no sign-in service behind this form yet: submitting starts the
-  // lock and spinner sequence instead of a request.
+  // While the API answers the form stays on screen, busy. A refusal leaves it as it was
+  // (no view swap), with the email kept and the password emptied.
+  const [pending, setPending] = useState(false)
+  // The API refused what was typed: both fields stay outlined until the next try.
+  const [refused, setRefused] = useState(false)
+  const busy = useRef(false)
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
 
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (busy.current) return
     const form = event.currentTarget
     const next = {
       email: errorOf(validateEmail(readField(form, 'email'))),
@@ -336,7 +352,17 @@ function EmailSignIn({
     setErrors(next)
     if (next.email) return focusField(form, 'email')
     if (next.password) return focusField(form, 'password')
-    onSignIn()
+    busy.current = true
+    setPending(true)
+    setRefused(false)
+    const outcome = await onSignIn(readField(form, 'email'), readField(form, 'password'))
+    // An accepted sign-in stays busy while the form slides out.
+    if (outcome.ok) return
+    busy.current = false
+    setPending(false)
+    setRefused(outcome.invalidInput === true)
+    ;(form.elements.namedItem('password') as HTMLInputElement).value = ''
+    focusField(form, 'password')
   }
 
   return (
@@ -369,6 +395,7 @@ function EmailSignIn({
           label="Correo electrónico"
           maxLength={MAX_EMAIL_LENGTH}
           error={errors.email}
+          invalid={refused}
           onEdit={() => setErrors((current) => ({ ...current, email: undefined }))}
         />
 
@@ -382,6 +409,7 @@ function EmailSignIn({
             label="Contraseña"
             maxLength={MAX_PASSWORD_LENGTH}
             error={errors.password}
+            invalid={refused}
             onEdit={() => setErrors((current) => ({ ...current, password: undefined }))}
           />
           <button
@@ -392,9 +420,15 @@ function EmailSignIn({
           </button>
         </div>
 
-        <button type="submit" className={PRIMARY_BUTTON}>
-          Iniciar sesión
-        </button>
+        {pending ? (
+          <button type="submit" disabled aria-busy="true" className={`${PRIMARY_REST} opacity-60`}>
+            Iniciando sesión...
+          </button>
+        ) : (
+          <button type="submit" className={PRIMARY_BUTTON}>
+            Iniciar sesión
+          </button>
+        )}
       </form>
 
       <div
@@ -590,23 +624,97 @@ function MagicLinkSignIn({
   )
 }
 
-export function LoginPage({ onSignedIn }: { onSignedIn?: () => void }) {
+function CloseIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+    >
+      <path d="M6 6 L18 18 M18 6 L6 18" />
+    </svg>
+  )
+}
+
+// A refusal is told in a toast over the page, never by swapping the view: the visitor
+// stays on the form and can try again. It closes by itself, or with its button.
+function Toast({ message, onClosed }: { message: string; onClosed: () => void }) {
+  const [leaving, setLeaving] = useState(false)
+  const exitTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  // It leaves with an animation, then is removed; without motion it is removed at once.
+  const dismiss = () => {
+    if (leaving) return
+    if (!canAnimate()) {
+      onClosed()
+      return
+    }
+    setLeaving(true)
+    exitTimer.current = setTimeout(onClosed, TOAST_EXIT_MS)
+  }
+  const autoDismiss = useEffectEvent(dismiss)
+
+  useEffect(() => {
+    const timer = setTimeout(autoDismiss, TOAST_MS)
+    return () => {
+      clearTimeout(timer)
+      clearTimeout(exitTimer.current)
+    }
+  }, [])
+
+  return (
+    <div
+      role="alert"
+      data-toast
+      data-leaving={leaving ? '' : undefined}
+      className="fixed inset-x-4 bottom-4 mx-auto flex max-w-[var(--form-max-width)] items-start gap-3 border-[length:var(--line-hair)] border-vino bg-paper p-4 text-ink shadow-block [font:var(--text-body)]"
+    >
+      <p className="flex-1">{message}</p>
+      <button
+        type="button"
+        aria-label="Cerrar aviso"
+        onClick={dismiss}
+        className={`${TEXT_ACTION} -m-2 shrink-0 p-2`}
+      >
+        <CloseIcon />
+      </button>
+    </div>
+  )
+}
+
+export function LoginPage({
+  authenticate,
+  onSignedIn,
+}: {
+  authenticate: (email: string, password: string) => Promise<AuthOutcome>
+  onSignedIn?: () => void
+}) {
   const [view, setView] = useState<View>('options')
   const [motion, setMotion] = useState<Motion>('rest')
   const headingRef = useRef<HTMLHeadingElement>(null)
   const isFirstRender = useRef(true)
   const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // Counts sign-in attempts: an answer for an old attempt, or one that arrives after the
+  // page was left, is ignored. The toast id makes a repeated refusal a new toast.
+  const attempt = useRef(0)
+  const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
 
-  useEffect(() => () => clearTimeout(leaveTimer.current), [])
+  useEffect(
+    () => () => {
+      clearTimeout(leaveTimer.current)
+      attempt.current += 1
+    },
+    [],
+  )
 
   // The current panel leaves to the right, then the next one arrives from the right.
   const changeView = (next: View) => {
     if (motion === 'leave') return
-    // Without matchMedia the motion preference is unknown, so the view just changes.
-    const canAnimate =
-      typeof window.matchMedia === 'function' &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!canAnimate) {
+    if (!canAnimate()) {
       setView(next)
       return
     }
@@ -622,7 +730,31 @@ export function LoginPage({ onSignedIn }: { onSignedIn?: () => void }) {
   const advanceTo = useEffectEvent((next: View) => changeView(next))
   const finishSignIn = useEffectEvent(() => onSignedIn?.())
 
-  // The sign-in sequence: lock, then spinner, then the visitor is sent on.
+  // Resolves with the API's answer. Acceptance begins the sequence; a refusal stays on the
+  // form: no view swap, only a toast.
+  const startSignIn = async (email: string, password: string): Promise<AuthOutcome> => {
+    const id = ++attempt.current
+    const outcome = await authenticate(email, password).catch((): AuthOutcome => ({
+      ok: false,
+      message: UNAVAILABLE_MESSAGE,
+    }))
+    if (id !== attempt.current) return { ok: true }
+    if (!outcome.ok) setToast({ id, message: outcome.message })
+    else {
+      setToast(null)
+      changeView('lock')
+    }
+    return outcome
+  }
+
+  // Leaving the form while it waits drops the answer that is still on its way.
+  const leaveForm = (next: View) => {
+    attempt.current += 1
+    changeView(next)
+  }
+
+  // The sign-in sequence once the API has accepted: lock, then spinner, then the visitor
+  // is sent on.
   useEffect(() => {
     if (view === 'lock') {
       const timer = setTimeout(() => advanceTo('loading'), LOCK_MS)
@@ -669,9 +801,9 @@ export function LoginPage({ onSignedIn }: { onSignedIn?: () => void }) {
             {view === 'email' && (
               <EmailSignIn
                 headingRef={headingRef}
-                onBack={() => changeView('options')}
-                onMagicLink={() => changeView('magic')}
-                onSignIn={() => changeView('lock')}
+                onBack={() => leaveForm('options')}
+                onMagicLink={() => leaveForm('magic')}
+                onSignIn={startSignIn}
               />
             )}
             {view === 'magic' && (
@@ -694,6 +826,7 @@ export function LoginPage({ onSignedIn }: { onSignedIn?: () => void }) {
           </div>
         </div>
       </section>
+      {toast && <Toast key={toast.id} message={toast.message} onClosed={() => setToast(null)} />}
     </main>
   )
 }

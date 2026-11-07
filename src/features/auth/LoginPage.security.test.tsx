@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LoginPage } from './LoginPage'
+import type { AuthOutcome } from './api'
 import { EMAIL_ERROR, PASSWORD_INVALID_ERROR, PASSWORD_SHORT_ERROR } from './validation'
 import { LOCK_MS } from './sign-in-timing'
 
@@ -24,9 +25,11 @@ function reduceMotion() {
   }))
 }
 
-function openPasswordView(onSignedIn?: () => void) {
+const accept = (): Promise<AuthOutcome> => Promise.resolve({ ok: true })
+
+function openPasswordView(onSignedIn?: () => void, authenticate = accept) {
   reduceMotion()
-  render(<LoginPage onSignedIn={onSignedIn} />)
+  render(<LoginPage authenticate={authenticate} onSignedIn={onSignedIn} />)
   fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
 }
 
@@ -115,17 +118,20 @@ describe('[SEC] REQ-FORM-1: a form never submits while validation fails', () => 
     expect(emailInput().getAttribute('aria-invalid')).toBeNull()
   })
 
-  it('starts the sign-in sequence once both fields are valid', () => {
+  it('starts the sign-in sequence once both fields are valid', async () => {
     vi.useFakeTimers()
     openPasswordView()
     type(emailInput(), 'ana@praza.es')
     type(passwordInput(), VALID_PASSWORD)
 
     submit(emailInput())
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
     expect(panel()).toBe('lock')
 
-    act(() => {
-      vi.advanceTimersByTime(LOCK_MS)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LOCK_MS)
     })
     expect(panel()).toBe('loading')
   })
@@ -300,5 +306,68 @@ describe('[SEC] REQ-AUTOFILL: inputs are labelled and told what they hold', () =
 
     expect(passwordInput().type).toBe('password')
     expect(document.body.textContent).not.toContain(VALID_PASSWORD)
+  })
+})
+
+describe('[SEC] REQ-AUTH: the credentials only go to the API, and only when valid', () => {
+  const flush = (ms = 0) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(ms)
+    })
+
+  it.each(['', 'not-an-email', XSS, 'ana@praza.es\u0000'])(
+    'never calls the API for the invalid email %j',
+    (email) => {
+      const authenticate = vi.fn(accept)
+      openPasswordView(undefined, authenticate)
+      type(emailInput(), email)
+      type(passwordInput(), VALID_PASSWORD)
+
+      submit(emailInput())
+
+      expect(authenticate).not.toHaveBeenCalled()
+    },
+  )
+
+  it('never calls the API for an invalid password', () => {
+    const authenticate = vi.fn(accept)
+    openPasswordView(undefined, authenticate)
+    type(emailInput(), 'ana@praza.es')
+    type(passwordInput(), 'corta')
+
+    submit(passwordInput())
+
+    expect(authenticate).not.toHaveBeenCalled()
+  })
+
+  it('does not keep the password on screen or in the address after a refusal', async () => {
+    vi.useFakeTimers()
+    const refuse = (): Promise<AuthOutcome> =>
+      Promise.resolve({ ok: false, message: 'No pudimos iniciar sesión.' })
+    const before = window.location.href
+    openPasswordView(undefined, refuse)
+    type(emailInput(), 'ana@praza.es')
+    type(passwordInput(), VALID_PASSWORD)
+    submit(emailInput())
+    await flush()
+
+    expect(panel()).toBe('email')
+    expect(passwordInput().value).toBe('')
+    expect(document.body.innerHTML).not.toContain(VALID_PASSWORD)
+    expect(window.location.href).toBe(before)
+  })
+
+  it('shows only the message the page was given, never anything from the server', async () => {
+    vi.useFakeTimers()
+    const refuse = (): Promise<AuthOutcome> =>
+      Promise.resolve({ ok: false, message: 'Correo o contraseña incorrectos.' })
+    openPasswordView(undefined, refuse)
+    type(emailInput(), 'ana@praza.es')
+    type(passwordInput(), VALID_PASSWORD)
+    submit(emailInput())
+    await flush()
+
+    expect(screen.getByRole('alert').textContent).toBe('Correo o contraseña incorrectos.')
+    expect(document.body.textContent).not.toMatch(/INVALID_CREDENTIALS|NOT_FOUND|stack/)
   })
 })
