@@ -40,7 +40,7 @@ describe('login request', () => {
 
     await login('ana@praza.es', 'una-clave-larga-1')
 
-    expect(LOGIN_PATH).toBe('/v1/staff/auth/login')
+    expect(LOGIN_PATH).toBe('/api/v1/staff/auth/login')
     expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe(LOGIN_PATH)
     const init = initOf(fetchMock)
     expect(init.method).toBe('POST')

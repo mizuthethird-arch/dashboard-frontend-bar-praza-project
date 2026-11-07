@@ -1,14 +1,19 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test'
 
 const PHONE = { width: 390, height: 844 }
-// Only the API call: the login page's own address ends with the same words, so a glob
-// would swallow the page itself.
-const LOGIN_API = (url: URL) => url.pathname === '/v1/staff/auth/login'
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl'
+// The API call and the login page share one address; the call is the POST. Only it is
+// answered here: a GET (the page itself) goes on to the server.
+const LOGIN_API = '**/api/v1/staff/auth/login'
+async function mockLogin(page: Page, answer: (route: Route) => Promise<void> | void) {
+  await page.route(LOGIN_API, (route) =>
+    route.request().method() === 'POST' ? answer(route) : route.fallback(),
+  )
+}
 
 // The staff API is never reached from these tests: every sign-in is answered here.
 test.beforeEach(async ({ page }) => {
-  await page.route(LOGIN_API, (route) =>
+  await mockLogin(page, (route) =>
     route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -742,7 +747,11 @@ test.describe('login API', () => {
   }
 
   test('posts the credentials as JSON to /v1/staff/auth/login', async ({ page }) => {
-    const request = page.waitForRequest((request) => LOGIN_API(new URL(request.url())))
+    const request = page.waitForRequest(
+      (request) =>
+        request.method() === 'POST' &&
+        new URL(request.url()).pathname === '/api/v1/staff/auth/login',
+    )
 
     await fillAndSubmit(page, '  ana@praza.es  ')
 
@@ -754,7 +763,7 @@ test.describe('login API', () => {
   })
 
   test('tells a wrong password in a toast, with no view swap and no slide', async ({ page }) => {
-    await page.route(LOGIN_API, (route) =>
+    await mockLogin(page, (route) =>
       route.fulfill({
         status: 401,
         contentType: 'application/json',
@@ -805,7 +814,7 @@ test.describe('login API', () => {
   })
 
   test('leaves the fields alone when the refusal is only the rate limit', async ({ page }) => {
-    await page.route(LOGIN_API, (route) => route.fulfill({ status: 429, body: '{}' }))
+    await mockLogin(page, (route) => route.fulfill({ status: 429, body: '{}' }))
     await fillAndSubmit(page)
     await expect(page.getByRole('alert')).toBeVisible()
 
@@ -814,14 +823,14 @@ test.describe('login API', () => {
   })
 
   test('clears the red when the visitor tries again', async ({ page }) => {
-    await page.route(LOGIN_API, (route) => route.fulfill({ status: 401, body: '{}' }))
+    await mockLogin(page, (route) => route.fulfill({ status: 401, body: '{}' }))
     await fillAndSubmit(page)
     await expect(page.getByLabel('Contraseña')).toHaveAttribute('aria-invalid', 'true')
     let answer!: () => void
     const gate = new Promise<void>((resolve) => {
       answer = resolve
     })
-    await page.route(LOGIN_API, async (route) => {
+    await mockLogin(page, async (route) => {
       await gate
       await route.fulfill({ status: 401, body: '{}' })
     })
@@ -836,7 +845,7 @@ test.describe('login API', () => {
   })
 
   test('animates the toast in and out', async ({ page }) => {
-    await page.route(LOGIN_API, (route) => route.fulfill({ status: 401, body: '{}' }))
+    await mockLogin(page, (route) => route.fulfill({ status: 401, body: '{}' }))
     await fillAndSubmit(page)
     const toast = page.locator('[data-toast]')
     await expect(toast).toBeVisible()
@@ -854,7 +863,7 @@ test.describe('login API', () => {
 
   test('removes the toast at once when the visitor prefers reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.route(LOGIN_API, (route) => route.fulfill({ status: 401, body: '{}' }))
+    await mockLogin(page, (route) => route.fulfill({ status: 401, body: '{}' }))
     await fillAndSubmit(page)
     await expect(page.locator('[data-toast]')).toBeVisible()
 
@@ -864,7 +873,7 @@ test.describe('login API', () => {
   })
 
   test('closes the toast with its button', async ({ page }) => {
-    await page.route(LOGIN_API, (route) => route.fulfill({ status: 401, body: '{}' }))
+    await mockLogin(page, (route) => route.fulfill({ status: 401, body: '{}' }))
     await fillAndSubmit(page)
     await expect(page.getByRole('alert')).toBeVisible()
 
@@ -875,9 +884,13 @@ test.describe('login API', () => {
 
   test('keeps the toast inside the screen with the page gutter on a phone', async ({ page }) => {
     await page.setViewportSize(PHONE)
-    await page.route(LOGIN_API, (route) => route.fulfill({ status: 401, body: '{}' }))
+    await mockLogin(page, (route) => route.fulfill({ status: 401, body: '{}' }))
     await fillAndSubmit(page)
 
+    // Measure it once it has risen into place.
+    await page
+      .locator('[data-toast]')
+      .evaluate((element) => Promise.all(element.getAnimations().map((a) => a.finished)))
     const box = await page.locator('[data-toast]').boundingBox()
 
     expect(box).not.toBeNull()
@@ -890,7 +903,7 @@ test.describe('login API', () => {
   })
 
   test('uses the error colour on the toast in the day and the night theme', async ({ page }) => {
-    await page.route(LOGIN_API, (route) => route.fulfill({ status: 401, body: '{}' }))
+    await mockLogin(page, (route) => route.fulfill({ status: 401, body: '{}' }))
     await fillAndSubmit(page)
 
     const dayBorder = await page
@@ -907,7 +920,7 @@ test.describe('login API', () => {
   })
 
   test('shows the rate limit message on a 429', async ({ page }) => {
-    await page.route(LOGIN_API, (route) => route.fulfill({ status: 429, body: '{}' }))
+    await mockLogin(page, (route) => route.fulfill({ status: 429, body: '{}' }))
 
     await fillAndSubmit(page)
 
@@ -915,7 +928,7 @@ test.describe('login API', () => {
   })
 
   test('shows the unavailable message when the API cannot be reached', async ({ page }) => {
-    await page.route(LOGIN_API, (route) => route.abort('connectionrefused'))
+    await mockLogin(page, (route) => route.abort('connectionrefused'))
 
     await fillAndSubmit(page)
 
@@ -930,7 +943,7 @@ test.describe('login API', () => {
     const gate = new Promise<void>((resolve) => {
       answer = resolve
     })
-    await page.route(LOGIN_API, async (route) => {
+    await mockLogin(page, async (route) => {
       await gate
       await route.fulfill({
         status: 200,
