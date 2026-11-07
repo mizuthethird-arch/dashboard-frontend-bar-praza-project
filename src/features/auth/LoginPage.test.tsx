@@ -290,6 +290,16 @@ describe('LoginPage', () => {
         expect(screen.queryByRole('button', { name: 'Volver' })).toBeNull()
       })
 
+      it('lets the opening shackle draw outside the icon box', () => {
+        reducedMotion()
+        signIn()
+
+        // The shackle lifts above the 24-unit frame; a clipped svg would cut it.
+        expect(document.querySelector('[data-lock]')?.classList.contains('overflow-visible')).toBe(
+          true,
+        )
+      })
+
       it('moves on to the spinner once the lock has opened', () => {
         reducedMotion()
         signIn()

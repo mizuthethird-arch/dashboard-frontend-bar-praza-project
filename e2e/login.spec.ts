@@ -616,6 +616,10 @@ test.describe('sign-in sequence', () => {
     await expect(panel).toHaveAttribute('data-panel', 'lock')
     await expect(page.locator('[data-lock]')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Activar modo noche' })).toBeHidden()
+    // The shackle rises above the icon frame while it opens: the svg must not clip it.
+    expect(
+      await page.locator('[data-lock]').evaluate((element) => getComputedStyle(element).overflow),
+    ).toBe('visible')
     expect(
       await page
         .locator('[data-lock-shackle]')
