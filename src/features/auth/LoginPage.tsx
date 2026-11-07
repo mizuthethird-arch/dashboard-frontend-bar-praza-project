@@ -1,5 +1,13 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
+import {
+  applyTheme,
+  appliedTheme,
+  currentTheme,
+  saveTheme,
+  subscribeTheme,
+  type Theme,
+} from '../theme/theme-preference'
 import { revealOriginFrom, startThemeReveal } from '../theme/theme-reveal'
 import { LoginArtwork } from './LoginArtwork'
 import { UNAVAILABLE_MESSAGE, type AuthOutcome } from './api'
@@ -240,29 +248,29 @@ function ArrowLeftIcon() {
 }
 
 function ThemeToggle() {
-  const [isNight, setIsNight] = useState(false)
+  // The theme on screen. Reading <html> rather than storage keeps the label right when a
+  // theme is applied from outside, and when storage refuses the choice.
+  const theme = useSyncExternalStore(subscribeTheme, appliedTheme)
 
-  // Day is the default. Night is the data-theme value the tokens are written for.
-  const applyTheme = (night: boolean) => {
-    if (night) {
-      document.documentElement.dataset.theme = 'night'
-    } else {
-      delete document.documentElement.dataset.theme
-    }
-  }
+  // On mount, shows the saved or system theme. The app applies it before the first render
+  // already; this covers the control mounting on its own.
+  useEffect(() => {
+    applyTheme(currentTheme())
+  }, [])
 
   const toggleTheme = (event: React.MouseEvent<HTMLButtonElement>) => {
-    const night = !isNight
     const prefersReducedMotion =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     // The theme is written inside the update callback, before the browser snapshots
-    // the page, so the reveal shows the new theme growing out of the control.
+    // the page, so the reveal shows the new theme growing out of the control. The next
+    // theme is read there, not at the press: an earlier press's reveal may not have run yet.
     startThemeReveal(
       () => {
-        flushSync(() => setIsNight(night))
-        applyTheme(night)
+        const next: Theme = appliedTheme() === 'night' ? 'day' : 'night'
+        saveTheme(next)
+        flushSync(() => applyTheme(next))
       },
       revealOriginFrom(event.currentTarget),
       prefersReducedMotion,
@@ -272,11 +280,11 @@ function ThemeToggle() {
   return (
     <button
       type="button"
-      aria-label={isNight ? 'Activar modo día' : 'Activar modo noche'}
+      aria-label={theme === 'night' ? 'Activar modo día' : 'Activar modo noche'}
       onClick={toggleTheme}
       className="flex size-12 items-center justify-center self-end border-[length:var(--line-hair)] border-ink bg-icon text-icon-text shadow-block hover:border-icon-invert-text active:border-icon-invert-text hover:bg-icon-invert active:bg-icon-invert hover:text-icon-invert-text active:text-icon-invert-text hover:shadow-icon-invert focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
     >
-      {isNight ? <SunIcon /> : <MoonIcon />}
+      {theme === 'night' ? <SunIcon /> : <MoonIcon />}
     </button>
   )
 }

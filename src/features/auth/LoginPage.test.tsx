@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LoginPage } from './LoginPage'
 import { UNAVAILABLE_MESSAGE, type AuthOutcome } from './api'
 import { LOADING_MS, LOCK_MS, TOAST_EXIT_MS, TOAST_MS } from './sign-in-timing'
+import { applyTheme, followSystemTheme } from '../theme/theme-preference'
 
 type Authenticate = (email: string, password: string) => Promise<AuthOutcome>
 
@@ -14,6 +15,7 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   delete document.documentElement.dataset.theme
+  localStorage.clear()
 })
 
 describe('LoginPage', () => {
@@ -109,6 +111,165 @@ describe('LoginPage', () => {
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByText(/Uso interno/)).toBeTruthy()
+  })
+
+  describe('theme preference', () => {
+    type ChangeListener = (event: { matches: boolean }) => void
+
+    /** Whether a media query matches when the system scheme is dark or light. */
+    const matchesFor = (query: string, dark: boolean) => {
+      if (query.includes('prefers-color-scheme: dark')) return dark
+      if (query.includes('prefers-color-scheme: light')) return !dark
+      return false
+    }
+
+    /**
+     * Stubs matchMedia with a system colour scheme the test can switch while it runs. Each
+     * query keeps its own change listeners, so a switch fires only the listeners that the
+     * browser would fire for that query.
+     */
+    const stubSystem = (dark: boolean) => {
+      let current = dark
+      const listeners = new Map<string, ChangeListener[]>()
+      vi.stubGlobal('matchMedia', (query: string) => {
+        const registered = listeners.get(query) ?? []
+        listeners.set(query, registered)
+        return {
+          matches: matchesFor(query, current),
+          media: query,
+          addEventListener: vi.fn((type: string, listener: ChangeListener) => {
+            if (type === 'change') registered.push(listener)
+          }),
+          removeEventListener: vi.fn(),
+        }
+      })
+
+      return {
+        switchSystemTo(next: boolean) {
+          current = next
+          act(() => {
+            for (const [query, registered] of listeners) {
+              for (const listener of registered) listener({ matches: matchesFor(query, next) })
+            }
+          })
+        },
+      }
+    }
+
+    it('starts night and labels the toggle "Activar modo día" when the system is dark', () => {
+      stubSystem(true)
+      render(<LoginPage authenticate={accept} />)
+
+      expect(document.documentElement.dataset.theme).toBe('night')
+      expect(screen.getByRole('button', { name: 'Activar modo día' })).toBeTruthy()
+    })
+
+    it('marks <html> night on mount for a dark system, and clears the mark for a light one', () => {
+      stubSystem(true)
+      render(<LoginPage authenticate={accept} />)
+      expect(document.documentElement.dataset.theme).toBe('night')
+      cleanup()
+
+      // The night mark is set first, so the check sees the component clear it, not just absent.
+      document.documentElement.dataset.theme = 'night'
+      stubSystem(false)
+      render(<LoginPage authenticate={accept} />)
+
+      expect(document.documentElement.dataset.theme).toBeUndefined()
+    })
+
+    it('saves "day" or "night" to localStorage when the toggle is pressed', () => {
+      stubSystem(false)
+      render(<LoginPage authenticate={accept} />)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Activar modo noche' }))
+      expect(localStorage.getItem('praza-theme')).toBe('night')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Activar modo día' }))
+      expect(localStorage.getItem('praza-theme')).toBe('day')
+    })
+
+    it('follows a system change while no choice is saved', () => {
+      const system = stubSystem(false)
+      // main.tsx installs this once for the whole app; the test installs it the same way.
+      followSystemTheme(applyTheme)
+      render(<LoginPage authenticate={accept} />)
+
+      system.switchSystemTo(true)
+      expect(document.documentElement.dataset.theme).toBe('night')
+      expect(screen.getByRole('button', { name: 'Activar modo día' })).toBeTruthy()
+
+      system.switchSystemTo(false)
+      expect(document.documentElement.dataset.theme).toBeUndefined()
+    })
+
+    it('keeps following the system after the login page unmounts', () => {
+      const system = stubSystem(false)
+      followSystemTheme(applyTheme)
+      const { unmount } = render(<LoginPage authenticate={accept} />)
+
+      unmount()
+      system.switchSystemTo(true)
+
+      expect(document.documentElement.dataset.theme).toBe('night')
+    })
+
+    it('ignores a system change once a choice is saved', () => {
+      const system = stubSystem(true)
+      render(<LoginPage authenticate={accept} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Activar modo día' }))
+
+      system.switchSystemTo(false)
+      system.switchSystemTo(true)
+
+      expect(document.documentElement.dataset.theme).toBeUndefined()
+      expect(localStorage.getItem('praza-theme')).toBe('day')
+    })
+
+    it('shows a theme applied from outside the component in the toggle label, without a click', () => {
+      stubSystem(false)
+      render(<LoginPage authenticate={accept} />)
+
+      act(() => applyTheme('night'))
+
+      expect(screen.getByRole('button', { name: 'Activar modo día' })).toBeTruthy()
+    })
+
+    describe('presses whose reveal runs later', () => {
+      afterEach(() => {
+        Reflect.deleteProperty(document, 'startViewTransition')
+      })
+
+      it('computes each press from the theme when its reveal runs, so two presses end where they started', () => {
+        stubSystem(false)
+        const updates: (() => void)[] = []
+        Object.assign(document, {
+          startViewTransition: (update: () => void) => {
+            updates.push(update)
+            return { ready: new Promise<void>(() => {}) }
+          },
+        })
+        render(<LoginPage authenticate={accept} />)
+
+        fireEvent.click(screen.getByRole('button', { name: 'Activar modo noche' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Activar modo noche' }))
+        act(() => {
+          for (const update of updates) update()
+        })
+
+        expect(updates).toHaveLength(2)
+        expect(localStorage.getItem('praza-theme')).toBe('day')
+        expect(document.documentElement.dataset.theme).toBeUndefined()
+      })
+    })
+
+    it('does not crash when matchMedia has no addEventListener', () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: false }))
+
+      expect(() => render(<LoginPage authenticate={accept} />)).not.toThrow()
+      fireEvent.click(screen.getByRole('button', { name: 'Activar modo noche' }))
+      expect(document.documentElement.dataset.theme).toBe('night')
+    })
   })
 
   describe('email sign-in view', () => {

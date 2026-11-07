@@ -196,6 +196,81 @@ test.describe('theme', () => {
   })
 })
 
+test.describe('theme preference', () => {
+  /** One frame of the page, so a change the browser made to the system has reached the page. */
+  const nextFrame = (page: Page) =>
+    page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+
+  test('follows a light system on the first visit', async ({ page }) => {
+    await openLogin(page)
+
+    await expect(page.getByRole('button', { name: 'Activar modo noche' })).toBeVisible()
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme')
+  })
+
+  test('follows a live system change while no choice is saved', async ({ page }) => {
+    await openLogin(page)
+
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+    await expect(page.getByRole('button', { name: 'Activar modo día' })).toBeVisible()
+
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme')
+  })
+
+  test('keeps a saved choice when the system changes', async ({ page }) => {
+    await openLogin(page)
+    await page.getByRole('button', { name: 'Activar modo noche' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+    expect(await page.evaluate(() => localStorage.getItem('praza-theme'))).toBe('night')
+
+    for (const colorScheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme })
+      // Guard the guard: the emulated system really changed, and the page has had a frame.
+      expect(await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)).toBe(
+        colorScheme === 'dark',
+      )
+      await nextFrame(page)
+      await expect(page.locator('html'), `after the system turns ${colorScheme}`).toHaveAttribute(
+        'data-theme',
+        'night',
+      )
+    }
+  })
+
+  test.describe('with a dark system', () => {
+    test.use({ colorScheme: 'dark' })
+
+    test('follows a dark system on the first visit', async ({ page }) => {
+      await openLogin(page)
+
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+      await expect(page.getByRole('button', { name: 'Activar modo día' })).toBeVisible()
+    })
+
+    test("remembers the visitor's choice across a reload", async ({ page }) => {
+      await openLogin(page)
+      await page.getByRole('button', { name: 'Activar modo día' }).click()
+      await expect(page.locator('html')).not.toHaveAttribute('data-theme')
+      expect(await page.evaluate(() => localStorage.getItem('praza-theme'))).toBe('day')
+
+      await page.reload()
+
+      // The label shows that the page has drawn again before the attribute is checked.
+      await expect(page.getByRole('button', { name: 'Activar modo noche' })).toBeVisible()
+      await expect(page.locator('html')).not.toHaveAttribute('data-theme')
+    })
+
+    test('ignores a stored value that is not a theme', async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('praza-theme', 'blue'))
+      await openLogin(page)
+
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+    })
+  })
+})
+
 test.describe('artwork colours', () => {
   // The reference sheet prints the illustration on its own palette: cream and
   // orange keep the drawing visible, so those figures never change. Only the
