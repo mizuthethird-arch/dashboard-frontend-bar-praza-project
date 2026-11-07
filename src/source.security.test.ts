@@ -109,4 +109,10 @@ describe('[SEC] REQ-DEP: the supply chain is checked in CI', () => {
     expect(codeql).toMatch(/pull_request/)
     expect(codeql).toMatch(/javascript-typescript/)
   })
+
+  it('keeps the CodeQL report as an artifact so it works without code scanning enabled', () => {
+    const codeql = all['.github/workflows/codeql.yml'] ?? ''
+    expect(codeql).toMatch(/upload:\s*never/)
+    expect(codeql).toContain('actions/upload-artifact')
+  })
 })
