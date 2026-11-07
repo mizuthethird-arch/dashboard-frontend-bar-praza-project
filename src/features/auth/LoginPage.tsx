@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { revealOriginFrom, startThemeReveal } from '../theme/theme-reveal'
 import { LoginArtwork } from './LoginArtwork'
+import { LOADING_MS, LOCK_MS } from './sign-in-timing'
 
 const WORDMARK_LETTERS = 'PRAZA'.split('')
 
@@ -23,7 +24,10 @@ const TEXT_ACTION =
 
 const PIN_HELP_ID = 'login-pin-help'
 
-type View = 'options' | 'email' | 'magic' | 'sent'
+type View = 'options' | 'email' | 'magic' | 'sent' | 'lock' | 'loading'
+
+// The two waiting views stand alone: no theme toggle, no way back mid sign-in.
+const WAITING_VIEWS: View[] = ['lock', 'loading']
 
 type Motion = 'rest' | 'leave' | 'enter'
 
@@ -233,14 +237,19 @@ function EmailSignIn({
   headingRef,
   onBack,
   onMagicLink,
+  onSignIn,
 }: {
   headingRef: HeadingRef
   onBack: () => void
   onMagicLink: () => void
+  onSignIn: () => void
 }) {
-  // There is no sign-in service behind this form yet: submitting only keeps the
-  // page from reloading.
-  const submit = (event: React.FormEvent<HTMLFormElement>) => event.preventDefault()
+  // There is no sign-in service behind this form yet: submitting starts the
+  // lock and spinner sequence instead of a request.
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    onSignIn()
+  }
 
   return (
     <>
@@ -321,6 +330,68 @@ function EmailSignIn({
         </p>
       </div>
     </>
+  )
+}
+
+function LockIcon() {
+  return (
+    <svg
+      data-lock
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="5" y="11" width="14" height="10" />
+      <path data-lock-shackle d="M8 11 V8 A4 4 0 0 1 16 8 V11" />
+      <circle cx="12" cy="15" r="1.4" stroke="none" className="fill-naranja" />
+      <path d="M12 16.4 V18" />
+    </svg>
+  )
+}
+
+function SpinnerIcon() {
+  return (
+    <svg
+      data-spinner
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-12 animate-spin"
+      fill="none"
+      strokeWidth={2}
+      strokeLinecap="round"
+    >
+      <circle cx="12" cy="12" r="9" className="stroke-ink-muted/30" />
+      <path d="M12 3 A9 9 0 0 1 21 12" className="stroke-ink" />
+      <rect x="10.5" y="1.5" width="3" height="3" stroke="none" className="fill-naranja" />
+    </svg>
+  )
+}
+
+function LockView({ headingRef }: { headingRef: HeadingRef }) {
+  return (
+    <div className="flex flex-col items-center gap-4 text-ink">
+      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+        Iniciando sesión
+      </h1>
+      <LockIcon />
+    </div>
+  )
+}
+
+function LoadingView({ headingRef }: { headingRef: HeadingRef }) {
+  return (
+    <div role="status" className="flex flex-col items-center gap-4 text-ink">
+      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+        Iniciando sesión
+      </h1>
+      <SpinnerIcon />
+      <p className="text-ink-muted [font:var(--text-body)]">Entrando...</p>
+    </div>
   )
 }
 
@@ -431,7 +502,7 @@ function MagicLinkSignIn({
   )
 }
 
-export function LoginPage() {
+export function LoginPage({ onSignedIn }: { onSignedIn?: () => void }) {
   const [view, setView] = useState<View>('options')
   const [motion, setMotion] = useState<Motion>('rest')
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -458,6 +529,23 @@ export function LoginPage() {
     }, PANEL_LEAVE_MS)
   }
 
+  // Effect events always see the latest changeView and onSignedIn without
+  // restarting the timers below.
+  const advanceTo = useEffectEvent((next: View) => changeView(next))
+  const finishSignIn = useEffectEvent(() => onSignedIn?.())
+
+  // The sign-in sequence: lock, then spinner, then the visitor is sent on.
+  useEffect(() => {
+    if (view === 'lock') {
+      const timer = setTimeout(() => advanceTo('loading'), LOCK_MS)
+      return () => clearTimeout(timer)
+    }
+    if (view === 'loading') {
+      const timer = setTimeout(finishSignIn, LOADING_MS)
+      return () => clearTimeout(timer)
+    }
+  }, [view])
+
   // A view change replaces the whole panel, so keyboard and screen-reader users are
   // sent to the new heading instead of being left on a control that no longer exists.
   useEffect(() => {
@@ -483,7 +571,9 @@ export function LoginPage() {
 
       <section className="flex flex-1 flex-col justify-center gap-8 overflow-x-clip bg-paper-deep px-4 py-8 xl:py-10">
         <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
-          <ThemeToggle />
+          <div className={WAITING_VIEWS.includes(view) ? 'hidden' : 'flex flex-col'}>
+            <ThemeToggle />
+          </div>
           <div data-panel={view} data-motion={motion} className="flex flex-col gap-6">
             {view === 'options' && (
               <AccessOptions headingRef={headingRef} onEmail={() => changeView('email')} />
@@ -493,6 +583,7 @@ export function LoginPage() {
                 headingRef={headingRef}
                 onBack={() => changeView('options')}
                 onMagicLink={() => changeView('magic')}
+                onSignIn={() => changeView('lock')}
               />
             )}
             {view === 'magic' && (
@@ -502,6 +593,8 @@ export function LoginPage() {
                 onSent={() => changeView('sent')}
               />
             )}
+            {view === 'lock' && <LockView headingRef={headingRef} />}
+            {view === 'loading' && <LoadingView headingRef={headingRef} />}
             {view === 'sent' && (
               <LinkSent
                 headingRef={headingRef}

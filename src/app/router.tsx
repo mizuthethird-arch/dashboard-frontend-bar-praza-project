@@ -1,9 +1,11 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
-import { LoginPage } from '../features/auth/LoginPage'
+import { LoginRoute } from '../features/auth/LoginRoute'
+import { DashboardPage } from '../features/dashboard/DashboardPage'
 
 export const routes: RouteObject[] = [
   { index: true, element: <Navigate to="/auth/login" replace /> },
-  { path: '/auth/login', element: <LoginPage /> },
+  { path: '/auth/login', element: <LoginRoute /> },
+  { path: '/dashboard', element: <DashboardPage /> },
   { path: '*', element: <Navigate to="/auth/login" replace /> },
 ]
 
