@@ -118,17 +118,20 @@ describe('[SEC] REQ-FORM-1: a form never submits while validation fails', () => 
     expect(emailInput().getAttribute('aria-invalid')).toBeNull()
   })
 
-  it('starts the sign-in sequence once both fields are valid', () => {
+  it('starts the sign-in sequence once both fields are valid', async () => {
     vi.useFakeTimers()
     openPasswordView()
     type(emailInput(), 'ana@praza.es')
     type(passwordInput(), VALID_PASSWORD)
 
     submit(emailInput())
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
     expect(panel()).toBe('lock')
 
-    act(() => {
-      vi.advanceTimersByTime(LOCK_MS)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LOCK_MS)
     })
     expect(panel()).toBe('loading')
   })

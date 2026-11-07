@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LoginPage } from './LoginPage'
 import { UNAVAILABLE_MESSAGE, type AuthOutcome } from './api'
-import { LOADING_MS, LOCK_MS } from './sign-in-timing'
+import { LOADING_MS, LOCK_MS, TOAST_EXIT_MS, TOAST_MS } from './sign-in-timing'
 
 type Authenticate = (email: string, password: string) => Promise<AuthOutcome>
 
@@ -278,63 +278,11 @@ describe('LoginPage', () => {
           matches: query.includes('prefers-reduced-motion'),
         }))
       }
-      const panel = () => document.querySelector('[data-panel]') as HTMLElement
-      const signIn = (
-        onSignedIn?: () => void,
-        settleMs = 0,
-        authenticate: Authenticate = accept,
-      ) => {
-        render(<LoginPage authenticate={authenticate} onSignedIn={onSignedIn} />)
-        fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
-        act(() => {
-          vi.advanceTimersByTime(settleMs)
-        })
-        fireEvent.change(screen.getByLabelText('Correo electrónico'), {
-          target: { value: 'ana@praza.es' },
-        })
-        fireEvent.change(screen.getByLabelText('Contraseña'), {
-          target: { value: 'una-clave-larga-1' },
-        })
-        fireEvent.submit(screen.getByLabelText('Correo electrónico').closest('form') as HTMLElement)
+      const allowMotion = () => {
+        vi.useFakeTimers()
+        vi.stubGlobal('matchMedia', () => ({ matches: false }))
       }
-      const wait = (ms: number) =>
-        act(() => {
-          vi.advanceTimersByTime(ms)
-        })
-
-      it('shows the lock view when the password form is submitted', () => {
-        reducedMotion()
-        signIn()
-
-        expect(panel().dataset.panel).toBe('lock')
-        expect(screen.getByRole('heading', { level: 1, name: 'Iniciando sesión' })).toBeTruthy()
-        expect(document.querySelector('[data-lock]')).not.toBeNull()
-        expect(screen.queryByRole('button', { name: 'Volver' })).toBeNull()
-      })
-
-      it('lets the opening shackle draw outside the icon box', () => {
-        reducedMotion()
-        signIn()
-
-        // The shackle lifts above the 24-unit frame; a clipped svg would cut it.
-        expect(document.querySelector('[data-lock]')?.classList.contains('overflow-visible')).toBe(
-          true,
-        )
-      })
-
-      it('moves on to the spinner once the lock has opened', () => {
-        reducedMotion()
-        signIn()
-
-        wait(LOCK_MS - 1)
-        expect(panel().dataset.panel).toBe('lock')
-        wait(1)
-
-        expect(panel().dataset.panel).toBe('loading')
-        expect(screen.getByRole('status').textContent).toContain('Entrando...')
-        expect(document.querySelector('[data-spinner]')).not.toBeNull()
-      })
-
+      const panel = () => document.querySelector('[data-panel]') as HTMLElement
       const flush = (ms = 0) =>
         act(async () => {
           await vi.advanceTimersByTimeAsync(ms)
@@ -346,164 +294,431 @@ describe('LoginPage', () => {
         })
         return { promise, settle }
       }
-
-      it('asks the API with the email and the password that were typed', () => {
-        reducedMotion()
-        const authenticate = vi.fn(accept)
-        signIn(undefined, 0, authenticate)
-
-        expect(authenticate).toHaveBeenCalledTimes(1)
-        expect(authenticate).toHaveBeenCalledWith('ana@praza.es', 'una-clave-larga-1')
-      })
-
-      it('keeps the spinner until the API has answered, however long that takes', async () => {
-        reducedMotion()
-        const request = deferred()
-        const onSignedIn = vi.fn()
-        signIn(onSignedIn, 0, () => request.promise)
-
-        await flush(LOCK_MS)
-        await flush(LOADING_MS + 60_000)
-        expect(panel().dataset.panel).toBe('loading')
-        expect(onSignedIn).not.toHaveBeenCalled()
-
-        request.settle({ ok: true })
+      const passwordField = () => screen.getByLabelText('Contraseña') as HTMLInputElement
+      const emailField = () => screen.getByLabelText('Correo electrónico') as HTMLInputElement
+      const submitForm = () => fireEvent.submit(emailField().closest('form') as HTMLElement)
+      const fillForm = (password = 'una-clave-larga-1') => {
+        fireEvent.change(emailField(), { target: { value: 'ana@praza.es' } })
+        fireEvent.change(passwordField(), { target: { value: password } })
+      }
+      // Opens the password form, fills it and submits it. The API answer is flushed.
+      const signIn = async (
+        onSignedIn?: () => void,
+        settleMs = 0,
+        authenticate: Authenticate = accept,
+      ) => {
+        render(<LoginPage authenticate={authenticate} onSignedIn={onSignedIn} />)
+        fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+        await flush(settleMs)
+        fillForm()
+        submitForm()
         await flush()
+      }
+      const refuse = (message = 'No pudimos iniciar sesión.', invalidInput = false) =>
+        vi.fn<Authenticate>(() =>
+          Promise.resolve(
+            invalidInput ? { ok: false, message, invalidInput } : { ok: false, message },
+          ),
+        )
 
-        expect(onSignedIn).toHaveBeenCalledTimes(1)
-      })
+      describe('while the API answers', () => {
+        it('asks the API with the email and the password that were typed', async () => {
+          reducedMotion()
+          const authenticate = vi.fn(accept)
+          await signIn(undefined, 0, authenticate)
 
-      it('still plays the lock and the full spinner when the API answers at once', async () => {
-        reducedMotion()
-        const onSignedIn = vi.fn()
-        signIn(onSignedIn)
-
-        await flush(LOCK_MS - 1)
-        expect(panel().dataset.panel).toBe('lock')
-        await flush(1)
-        await flush(LOADING_MS - 1)
-        expect(onSignedIn).not.toHaveBeenCalled()
-        await flush(1)
-        await flush(LOADING_MS)
-
-        expect(onSignedIn).toHaveBeenCalledTimes(1)
-      })
-
-      it.each([
-        ['while the lock opens', 100],
-        ['while the spinner runs', LOCK_MS + 100],
-      ])('goes back to the form with the message when the API refuses %s', async (_label, at) => {
-        reducedMotion()
-        const request = deferred()
-        const onSignedIn = vi.fn()
-        signIn(onSignedIn, 0, () => request.promise)
-        await flush(at)
-
-        request.settle({ ok: false, message: 'No pudimos iniciar sesión.' })
-        await flush()
-
-        expect(panel().dataset.panel).toBe('email')
-        expect(screen.getByRole('alert').textContent).toBe('No pudimos iniciar sesión.')
-        expect(document.activeElement?.tagName).toBe('H1')
-
-        await flush(LOCK_MS + LOADING_MS)
-        expect(onSignedIn).not.toHaveBeenCalled()
-        expect(panel().dataset.panel).toBe('email')
-      })
-
-      it('empties the password after a refusal and clears the message on the next try', async () => {
-        reducedMotion()
-        const authenticate = vi
-          .fn<Authenticate>()
-          .mockResolvedValueOnce({ ok: false, message: 'No pudimos iniciar sesión.' })
-          .mockResolvedValueOnce({ ok: true })
-        const onSignedIn = vi.fn()
-        signIn(onSignedIn, 0, authenticate)
-        await flush()
-
-        expect((screen.getByLabelText('Contraseña') as HTMLInputElement).value).toBe('')
-        fireEvent.change(screen.getByLabelText('Correo electrónico'), {
-          target: { value: 'ana@praza.es' },
+          expect(authenticate).toHaveBeenCalledTimes(1)
+          expect(authenticate).toHaveBeenCalledWith('ana@praza.es', 'una-clave-larga-1')
         })
-        fireEvent.change(screen.getByLabelText('Contraseña'), {
-          target: { value: 'otra-clave-larga-2' },
+
+        it('keeps the form on screen, busy, until the API has answered', async () => {
+          allowMotion()
+          const request = deferred()
+          await signIn(undefined, 240, () => request.promise)
+          await flush(60_000)
+
+          expect(panel().dataset.panel).toBe('email')
+          expect(panel().dataset.motion).not.toBe('leave')
+          const button = screen.getByRole('button', { name: 'Iniciando sesión...' })
+          expect((button as HTMLButtonElement).disabled).toBe(true)
+          expect(button.getAttribute('aria-busy')).toBe('true')
+          expect(document.querySelector('[data-lock]')).toBeNull()
         })
-        fireEvent.submit(screen.getByLabelText('Correo electrónico').closest('form') as HTMLElement)
 
-        expect(panel().dataset.panel).toBe('lock')
-        expect(screen.queryByRole('alert')).toBeNull()
-        await flush(LOCK_MS)
-        await flush(LOADING_MS)
-        expect(authenticate).toHaveBeenLastCalledWith('ana@praza.es', 'otra-clave-larga-2')
-        expect(onSignedIn).toHaveBeenCalledTimes(1)
+        it.each([
+          ['Volver', 'options'],
+          ['Enviarme un enlace mágico', 'magic'],
+        ])('drops the answer when the visitor leaves with "%s"', async (name, expected) => {
+          reducedMotion()
+          const request = deferred()
+          await signIn(undefined, 0, () => request.promise)
+
+          fireEvent.click(screen.getByRole('button', { name }))
+          request.settle({ ok: true })
+          await flush(LOCK_MS)
+
+          expect(panel().dataset.panel).toBe(expected)
+          expect(document.querySelector('[data-lock]')).toBeNull()
+        })
+
+        it('sends a second submit nowhere while the first is waiting', async () => {
+          reducedMotion()
+          const request = deferred()
+          const authenticate = vi.fn(() => request.promise)
+          await signIn(undefined, 0, authenticate)
+
+          submitForm()
+          submitForm()
+          await flush()
+
+          expect(authenticate).toHaveBeenCalledTimes(1)
+        })
       })
 
-      it('empties the password even when the refusal beats the slide out of the form', async () => {
-        vi.useFakeTimers()
-        vi.stubGlobal('matchMedia', () => ({ matches: false }))
-        const refuse = () => Promise.resolve({ ok: false as const, message: 'No pudimos.' })
-        signIn(undefined, 240, refuse)
+      describe('when the API accepts', () => {
+        it('shows the lock view', async () => {
+          reducedMotion()
+          await signIn()
 
-        // The form is still on screen, sliding out, when the answer arrives.
-        await flush(10)
-        expect(panel().dataset.panel).toBe('email')
-        await flush(240)
+          expect(panel().dataset.panel).toBe('lock')
+          expect(screen.getByRole('heading', { level: 1, name: 'Iniciando sesión' })).toBeTruthy()
+          expect(document.querySelector('[data-lock]')).not.toBeNull()
+          expect(screen.queryByRole('button', { name: 'Volver' })).toBeNull()
+          expect(screen.queryByRole('alert')).toBeNull()
+        })
 
-        expect(panel().dataset.panel).toBe('email')
-        expect(screen.getByRole('alert').textContent).toBe('No pudimos.')
-        expect((screen.getByLabelText('Contraseña') as HTMLInputElement).value).toBe('')
-        expect((screen.getByLabelText('Correo electrónico') as HTMLInputElement).value).toBe('')
+        it('slides from the form to the lock when motion is allowed', async () => {
+          allowMotion()
+          await signIn(undefined, 240)
+
+          expect(panel().dataset.motion).toBe('leave')
+          await flush(240)
+
+          expect(panel().dataset.panel).toBe('lock')
+          expect(panel().dataset.motion).toBe('enter')
+        })
+
+        it('lets the opening shackle draw outside the icon box', async () => {
+          reducedMotion()
+          await signIn()
+
+          // The shackle lifts above the 24-unit frame; a clipped svg would cut it.
+          expect(
+            document.querySelector('[data-lock]')?.classList.contains('overflow-visible'),
+          ).toBe(true)
+        })
+
+        it('moves on to the spinner once the lock has opened', async () => {
+          reducedMotion()
+          await signIn()
+
+          await flush(LOCK_MS - 1)
+          expect(panel().dataset.panel).toBe('lock')
+          await flush(1)
+
+          expect(panel().dataset.panel).toBe('loading')
+          expect(screen.getByRole('status').textContent).toContain('Entrando...')
+          expect(document.querySelector('[data-spinner]')).not.toBeNull()
+        })
+
+        it('signs the visitor in once the spinner has run, and only once', async () => {
+          reducedMotion()
+          const onSignedIn = vi.fn()
+          await signIn(onSignedIn)
+
+          await flush(LOCK_MS)
+          await flush(LOADING_MS - 1)
+          expect(onSignedIn).not.toHaveBeenCalled()
+          await flush(1)
+          await flush(LOADING_MS)
+
+          expect(onSignedIn).toHaveBeenCalledTimes(1)
+        })
+
+        it('slides between the lock and the spinner when motion is allowed', async () => {
+          allowMotion()
+          await signIn(undefined, 240)
+          await flush(240)
+          expect(panel().dataset.panel).toBe('lock')
+
+          await flush(LOCK_MS)
+          expect(panel().dataset.motion).toBe('leave')
+          await flush(240)
+
+          expect(panel().dataset.panel).toBe('loading')
+          expect(panel().dataset.motion).toBe('enter')
+        })
+
+        it('stops the sequence when the page is left', async () => {
+          reducedMotion()
+          const onSignedIn = vi.fn()
+          await signIn(onSignedIn)
+          cleanup()
+
+          await flush(LOCK_MS + LOADING_MS + 1000)
+
+          expect(onSignedIn).not.toHaveBeenCalled()
+        })
+
+        it('ignores an answer that arrives after the page was left', async () => {
+          reducedMotion()
+          const request = deferred()
+          const onSignedIn = vi.fn()
+          await signIn(onSignedIn, 0, () => request.promise)
+          cleanup()
+
+          request.settle({ ok: true })
+          await flush(LOCK_MS)
+          await flush(LOADING_MS)
+
+          expect(onSignedIn).not.toHaveBeenCalled()
+        })
       })
 
-      it('treats a request that throws as an unavailable service', async () => {
-        reducedMotion()
-        const onSignedIn = vi.fn()
-        signIn(onSignedIn, 0, () => Promise.reject(new Error('boom')))
-        await flush()
+      describe('when the API refuses', () => {
+        it('shows a toast and does not swap the view, with or without motion', async () => {
+          allowMotion()
+          render(<LoginPage authenticate={refuse('Correo o contraseña incorrectos.')} />)
+          fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+          await flush(240)
+          const motionBefore = panel().dataset.motion
+          fillForm()
+          submitForm()
+          await flush()
 
-        expect(panel().dataset.panel).toBe('email')
-        expect(screen.getByRole('alert').textContent).toBe(UNAVAILABLE_MESSAGE)
-        expect(onSignedIn).not.toHaveBeenCalled()
+          expect(panel().dataset.panel).toBe('email')
+          expect(panel().dataset.motion).toBe(motionBefore)
+          expect(panel().dataset.motion).not.toBe('leave')
+          const toast = screen.getByRole('alert')
+          expect(toast.textContent).toContain('Correo o contraseña incorrectos.')
+          expect(document.querySelector('[data-lock]')).toBeNull()
+          expect(emailField()).toBeTruthy()
+        })
+
+        it('keeps the email, empties the password and puts the cursor back in it', async () => {
+          reducedMotion()
+          await signIn(undefined, 0, refuse())
+
+          expect(emailField().value).toBe('ana@praza.es')
+          expect(passwordField().value).toBe('')
+          expect(document.activeElement).toBe(passwordField())
+          expect(
+            (screen.getByRole('button', { name: 'Iniciar sesión' }) as HTMLButtonElement).disabled,
+          ).toBe(false)
+        })
+
+        it('lets the visitor try again, and goes on when the second try is accepted', async () => {
+          reducedMotion()
+          const authenticate = vi
+            .fn<Authenticate>()
+            .mockResolvedValueOnce({ ok: false, message: 'No pudimos iniciar sesión.' })
+            .mockResolvedValueOnce({ ok: true })
+          await signIn(undefined, 0, authenticate)
+          fillForm('otra-clave-larga-2')
+          submitForm()
+          await flush()
+
+          expect(authenticate).toHaveBeenLastCalledWith('ana@praza.es', 'otra-clave-larga-2')
+          expect(panel().dataset.panel).toBe('lock')
+          expect(screen.queryByRole('alert')).toBeNull()
+        })
+
+        it('replaces the toast when a second refusal comes in', async () => {
+          reducedMotion()
+          const authenticate = vi
+            .fn<Authenticate>()
+            .mockResolvedValueOnce({ ok: false, message: 'Primero.' })
+            .mockResolvedValueOnce({ ok: false, message: 'Segundo.' })
+          await signIn(undefined, 0, authenticate)
+          fillForm()
+          submitForm()
+          await flush()
+
+          expect(screen.getAllByRole('alert')).toHaveLength(1)
+          expect(screen.getByRole('alert').textContent).toContain('Segundo.')
+        })
+
+        it('treats a request that throws as an unavailable service', async () => {
+          reducedMotion()
+          await signIn(undefined, 0, () => Promise.reject(new Error('boom')))
+
+          expect(panel().dataset.panel).toBe('email')
+          expect(screen.getByRole('alert').textContent).toContain(UNAVAILABLE_MESSAGE)
+        })
+
+        it('outlines both fields in red when the typed data is what was refused', async () => {
+          reducedMotion()
+          await signIn(undefined, 0, refuse('Correo o contraseña incorrectos.', true))
+
+          for (const field of [emailField(), passwordField()]) {
+            expect(field.getAttribute('aria-invalid')).toBe('true')
+            expect(field.className).toContain('border-vino')
+            expect(field.className).toContain('focus-visible:outline-vino')
+          }
+        })
+
+        it('leaves the fields alone when the refusal is not about the typed data', async () => {
+          reducedMotion()
+          await signIn(undefined, 0, refuse('Demasiados intentos.', false))
+
+          for (const field of [emailField(), passwordField()]) {
+            expect(field.getAttribute('aria-invalid')).toBeNull()
+            expect(field.className).not.toContain('border-vino')
+          }
+        })
+
+        it('keeps the red until the visitor tries again, even while they type', async () => {
+          reducedMotion()
+          const request = deferred()
+          const authenticate = vi
+            .fn<Authenticate>()
+            .mockResolvedValueOnce({ ok: false, message: 'No.', invalidInput: true })
+            .mockReturnValueOnce(request.promise)
+          await signIn(undefined, 0, authenticate)
+
+          fireEvent.change(passwordField(), { target: { value: 'otra-clave-larga-2' } })
+          expect(passwordField().getAttribute('aria-invalid')).toBe('true')
+          expect(emailField().getAttribute('aria-invalid')).toBe('true')
+
+          submitForm()
+          await flush()
+
+          expect(passwordField().getAttribute('aria-invalid')).toBeNull()
+          expect(emailField().getAttribute('aria-invalid')).toBeNull()
+        })
+
+        it('paints the red again when the second try is refused too', async () => {
+          reducedMotion()
+          const authenticate = vi
+            .fn<Authenticate>()
+            .mockResolvedValue({ ok: false, message: 'No.', invalidInput: true })
+          await signIn(undefined, 0, authenticate)
+          fillForm()
+          submitForm()
+          await flush()
+
+          expect(passwordField().getAttribute('aria-invalid')).toBe('true')
+          expect(emailField().getAttribute('aria-invalid')).toBe('true')
+        })
+
+        it('never signs the visitor in', async () => {
+          reducedMotion()
+          const onSignedIn = vi.fn()
+          await signIn(onSignedIn, 0, refuse())
+
+          await flush(LOCK_MS + LOADING_MS + 1000)
+
+          expect(onSignedIn).not.toHaveBeenCalled()
+          expect(panel().dataset.panel).toBe('email')
+        })
       })
 
-      it('ignores an answer that arrives after the page was left', async () => {
-        reducedMotion()
-        const request = deferred()
-        const onSignedIn = vi.fn()
-        signIn(onSignedIn, 0, () => request.promise)
-        cleanup()
+      describe('the toast', () => {
+        it('closes by itself after a few seconds', async () => {
+          reducedMotion()
+          await signIn(undefined, 0, refuse())
 
-        request.settle({ ok: true })
-        await flush(LOCK_MS)
-        await flush(LOADING_MS)
+          await flush(TOAST_MS - 1)
+          expect(screen.getByRole('alert')).toBeTruthy()
+          await flush(1)
 
-        expect(onSignedIn).not.toHaveBeenCalled()
-      })
+          expect(screen.queryByRole('alert')).toBeNull()
+        })
 
-      it('slides between the lock and the spinner when motion is allowed', () => {
-        vi.useFakeTimers()
-        vi.stubGlobal('matchMedia', () => ({ matches: false }))
-        signIn(undefined, 240)
-        wait(240)
-        expect(panel().dataset.panel).toBe('lock')
+        it('leaves with an animation before it is removed, when motion is allowed', async () => {
+          allowMotion()
+          render(<LoginPage authenticate={refuse()} />)
+          fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+          await flush(240)
+          fillForm()
+          submitForm()
+          await flush()
+          expect(screen.getByRole('alert').hasAttribute('data-leaving')).toBe(false)
 
-        wait(LOCK_MS)
-        expect(panel().dataset.motion).toBe('leave')
-        wait(240)
+          await flush(TOAST_MS)
+          expect(screen.getByRole('alert').hasAttribute('data-leaving')).toBe(true)
+          await flush(TOAST_EXIT_MS - 1)
+          expect(screen.getByRole('alert')).toBeTruthy()
+          await flush(1)
 
-        expect(panel().dataset.panel).toBe('loading')
-        expect(panel().dataset.motion).toBe('enter')
-      })
+          expect(screen.queryByRole('alert')).toBeNull()
+        })
 
-      it('stops the sequence when the page is left', () => {
-        reducedMotion()
-        const onSignedIn = vi.fn()
-        signIn(onSignedIn)
-        cleanup()
+        it('leaves with an animation when it is closed by hand too', async () => {
+          allowMotion()
+          render(<LoginPage authenticate={refuse()} />)
+          fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+          await flush(240)
+          fillForm()
+          submitForm()
+          await flush()
 
-        wait(LOCK_MS + LOADING_MS + 1000)
+          fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+          expect(screen.getByRole('alert').hasAttribute('data-leaving')).toBe(true)
+          await flush(TOAST_EXIT_MS)
 
-        expect(onSignedIn).not.toHaveBeenCalled()
+          expect(screen.queryByRole('alert')).toBeNull()
+        })
+
+        it('ignores a second press on the close button while it is leaving', async () => {
+          allowMotion()
+          render(<LoginPage authenticate={refuse()} />)
+          fireEvent.click(screen.getByRole('button', { name: 'Continuar con correo' }))
+          await flush(240)
+          fillForm()
+          submitForm()
+          await flush()
+
+          const close = screen.getByRole('button', { name: 'Cerrar aviso' })
+          fireEvent.click(close)
+          await flush(TOAST_EXIT_MS / 2)
+          fireEvent.click(close)
+          await flush(TOAST_EXIT_MS / 2)
+
+          expect(screen.queryByRole('alert')).toBeNull()
+          expect(vi.getTimerCount()).toBe(0)
+        })
+
+        it('is gone at once, with no exit, when the visitor prefers reduced motion', async () => {
+          reducedMotion()
+          await signIn(undefined, 0, refuse())
+
+          await flush(TOAST_MS)
+
+          expect(screen.queryByRole('alert')).toBeNull()
+        })
+
+        it('closes when the visitor presses its close button', async () => {
+          reducedMotion()
+          await signIn(undefined, 0, refuse())
+
+          fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+
+          expect(screen.queryByRole('alert')).toBeNull()
+        })
+
+        it('starts its countdown again for each new refusal', async () => {
+          reducedMotion()
+          const authenticate = refuse()
+          await signIn(undefined, 0, authenticate)
+          await flush(TOAST_MS - 1000)
+          fillForm()
+          submitForm()
+          await flush()
+
+          await flush(TOAST_MS - 1)
+          expect(screen.getByRole('alert')).toBeTruthy()
+          await flush(1)
+          expect(screen.queryByRole('alert')).toBeNull()
+        })
+
+        it('goes away with the page, leaving no timer behind', async () => {
+          reducedMotion()
+          await signIn(undefined, 0, refuse())
+          cleanup()
+
+          expect(vi.getTimerCount()).toBe(0)
+        })
       })
     })
 

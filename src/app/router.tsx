@@ -1,11 +1,14 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { LoginRoute } from '../features/auth/LoginRoute'
+import { LOGIN_ROUTE } from '../features/auth/routes'
 import { requireSession } from '../features/auth/session'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 
 export const routes: RouteObject[] = [
-  { index: true, element: <Navigate to="/auth/login" replace /> },
-  { path: '/auth/login', element: <LoginRoute /> },
+  { index: true, element: <Navigate to={LOGIN_ROUTE} replace /> },
+  { path: LOGIN_ROUTE, element: <LoginRoute /> },
+  // The address the login used to have keeps working.
+  { path: '/auth/login', element: <Navigate to={LOGIN_ROUTE} replace /> },
   // Every page behind the sign-in goes under this route: a new protected page is a new
   // child here, never a route of its own.
   {
@@ -14,7 +17,7 @@ export const routes: RouteObject[] = [
     HydrateFallback: () => null,
     children: [{ path: '/dashboard', element: <DashboardPage /> }],
   },
-  { path: '*', element: <Navigate to="/auth/login" replace /> },
+  { path: '*', element: <Navigate to={LOGIN_ROUTE} replace /> },
 ]
 
 // Vite serves the app under BASE_URL: "/" locally, "/<repo>/" on GitHub Pages.
