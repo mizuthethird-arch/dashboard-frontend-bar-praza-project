@@ -201,6 +201,59 @@ describe('LoginPage', () => {
       })
     })
 
+    describe('link sent view', () => {
+      const openSentView = () => {
+        openEmailView()
+        fireEvent.click(screen.getByRole('button', { name: 'Enviarme un enlace mágico' }))
+        const email = screen.getByLabelText('Correo electrónico') as HTMLInputElement
+        fireEvent.change(email, { target: { value: 'ana@praza.es' } })
+        fireEvent.submit(email.closest('form') as HTMLFormElement)
+      }
+
+      it('opens when the magic link form is submitted', () => {
+        openSentView()
+
+        expect(screen.getByRole('heading', { level: 1, name: 'Revisa tu correo' })).toBeTruthy()
+        expect(screen.getByText(/Te hemos enviado un enlace/)).toBeTruthy()
+        expect(screen.getByText(/Caduca en 15 minutos/)).toBeTruthy()
+        expect(document.querySelector('[data-panel]')?.getAttribute('data-panel')).toBe('sent')
+        expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
+      })
+
+      it('offers to resend the link or to use the password instead', () => {
+        openSentView()
+
+        const resend = screen.getByRole('button', { name: 'Reenviar enlace' }) as HTMLButtonElement
+        expect(resend.type).toBe('button')
+        expect(screen.getByRole('button', { name: 'Usar contraseña' })).toBeTruthy()
+      })
+
+      it('goes back to the magic link view with "Reenviar enlace"', () => {
+        openSentView()
+
+        fireEvent.click(screen.getByRole('button', { name: 'Reenviar enlace' }))
+
+        expect(screen.getByRole('button', { name: 'Enviar enlace mágico' })).toBeTruthy()
+        expect(document.querySelector('[data-panel]')?.getAttribute('data-panel')).toBe('magic')
+      })
+
+      it('goes back to the magic link view with "Volver"', () => {
+        openSentView()
+
+        fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+
+        expect(screen.getByRole('button', { name: 'Enviar enlace mágico' })).toBeTruthy()
+      })
+
+      it('goes to the password view with "Usar contraseña"', () => {
+        openSentView()
+
+        fireEvent.click(screen.getByRole('button', { name: 'Usar contraseña' }))
+
+        expect(screen.getByLabelText('Contraseña')).toBeTruthy()
+      })
+    })
+
     describe('panel slide', () => {
       const stubMotion = (reduce: boolean) => {
         vi.useFakeTimers()
