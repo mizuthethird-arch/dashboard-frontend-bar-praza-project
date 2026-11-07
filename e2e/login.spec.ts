@@ -1,7 +1,10 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test'
 
 const PHONE = { width: 390, height: 844 }
-const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl'
+const SESSION = {
+  user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Encargado Test' },
+  staff: { id: 's-1', venueId: 'v-1', role: 'encargado' },
+}
 // The API call and the login page share one address; the call is the POST. Only it is
 // answered here: a GET (the page itself) goes on to the server.
 const LOGIN_API = '**/api/v1/staff/auth/login'
@@ -17,7 +20,7 @@ test.beforeEach(async ({ page }) => {
     route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ token: JWT }),
+      body: JSON.stringify(SESSION),
     }),
   )
 })
@@ -873,7 +876,7 @@ test.describe('login API', () => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ token: JWT }),
+        body: JSON.stringify(SESSION),
       })
     })
 
@@ -890,13 +893,13 @@ test.describe('login API', () => {
     await expect(page).toHaveURL(/\/dashboard$/)
   })
 
-  test('never leaves the JWT in the page or in the browser storage', async ({ page }) => {
+  test('never leaves the session data in the page or in the browser storage', async ({ page }) => {
     await fillAndSubmit(page)
     await expect(page).toHaveURL(/\/dashboard$/)
 
-    expect(await page.content()).not.toContain(JWT)
+    expect(await page.content()).not.toContain(SESSION.user.email)
     expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0)
-    expect(await page.evaluate(() => document.cookie)).not.toContain(JWT)
+    expect(await page.evaluate(() => document.cookie)).toBe('')
   })
 })
 
