@@ -327,10 +327,12 @@ function EmailSignIn({
 function LinkSent({
   headingRef,
   onBack,
+  onResend,
   onPassword,
 }: {
   headingRef: HeadingRef
   onBack: () => void
+  onResend: () => void
   onPassword: () => void
 }) {
   return (
@@ -354,7 +356,7 @@ function LinkSent({
       </div>
 
       <div className="flex flex-col gap-4">
-        <button type="button" className={PRIMARY_BUTTON}>
+        <button type="button" onClick={onResend} className={PRIMARY_BUTTON}>
           Reenviar enlace
         </button>
         <button
@@ -504,6 +506,7 @@ export function LoginPage() {
               <LinkSent
                 headingRef={headingRef}
                 onBack={() => changeView('magic')}
+                onResend={() => changeView('magic')}
                 onPassword={() => changeView('email')}
               />
             )}

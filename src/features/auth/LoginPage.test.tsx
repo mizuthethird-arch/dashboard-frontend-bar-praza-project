@@ -228,6 +228,15 @@ describe('LoginPage', () => {
         expect(screen.getByRole('button', { name: 'Usar contraseña' })).toBeTruthy()
       })
 
+      it('goes back to the magic link view with "Reenviar enlace"', () => {
+        openSentView()
+
+        fireEvent.click(screen.getByRole('button', { name: 'Reenviar enlace' }))
+
+        expect(screen.getByRole('button', { name: 'Enviar enlace mágico' })).toBeTruthy()
+        expect(document.querySelector('[data-panel]')?.getAttribute('data-panel')).toBe('magic')
+      })
+
       it('goes back to the magic link view with "Volver"', () => {
         openSentView()
 
