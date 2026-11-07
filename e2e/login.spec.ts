@@ -600,6 +600,32 @@ test.describe('link sent view', () => {
   })
 })
 
+test.describe('protected routes', () => {
+  test('sends a signed-out visitor from /dashboard to the login page', async ({ page }) => {
+    await page.goto('/dashboard')
+
+    await expect(page).toHaveURL(/\/auth\/login$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toHaveCount(0)
+  })
+
+  test('keeps the session in memory: a reload on /dashboard asks for the sign-in again', async ({
+    page,
+  }) => {
+    await page.goto('/auth/login')
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    await page.getByLabel('Correo electrónico').fill('ana@praza.es')
+    await page.getByLabel('Contraseña').fill('una-clave-larga-1')
+    await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
+    await expect(page).toHaveURL(/\/dashboard$/)
+
+    expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0)
+    await page.reload()
+
+    await expect(page).toHaveURL(/\/auth\/login$/)
+  })
+})
+
 test.describe('sign-in sequence', () => {
   async function submitPassword(page: Page) {
     await openLogin(page)

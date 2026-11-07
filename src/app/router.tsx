@@ -1,11 +1,19 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { LoginRoute } from '../features/auth/LoginRoute'
+import { requireSession } from '../features/auth/session'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 
 export const routes: RouteObject[] = [
   { index: true, element: <Navigate to="/auth/login" replace /> },
   { path: '/auth/login', element: <LoginRoute /> },
-  { path: '/dashboard', element: <DashboardPage /> },
+  // Every page behind the sign-in goes under this route: a new protected page is a new
+  // child here, never a route of its own.
+  {
+    loader: requireSession,
+    // The guard runs before the first paint: nothing is drawn while it decides.
+    HydrateFallback: () => null,
+    children: [{ path: '/dashboard', element: <DashboardPage /> }],
+  },
   { path: '*', element: <Navigate to="/auth/login" replace /> },
 ]
 
