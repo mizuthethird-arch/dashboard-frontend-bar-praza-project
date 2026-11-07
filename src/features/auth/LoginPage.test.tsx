@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LoginPage } from './LoginPage'
 import { UNAVAILABLE_MESSAGE, type AuthOutcome } from './api'
 import { LOADING_MS, LOCK_MS, TOAST_EXIT_MS, TOAST_MS } from './sign-in-timing'
+import { applyTheme, followSystemTheme } from '../theme/theme-preference'
 
 type Authenticate = (email: string, password: string) => Promise<AuthOutcome>
 
