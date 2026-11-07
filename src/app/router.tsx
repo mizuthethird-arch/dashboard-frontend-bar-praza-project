@@ -1,26 +1,21 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { LoginRoute } from '../features/auth/LoginRoute'
-import { DASHBOARD_ROUTE, LOGIN_ROUTE } from '../features/auth/routes'
-import { redirectIfSignedIn, requireSession } from '../features/auth/session'
+import { requireSession } from '../features/auth/session'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
 export const routes: RouteObject[] = [
-  { index: true, element: <Navigate to={LOGIN_ROUTE} replace /> },
-  // A signed-in visitor never sees the login form again: they are sent to the dashboard.
-  { path: LOGIN_ROUTE, element: <LoginRoute />, loader: redirectIfSignedIn },
-  // The address the login used to have keeps working.
-  { path: '/auth/login', element: <Navigate to={LOGIN_ROUTE} replace /> },
+  { index: true, element: <Navigate to="/auth/login" replace /> },
+  { path: '/auth/login', element: <LoginRoute /> },
   // Every page behind the sign-in goes under this route: a new protected page is a new
   // child here, never a route of its own.
   {
     loader: requireSession,
     // The guard runs before the first paint: nothing is drawn while it decides.
     HydrateFallback: () => null,
-    element: <ProtectedLayout />,
-    children: [{ path: DASHBOARD_ROUTE, element: <DashboardPage /> }],
+    children: [{ path: '/dashboard', element: <DashboardPage /> }],
   },
-  { path: '*', element: <Navigate to={LOGIN_ROUTE} replace /> },
+  { path: '*', element: <Navigate to="/auth/login" replace /> },
 ]
 
 // Vite serves the app under BASE_URL: "/" locally, "/<repo>/" on GitHub Pages.
