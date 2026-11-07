@@ -1,8 +1,8 @@
-// The staff sign-in call. The browser talks to the dev server, which forwards /v1 to the
+// The staff sign-in call. The browser talks to the dev server, which forwards /api to the
 // API (the API sends no CORS headers). Whatever the server says, the page only ever
 // shows one of the fixed messages below: no account hints, no server internals.
 
-export const LOGIN_PATH = '/v1/staff/auth/login'
+export const LOGIN_PATH = '/api/v1/staff/auth/login'
 const TIMEOUT_MS = 10_000
 
 export const INVALID_CREDENTIALS_MESSAGE = 'Correo o contraseña incorrectos.'
