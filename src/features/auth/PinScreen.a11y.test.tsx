@@ -62,36 +62,12 @@ describe('PinScreen keyboard entry', () => {
 
     expect(fetchMock).not.toHaveBeenCalled()
   })
-
-  it('ignores the keyboard on the forget-device view', () => {
-    const fetchMock = answer(json(200, {}))
-    renderPin()
-    fireEvent.click(key('Olvidar este dispositivo'))
-
-    press('1', '2', '3', '4')
-
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
 })
 
 describe('PinScreen focus', () => {
   it('puts focus on the heading when it opens', () => {
     renderPin()
 
-    expect(document.activeElement).toBe(
-      screen.getByRole('heading', { name: 'Bienvenido de nuevo' }),
-    )
-  })
-
-  it('moves focus to the new heading when the forget view opens and closes', () => {
-    renderPin()
-
-    fireEvent.click(key('Olvidar este dispositivo'))
-    expect(document.activeElement).toBe(
-      screen.getByRole('heading', { name: '¿Olvidar este dispositivo?' }),
-    )
-
-    fireEvent.click(key('Cancelar'))
     expect(document.activeElement).toBe(
       screen.getByRole('heading', { name: 'Bienvenido de nuevo' }),
     )
@@ -173,50 +149,7 @@ describe('PinScreen announcements', () => {
   })
 })
 
-describe('PinScreen forgetting the device', () => {
-  it('says so in the toast when the API refuses, and stays on the forget view', async () => {
-    answer(json(500))
-    const onNotify = vi.fn()
-    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} onNotify={onNotify} />)
-    fireEvent.click(key('Olvidar este dispositivo'))
-
-    fireEvent.click(key('Olvidar dispositivo'))
-
-    await waitFor(() =>
-      expect(onNotify).toHaveBeenCalledWith(
-        'No pudimos olvidar este dispositivo. Inténtalo de nuevo.',
-      ),
-    )
-    expect(screen.getByRole('heading', { name: '¿Olvidar este dispositivo?' })).toBeTruthy()
-  })
-
-  it('sends one request however many times the button is pressed', async () => {
-    const fetchMock = answer(new Response(null, { status: 204 }))
-    renderPin()
-    fireEvent.click(key('Olvidar este dispositivo'))
-
-    const forget = key('Olvidar dispositivo')
-    fireEvent.click(forget)
-    fireEvent.click(forget)
-
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
-  })
-
-  it('tells the route the device is gone, before leaving for the email form', async () => {
-    answer(new Response(null, { status: 204 }))
-    const onGone = vi.fn()
-    const onEmail = vi.fn()
-    render(
-      <PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={onEmail} onDeviceGone={onGone} />,
-    )
-    fireEvent.click(key('Olvidar este dispositivo'))
-
-    fireEvent.click(key('Olvidar dispositivo'))
-
-    await waitFor(() => expect(onEmail).toHaveBeenCalledTimes(1))
-    expect(onGone).toHaveBeenCalledTimes(1)
-  })
-
+describe('PinScreen with a device the API revoked', () => {
   it('tells the route the device is gone when the API revokes it', async () => {
     answer(json(401, { error: { code: 'device_revoked' } }))
     const onGone = vi.fn()

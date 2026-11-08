@@ -138,26 +138,6 @@ describe('PinScreen keeps what the page needs to remember', () => {
     await waitFor(() => expect(onLocked).toHaveBeenCalledWith(null))
   })
 
-  it('tells a refused forget in the toast, and writes nothing in the panel', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn<typeof fetch>(async () => json(500)),
-    )
-    const onNotify = vi.fn()
-    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} onNotify={onNotify} />)
-    fireEvent.click(button('Olvidar este dispositivo'))
-
-    fireEvent.click(button('Olvidar dispositivo'))
-
-    await waitFor(() =>
-      expect(onNotify).toHaveBeenCalledWith(
-        'No pudimos olvidar este dispositivo. Inténtalo de nuevo.',
-      ),
-    )
-    expect(screen.queryByRole('alert')).toBeNull()
-    expect(screen.queryByText(/No pudimos olvidar/)).toBeNull()
-  })
-
   it('says in text that the last PIN was wrong, for as long as the boxes show it', async () => {
     vi.stubGlobal(
       'fetch',

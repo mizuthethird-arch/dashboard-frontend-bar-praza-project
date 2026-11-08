@@ -178,18 +178,4 @@ describe('PinScreen links and buttons have hover and press', () => {
     expect(className).toMatch(/hover:text-paper/)
     expect(className).toMatch(/active:text-paper/)
   })
-
-  it('gives the forget view the same hover and press, and the block button its press shift', () => {
-    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Olvidar este dispositivo' }))
-
-    const cancel = screen.getByRole('button', { name: 'Cancelar' }).className
-    const forget = screen.getByRole('button', { name: 'Olvidar dispositivo' }).className
-
-    expect(cancel).toMatch(/hover:bg-ink/)
-    expect(cancel).toMatch(/active:bg-ink/)
-    expect(forget).toMatch(/hover:bg-action-invert/)
-    expect(forget).toMatch(/active:bg-action-invert/)
-    expect(forget).toMatch(/active:translate-/)
-  })
 })

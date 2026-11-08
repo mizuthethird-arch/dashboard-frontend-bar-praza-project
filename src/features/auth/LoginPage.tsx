@@ -13,6 +13,7 @@ import { LoginArtwork } from './LoginArtwork'
 import { UNAVAILABLE_MESSAGE, type AuthOutcome } from './api'
 import { CONTROL, PRIMARY_BUTTON, PRIMARY_REST, TEXT_ACTION } from './controls'
 import type { RememberedDevice } from './device'
+import { ForgetDeviceView } from './ForgetDeviceView'
 import { PinScreen } from './PinScreen'
 import { SpinnerIcon } from './SpinnerIcon'
 import { savedRememberDevice, saveRememberDevice } from './remember-device'
@@ -37,7 +38,7 @@ const FIELD =
 
 const PIN_HELP_ID = 'login-pin-help'
 
-type View = 'options' | 'pin' | 'email' | 'magic' | 'sent' | 'lock' | 'loading'
+type View = 'options' | 'pin' | 'forget' | 'email' | 'magic' | 'sent' | 'lock' | 'loading'
 
 // The two waiting views stand alone: no theme toggle, no way back mid sign-in.
 const WAITING_VIEWS: View[] = ['lock', 'loading']
@@ -942,6 +943,19 @@ export function LoginPage({
             }}
             onDeviceGone={() => setDeviceGone(true)}
             onNotify={showToast}
+            onForget={() => changeView('forget')}
+          />
+        )}
+        {view === 'forget' && pinDevice && (
+          <ForgetDeviceView
+            headingRef={headingRef}
+            onCancel={() => changeView('pin')}
+            onNotify={showToast}
+            onForgotten={() => {
+              // The device is gone for good: the PIN is not offered again, and the email form opens.
+              setDeviceGone(true)
+              changeView('email')
+            }}
           />
         )}
         {view === 'email' && (
