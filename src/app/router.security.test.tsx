@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { routes } from './router'
-import { getSession, SESSION_TTL_MS, signIn, signOut } from '../features/auth/session'
+import { stubStaffApi } from '../test/stub-staff-api'
 
 const SESSION = {
   user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Encargado Test' },
@@ -14,8 +14,7 @@ const SESSION = {
 
 afterEach(() => {
   cleanup()
-  signOut()
-  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   localStorage.clear()
   sessionStorage.clear()
 })
@@ -24,6 +23,7 @@ describe('[SEC] REQ-ROUTE: protected content is never shown to a signed-out visi
   it.each(['/dashboard', '/dashboard/', '/dashboard?x=1', '/dashboard#top'])(
     'keeps %s out of reach',
     async (path) => {
+      stubStaffApi()
       const router = createMemoryRouter(routes, { initialEntries: [path] })
       render(<RouterProvider router={router} />)
 
@@ -34,6 +34,7 @@ describe('[SEC] REQ-ROUTE: protected content is never shown to a signed-out visi
   )
 
   it('sends an unknown path to the login page, not to protected content', async () => {
+    stubStaffApi()
     const router = createMemoryRouter(routes, { initialEntries: ['/dashboard/secret'] })
     render(<RouterProvider router={router} />)
 
@@ -44,7 +45,7 @@ describe('[SEC] REQ-ROUTE: protected content is never shown to a signed-out visi
 
 describe('[SEC] REQ-SESSION-2: a signed-in visitor cannot reach the login form again', () => {
   it('shows the dashboard, and no sign-in fields, at the login address', async () => {
-    signIn(SESSION)
+    stubStaffApi({ signedIn: true })
     const router = createMemoryRouter(routes, { initialEntries: ['/api/v1/staff/auth/login'] })
     render(<RouterProvider router={router} />)
 
@@ -54,37 +55,33 @@ describe('[SEC] REQ-SESSION-2: a signed-in visitor cannot reach the login form a
   })
 })
 
-describe('[SEC] REQ-SESSION-3: an expired session opens no protected route', () => {
+describe('[SEC] REQ-SESSION-3: a session the API has ended opens no protected route', () => {
   it.each(['/dashboard', '/api/v1/staff/auth/login'])(
-    'sends a visitor with an expired session from %s to the login form',
+    'sends a visitor whose session the API has ended from %s to the login form',
     async (path) => {
-      signIn(SESSION)
-      const now = Date.now()
-      vi.spyOn(Date, 'now').mockReturnValue(now + SESSION_TTL_MS)
+      stubStaffApi({ signedIn: false })
       const router = createMemoryRouter(routes, { initialEntries: [path] })
       render(<RouterProvider router={router} />)
 
       await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
       expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
-      expect(getSession()).toBeNull()
     },
   )
 })
 
-describe('[SEC] REQ-SESSION: the session lives in memory only', () => {
-  it('writes nothing to localStorage, sessionStorage or cookies when signing in', () => {
-    const cookies = document.cookie
+describe('[SEC] REQ-SESSION: the API is the only source of truth', () => {
+  it('writes nothing to localStorage or sessionStorage while the guards run', async () => {
+    stubStaffApi({ signedIn: true })
+    const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
+    render(<RouterProvider router={router} />)
 
-    signIn(SESSION)
-
+    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
     expect(localStorage.length).toBe(0)
     expect(sessionStorage.length).toBe(0)
-    expect(document.cookie).toBe(cookies)
-    expect(getSession()).toEqual(SESSION)
   })
 
   it('never writes the session data to the page', async () => {
-    signIn(SESSION)
+    stubStaffApi({ signedIn: true })
     const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
     render(<RouterProvider router={router} />)
 
@@ -94,6 +91,7 @@ describe('[SEC] REQ-SESSION: the session lives in memory only', () => {
   })
 
   it('does not trust a flag planted in the browser storage', async () => {
+    stubStaffApi()
     localStorage.setItem('signedIn', 'true')
     sessionStorage.setItem('signedIn', 'true')
     document.cookie = 'signedIn=true'

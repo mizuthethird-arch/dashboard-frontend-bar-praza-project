@@ -302,6 +302,55 @@ describe('LoginPage', () => {
       expect(password.placeholder).toBe('Tu contraseña')
     })
 
+    it('hides the password by default and shows or hides it with the eye button', () => {
+      openEmailView()
+      const password = screen.getByLabelText('Contraseña') as HTMLInputElement
+      const reveal = screen.getByRole('button', { name: 'Mostrar contraseña' })
+      expect(password.type).toBe('password')
+      expect(reveal.getAttribute('aria-pressed')).toBe('false')
+
+      fireEvent.click(reveal)
+      expect(password.type).toBe('text')
+      expect(reveal.getAttribute('aria-pressed')).toBe('true')
+
+      fireEvent.click(reveal)
+      expect(password.type).toBe('password')
+    })
+
+    it('leaves the magic link email field without an eye button', () => {
+      openEmailView()
+      fireEvent.click(screen.getByRole('button', { name: 'Enviarme un enlace mágico' }))
+
+      expect(screen.queryByRole('button', { name: 'Mostrar contraseña' })).toBeNull()
+    })
+
+    it('leaves the remember-device box unticked until the visitor ticks it', () => {
+      openEmailView()
+
+      const box = screen.getByRole('checkbox', { name: 'Recordar este dispositivo' })
+      expect((box as HTMLInputElement).checked).toBe(false)
+    })
+
+    it('keeps the remember-device choice on this device and shows it again on the next visit', () => {
+      openEmailView()
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Recordar este dispositivo' }))
+      expect(localStorage.getItem('praza-remember-device')).toBe('yes')
+
+      cleanup()
+      openEmailView()
+
+      const box = screen.getByRole('checkbox', { name: 'Recordar este dispositivo' })
+      expect((box as HTMLInputElement).checked).toBe(true)
+    })
+
+    it('saves an unticked remember-device choice as well', () => {
+      localStorage.setItem('praza-remember-device', 'yes')
+      openEmailView()
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Recordar este dispositivo' }))
+
+      expect(localStorage.getItem('praza-remember-device')).toBe('no')
+    })
+
     it('offers the submit button, the magic link and the forgotten password', () => {
       openEmailView()
 
