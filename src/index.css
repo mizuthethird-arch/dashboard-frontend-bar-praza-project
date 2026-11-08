@@ -53,6 +53,23 @@ button:not(:disabled) {
   animation: panel-enter var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
+/* A wrong PIN shakes the boxes side to side. Reduced motion shortens it to nothing above. */
+@keyframes pin-shake {
+  20%,
+  60% {
+    transform: translateX(calc(var(--shake-shift) * -1));
+  }
+
+  40%,
+  80% {
+    transform: translateX(var(--shake-shift));
+  }
+}
+
+[data-shake] {
+  animation: pin-shake var(--shake-duration) cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
 /* A refusal toast rises into place; it is not a view change, so it never uses the slide. */
 @keyframes toast-in {
   from {

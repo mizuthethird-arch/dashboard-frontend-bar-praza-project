@@ -51,21 +51,20 @@ describe('PinScreen timed states', () => {
     await advance(1000)
     expect(screen.queryByText(/Demasiados intentos/)).toBeNull()
     expect(key('1').disabled).toBe(false)
-    expect(screen.getByRole('alert').textContent).toContain('Ya puedes introducir tu PIN')
   })
 
-  it('tells the whole wait in the announcement, and does not change it on each tick', async () => {
+  it('tells the whole wait once in the toast, and does not tell it again on each tick', async () => {
     vi.useFakeTimers()
     answer(json(429, undefined, { 'Retry-After': '30' }))
-    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
+    const onNotify = vi.fn()
+    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} onNotify={onNotify} />)
 
     press('1', '2', '3', '4')
     await advance(0)
-    const first = screen.getByRole('alert').textContent
     await advance(3000)
 
-    expect(first).toContain('30')
-    expect(screen.getByRole('alert').textContent).toBe(first)
+    expect(onNotify).toHaveBeenCalledTimes(1)
+    expect(onNotify.mock.calls[0][0]).toContain('30')
   })
 
   it('lifts a lock when its time passes, and gives the keypad back', async () => {
@@ -115,11 +114,12 @@ describe('PinScreen messages and keys', () => {
     answer(json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }))
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
     press('0', '0', '0', '0')
-    await screen.findByText(/Te quedan 2 intentos/)
+    const marked = () => screen.getByRole('group', { name: 'PIN' }).hasAttribute('data-shake')
+    await vi.waitFor(() => expect(marked()).toBe(true))
 
     press('1')
 
-    expect(screen.queryByText(/Te quedan 2 intentos/)).toBeNull()
+    expect(marked()).toBe(false)
   })
 
   it('ignores a key that is held down', () => {
@@ -193,15 +193,15 @@ describe('PinScreen forget view', () => {
     expect(key('Cancelar').disabled).toBe(true)
   })
 
-  it('gives focus back to the button after a refusal, and keeps its alert region standing', async () => {
+  it('gives focus back to the button after a refusal', async () => {
     answer(json(500))
-    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
+    const onNotify = vi.fn()
+    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} onNotify={onNotify} />)
     openForget()
-    expect(screen.getByRole('alert').textContent).toBe('')
 
     fireEvent.click(key('Olvidar dispositivo'))
 
-    await screen.findByText(/No pudimos olvidar este dispositivo/)
+    await vi.waitFor(() => expect(onNotify).toHaveBeenCalled())
     await vi.waitFor(() => expect(document.activeElement).toBe(key('Olvidar dispositivo')))
   })
 })

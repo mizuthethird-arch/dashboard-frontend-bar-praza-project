@@ -76,31 +76,34 @@ describe('login route with a remembered device', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'))
   })
 
-  it('"Usar correo y contraseña" leaves the PIN for the email form, with the PIN option still on', async () => {
+  it('"Usar correo y contraseña" leaves the PIN for the email form, and the options still offer the PIN', async () => {
     stubAuth({ device: () => json(200, DEVICE_BODY) })
     renderAt()
 
     await openPin()
     fireEvent.click(screen.getByRole('button', { name: 'Usar correo y contraseña' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Volver/ }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeTruthy()
+    await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
     expect(
       (screen.getByRole('button', { name: 'Continuar con PIN' }) as HTMLButtonElement).disabled,
     ).toBe(false)
   })
 
-  it('"Continuar con PIN" on the email form returns to the PIN screen', async () => {
+  it('"Continuar con PIN" on the options returns to the PIN screen', async () => {
     stubAuth({ device: () => json(200, DEVICE_BODY) })
     renderAt()
 
     await openPin()
     fireEvent.click(screen.getByRole('button', { name: 'Usar correo y contraseña' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Volver/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Continuar con PIN' }))
 
     expect(await openPin()).toBeTruthy()
   })
 
-  it('a refused device leaves the PIN for the email form, with the revoked notice', async () => {
+  it('a refused device leaves the PIN for the email form, with the revoked notice, and the PIN goes off', async () => {
     stubAuth({
       device: () => json(200, DEVICE_BODY),
       pin: () => json(401, { error: { code: 'device_revoked' } }),
@@ -111,13 +114,15 @@ describe('login route with a remembered device', () => {
     typePin('1234')
 
     expect(await screen.findByText(REVOKED_NOTICE)).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Volver/ }))
+    await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
     expect(
       (screen.getByRole('button', { name: 'Continuar con PIN' }) as HTMLButtonElement).disabled,
     ).toBe(true)
   })
 
-  it('forgetting the device on the PIN screen leads to the email form', async () => {
+  it('forgetting the device on the PIN screen leads to the email form, and the PIN goes off', async () => {
     const fetchMock = stubAuth({
       device: () => json(200, DEVICE_BODY),
       forget: () => new Response(null, { status: 204 }),
@@ -128,25 +133,13 @@ describe('login route with a remembered device', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Olvidar este dispositivo' }))
     fireEvent.click(screen.getByRole('button', { name: 'Olvidar dispositivo' }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeTruthy()
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: /Volver/ }))
+    await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
     expect(
       (screen.getByRole('button', { name: 'Continuar con PIN' }) as HTMLButtonElement).disabled,
     ).toBe(true)
-  })
-
-  it('does not show the revoked notice again when the visitor goes back to the PIN and out', async () => {
-    stubAuth({ device: () => json(200, DEVICE_BODY) })
-    renderAt()
-
-    await openPin()
-    fireEvent.click(screen.getByRole('button', { name: 'Usar correo y contraseña' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Continuar con PIN' }))
-    await openPin()
-    fireEvent.click(screen.getByRole('button', { name: 'Usar correo y contraseña' }))
-
-    await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
-    expect(screen.queryByText(REVOKED_NOTICE)).toBeNull()
   })
 })
 

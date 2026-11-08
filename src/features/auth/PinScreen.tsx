@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { PRIMARY_BUTTON, TEXT_ACTION } from './controls'
 import { forgetDevice, pinSignIn, type RememberedDevice } from './device'
+import { SpinnerIcon } from './SpinnerIcon'
 
 export const REVOKED_NOTICE = 'Este dispositivo ya no está recordado. Entra con tu email.'
+const CONNECTION_MESSAGE = 'No pudimos conectar con el servidor. Inténtalo de nuevo.'
 const PIN_LENGTH = 4
 // The keypad as drawn: the empty cell is the gap left of the 0.
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'forgot', '0', 'back']
@@ -9,6 +12,8 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'forgot', '0', 'back'
 const LOCK_ID = 'pin-lock'
 const WAIT_ID = 'pin-wait'
 const CHECK_ID = 'pin-check'
+// The text that says the last PIN was wrong, for as long as the boxes show it.
+const WRONG_ID = 'pin-wrong'
 // The longest delay a timer can hold; a lock further away than this is re-armed on return.
 const MAX_TIMER_MS = 2_147_483_647
 
@@ -26,13 +31,12 @@ function attemptsText(left: number): string {
 
 type Status =
   | { kind: 'idle' }
-  | { kind: 'error'; message: string }
+  // The last PIN was refused: the boxes show it until the next digit.
+  | { kind: 'wrong' }
   | { kind: 'locked'; until: Date | null }
-  // total is the wait as announced; seconds is what is left of it.
-  | { kind: 'cooling'; seconds: number; total: number }
-  | { kind: 'ready' }
+  | { kind: 'cooling'; seconds: number }
 
-// Every control shows the same ring when the keyboard is on it.
+// Every key shows the same ring when the keyboard is on it.
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink'
 
 // The keys are flat boxes with a hairline border, as drawn: no shadow, the figure in bold.
@@ -55,34 +59,56 @@ function BackspaceIcon() {
   )
 }
 
-// The PIN panel for a remembered device, drawn inside the shared sign-in shell. The sign-in
-// itself is the server's cookies: the panel sends the four digits and shows what the API says.
+// The PIN panel for a remembered device. The sign-in page draws it as one of its views, so it
+// slides in and out like the others. The sign-in itself is the server's cookies: the panel
+// sends the four digits, and a refusal is told in the page's toast through onNotify.
 export function PinScreen({
   device,
   onSignedIn,
   onEmail,
   onDeviceGone,
+  onNotify,
+  onLocked,
+  initialLock,
+  headingRef,
 }: {
   device: RememberedDevice
   onSignedIn: () => void
-  // Leaves for the email form. A notice explains why, when the device was refused.
-  onEmail: (notice?: string) => void
+  // Leaves for the email form. A notice explains why, when the device was refused. It
+  // answers false when the page does not take the change, and this view stays usable.
+  onEmail: (notice?: string) => boolean | void
   // The API forgot or revoked this device, so the PIN must not be offered again.
   onDeviceGone?: () => void
+  // Tells the page to show a message in its toast.
+  onNotify?: (message: string) => void
+  // The API locked the device until this time (or with no end time), so a return to this
+  // view starts locked.
+  onLocked?: (until: Date | null) => void
+  // The lock the page kept from an earlier visit to this view; it wins over the device's.
+  initialLock?: { until: Date | null } | null
+  // The heading the page focuses when this view arrives.
+  headingRef?: React.RefObject<HTMLHeadingElement | null>
 }) {
   const [digits, setDigits] = useState('')
   const [pending, setPending] = useState(false)
-  const [status, setStatus] = useState<Status>(
-    device.lockedUntil && device.lockedUntil > new Date()
-      ? { kind: 'locked', until: device.lockedUntil }
-      : { kind: 'idle' },
-  )
+  const [status, setStatus] = useState<Status>(() => {
+    const lock = initialLock ?? (device.lockedUntil ? { until: device.lockedUntil } : null)
+    if (!lock || (lock.until && lock.until <= new Date())) return { kind: 'idle' }
+    return { kind: 'locked', until: lock.until }
+  })
+  // Counts refused PINs: a new count draws the boxes again, so the shake plays every time.
+  const [refusals, setRefusals] = useState(0)
   const [forgetting, setForgetting] = useState(false)
   const [forgetPending, setForgetPending] = useState(false)
-  const [forgetFailed, setForgetFailed] = useState(false)
-  const pinHeading = useRef<HTMLHeadingElement>(null)
+  // The visitor chose to leave: the view is sliding out and takes no more input.
+  const [leaving, setLeaving] = useState(false)
+  // False once the view is leaving or gone, so an answer that arrives late is dropped.
+  const active = useRef(true)
+  const ownHeading = useRef<HTMLHeadingElement>(null)
+  const pinHeading = headingRef ?? ownHeading
   const forgetHeading = useRef<HTMLHeadingElement>(null)
   const firstKey = useRef<HTMLButtonElement>(null)
+  const keypad = useRef<HTMLDivElement>(null)
   // Set when the keypad should take focus back as soon as it is on again.
   const wantsKeyFocus = useRef(false)
   const forgetButton = useRef<HTMLButtonElement>(null)
@@ -94,7 +120,7 @@ export function PinScreen({
     const timer = setTimeout(() => {
       if (status.seconds > 1) return setStatus({ ...status, seconds: status.seconds - 1 })
       wantsKeyFocus.current = true
-      setStatus({ kind: 'ready' })
+      setStatus({ kind: 'idle' })
     }, 1000)
     return () => clearTimeout(timer)
   }, [status])
@@ -102,68 +128,112 @@ export function PinScreen({
   // A lock with an end time lifts by itself, like the wait does.
   useEffect(() => {
     if (status.kind !== 'locked' || !status.until) return
-    const left = Math.min(Math.max(0, status.until.getTime() - Date.now()), MAX_TIMER_MS)
+    const until = status.until
+    const left = Math.min(Math.max(0, until.getTime() - Date.now()), MAX_TIMER_MS)
     const timer = setTimeout(() => {
+      // A lock further away than one timer can wait arms the next stretch.
+      if (until.getTime() > Date.now()) return setStatus({ ...status })
       wantsKeyFocus.current = true
-      setStatus({ kind: 'ready' })
+      setStatus({ kind: 'idle' })
     }, left)
     return () => clearTimeout(timer)
   }, [status])
   const cooling = status.kind === 'cooling'
   const locked = status.kind === 'locked'
-  const disabled = pending || locked || cooling
-  const describedBy = pending ? CHECK_ID : locked ? LOCK_ID : cooling ? WAIT_ID : undefined
+  const wrong = status.kind === 'wrong'
+  const disabled = pending || locked || cooling || leaving
+  const describedBy = pending
+    ? CHECK_ID
+    : locked
+      ? LOCK_ID
+      : cooling
+        ? WAIT_ID
+        : wrong
+          ? WRONG_ID
+          : undefined
 
   // Each view takes focus on its heading, so a screen reader starts reading from the top.
   useEffect(() => {
     ;(forgetting ? forgetHeading : pinHeading).current?.focus()
-  }, [forgetting])
+  }, [forgetting, pinHeading])
 
-  // A disabled key cannot keep focus: once the keys are back on, the first one gets it.
+  // A disabled key cannot keep focus: once the keys are back on, the first one gets it, unless
+  // the visitor has moved to a link meanwhile.
   useEffect(() => {
     if (disabled || !wantsKeyFocus.current) return
     wantsKeyFocus.current = false
-    firstKey.current?.focus()
-  }, [disabled])
+    const focused = document.activeElement
+    const neutral =
+      !focused ||
+      focused === document.body ||
+      focused === pinHeading.current ||
+      keypad.current?.contains(focused)
+    if (neutral) firstKey.current?.focus()
+  }, [disabled, pinHeading])
+
+  useEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+    }
+  }, [])
+
+  const notify = (message: string) => onNotify?.(message)
+
+  // Leaves for the email form once: the view slides out, and nothing it was waiting for
+  // may act on the page afterwards.
+  const leave = (notice?: string) => {
+    if (!active.current) return
+    active.current = false
+    setLeaving(true)
+    const accepted = notice ? onEmail(notice) : onEmail()
+    if (accepted === false) {
+      active.current = true
+      setLeaving(false)
+    }
+  }
 
   const submit = async (pin: string) => {
     setPending(true)
     const outcome = await pinSignIn(pin)
+    // What the page must know holds whether or not this view is still here; only what this
+    // view would show or do is dropped once it has left.
+    if (!outcome.ok && outcome.kind === 'locked') onLocked?.(outcome.lockedUntil)
+    if (!outcome.ok && outcome.kind === 'revoked') onDeviceGone?.()
+    if (!active.current) return
     // A success leaves the keys off: the route is about to move on.
     if (outcome.ok) return onSignedIn()
     setPending(false)
     setDigits('')
     if (outcome.kind === 'locked') return setStatus({ kind: 'locked', until: outcome.lockedUntil })
-    if (outcome.kind === 'revoked') {
-      onDeviceGone?.()
-      return onEmail(REVOKED_NOTICE)
-    }
+    if (outcome.kind === 'revoked') return leave(REVOKED_NOTICE)
     if (outcome.kind === 'rate-limited') {
-      const total = outcome.retryAfterSeconds
-      return setStatus({ kind: 'cooling', seconds: total, total })
+      const seconds = outcome.retryAfterSeconds
+      notify(`Demasiados intentos. Espera ${seconds} s para volver a probar.`)
+      return setStatus({ kind: 'cooling', seconds })
     }
     wantsKeyFocus.current = true
     if (outcome.kind === 'wrong') {
-      return setStatus({ kind: 'error', message: attemptsText(outcome.attemptsLeft) })
+      notify(attemptsText(outcome.attemptsLeft))
+      setRefusals((count) => count + 1)
+      return setStatus({ kind: 'wrong' })
     }
-    setStatus({
-      kind: 'error',
-      message: 'No pudimos conectar con el servidor. Inténtalo de nuevo.',
-    })
+    notify(CONNECTION_MESSAGE)
   }
 
   const press = (key: string) => {
     if (disabled) return
-    // A message about the last attempt is stale once the visitor starts another.
-    if (status.kind === 'error' || status.kind === 'ready') setStatus({ kind: 'idle' })
+    // The mark on the boxes is about the last attempt: it ends when the next one starts.
+    if (wrong) setStatus({ kind: 'idle' })
     if (key === 'back') return setDigits((current) => current.slice(0, -1))
     const next = digits + key
     setDigits(next)
     if (next.length === PIN_LENGTH) void submit(next)
   }
 
-  // The digits and Backspace also work from the physical keyboard.
-  useEffect(() => {
+  // The digits and Backspace also work from the physical keyboard. The listener is renewed in
+  // the commit itself, so a key pressed right after a render never meets the last render's state.
+  useLayoutEffect(() => {
     if (forgetting) return
     const onKeyDown = (event: KeyboardEvent) => {
       // A held key would fill the whole PIN on its own.
@@ -177,13 +247,12 @@ export function PinScreen({
 
   const forget = async () => {
     setForgetPending(true)
-    setForgetFailed(false)
-    if (await forgetDevice()) {
-      onDeviceGone?.()
-      return onEmail()
-    }
+    const forgotten = await forgetDevice()
+    if (forgotten) onDeviceGone?.()
+    if (!active.current) return
+    if (forgotten) return leave()
     setForgetPending(false)
-    setForgetFailed(true)
+    notify('No pudimos olvidar este dispositivo. Inténtalo de nuevo.')
     wantsForgetFocus.current = true
   }
 
@@ -208,13 +277,6 @@ export function PinScreen({
         <p className="[font:var(--text-body)] text-ink-muted">
           La próxima vez tendrás que entrar con email y contraseña.
         </p>
-        <div role="alert" className="text-center empty:-mt-6">
-          {forgetFailed ? (
-            <p className="font-semibold">
-              No pudimos olvidar este dispositivo. Inténtalo de nuevo.
-            </p>
-          ) : null}
-        </div>
         {forgetPending ? (
           <p role="status" className="text-center font-semibold">
             Olvidando dispositivo…
@@ -224,7 +286,7 @@ export function PinScreen({
           type="button"
           ref={forgetButton}
           disabled={forgetPending}
-          className={`border-[length:var(--line-hair)] border-ink bg-action px-4 py-3 text-action-text shadow-block [font:var(--text-body)] font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
+          className={`${PRIMARY_BUTTON} disabled:pointer-events-none disabled:opacity-40`}
           onClick={forget}
         >
           Olvidar dispositivo
@@ -232,11 +294,8 @@ export function PinScreen({
         <button
           type="button"
           disabled={forgetPending}
-          className={`underline disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
-          onClick={() => {
-            setForgetFailed(false)
-            setForgetting(false)
-          }}
+          className={`${TEXT_ACTION} self-center underline disabled:pointer-events-none disabled:opacity-40`}
+          onClick={() => setForgetting(false)}
         >
           Cancelar
         </button>
@@ -248,8 +307,9 @@ export function PinScreen({
     <section className="flex flex-col gap-6" aria-labelledby="pin-title">
       <button
         type="button"
-        onClick={() => onEmail()}
-        className={`flex items-center gap-2 self-start [font:var(--text-body)] font-semibold ${FOCUS}`}
+        disabled={leaving}
+        onClick={() => leave()}
+        className={`${TEXT_ACTION} -ml-2 flex items-center gap-2 self-start`}
       >
         <span aria-hidden="true">←</span>
         Volver
@@ -267,19 +327,33 @@ export function PinScreen({
         <p className="[font:var(--text-body)] text-ink-muted">Introduce tu PIN de 4 dígitos.</p>
       </div>
 
-      {locked ? null : (
+      {locked ? (
+        <div
+          id={LOCK_ID}
+          role="alert"
+          className="border-[length:var(--line-hair)] border-ink p-4 text-center"
+        >
+          <p className="font-semibold">Acceso bloqueado · código 423</p>
+          {status.until ? (
+            <p>Podrás volver a intentarlo a las {timeFormat.format(status.until)}</p>
+          ) : null}
+        </div>
+      ) : (
         <>
           <div
+            key={refusals}
             role="group"
             aria-label="PIN"
             aria-busy={pending}
+            aria-describedby={wrong ? WRONG_ID : undefined}
+            data-shake={wrong ? '' : undefined}
             className="flex justify-center gap-3"
           >
             {Array.from({ length: PIN_LENGTH }, (_, index) => (
               <span
                 key={index}
                 aria-hidden="true"
-                className="flex size-16 items-center justify-center border-[length:var(--line-hair)] border-ink bg-paper"
+                className={`flex size-16 items-center justify-center border-[length:var(--line-hair)] bg-paper ${wrong ? 'border-vino' : 'border-ink'}`}
               >
                 {index < digits.length ? <span className="size-3 rounded-full bg-ink" /> : null}
               </span>
@@ -288,50 +362,37 @@ export function PinScreen({
           <p role="status" className="sr-only">
             {digits.length} de {PIN_LENGTH} dígitos introducidos
           </p>
+          {wrong ? (
+            <p id={WRONG_ID} className="sr-only">
+              El último PIN era incorrecto.
+            </p>
+          ) : null}
         </>
       )}
 
-      {/* One live region that is always there, so a message that arrives is announced. */}
-      <div role="alert" className="flex flex-col gap-2 text-center empty:-mt-6">
-        {status.kind === 'locked' ? (
-          <div id={LOCK_ID} className="border-[length:var(--line-hair)] border-ink p-4">
-            <p className="font-semibold">Acceso bloqueado · código 423</p>
-            {status.until ? (
-              <p>Podrás volver a intentarlo a las {timeFormat.format(status.until)}</p>
-            ) : null}
-          </div>
-        ) : null}
-        {status.kind === 'error' ? <p className="font-semibold">{status.message}</p> : null}
-        {status.kind === 'cooling' ? (
-          <p className="font-semibold">
-            Has superado el límite de intentos. Espera {status.total} s.
-          </p>
-        ) : null}
-        {status.kind === 'ready' ? (
-          <p className="font-semibold">Ya puedes introducir tu PIN otra vez.</p>
-        ) : null}
-      </div>
       {/* The countdown ticks every second: a timer is not announced on each tick. */}
-      {status.kind === 'cooling' ? (
+      {cooling ? (
         <p id={WAIT_ID} role="timer" className="text-center font-semibold">
           Demasiados intentos. Vuelve a intentarlo en {status.seconds} s.
         </p>
       ) : null}
       {pending ? (
-        <p id={CHECK_ID} role="status" className="text-center font-semibold">
-          Comprobando PIN…
-        </p>
+        <div id={CHECK_ID} role="status" className="flex items-center justify-center gap-3">
+          <SpinnerIcon className="size-6" />
+          <p className="font-semibold">Comprobando PIN…</p>
+        </div>
       ) : null}
 
-      <div className="grid grid-cols-3 gap-3">
+      <div ref={keypad} className="grid grid-cols-3 gap-3">
         {KEYS.map((key) => {
           if (key === 'forgot') {
             return (
               <button
                 key={key}
                 type="button"
-                onClick={() => onEmail()}
-                className={`text-center [font:var(--text-small)] font-semibold text-action underline underline-offset-2 ${FOCUS}`}
+                disabled={leaving}
+                onClick={() => leave()}
+                className={`${TEXT_ACTION} text-center leading-tight underline underline-offset-2`}
               >
                 ¿Olvidaste el PIN?
               </button>
@@ -369,10 +430,20 @@ export function PinScreen({
       </div>
 
       <div className="flex flex-col items-center gap-3">
-        <button type="button" className={`underline ${FOCUS}`} onClick={() => onEmail()}>
+        <button
+          type="button"
+          disabled={leaving}
+          className={`${TEXT_ACTION} underline`}
+          onClick={() => leave()}
+        >
           Usar correo y contraseña
         </button>
-        <button type="button" className={`underline ${FOCUS}`} onClick={() => setForgetting(true)}>
+        <button
+          type="button"
+          disabled={leaving}
+          className={`${TEXT_ACTION} underline`}
+          onClick={() => setForgetting(true)}
+        >
           Olvidar este dispositivo
         </button>
       </div>

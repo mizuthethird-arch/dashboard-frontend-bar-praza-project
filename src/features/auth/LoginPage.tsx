@@ -11,6 +11,10 @@ import {
 import { revealOriginFrom, startThemeReveal } from '../theme/theme-reveal'
 import { LoginArtwork } from './LoginArtwork'
 import { UNAVAILABLE_MESSAGE, type AuthOutcome } from './api'
+import { CONTROL, PRIMARY_BUTTON, PRIMARY_REST, TEXT_ACTION } from './controls'
+import type { RememberedDevice } from './device'
+import { PinScreen } from './PinScreen'
+import { SpinnerIcon } from './SpinnerIcon'
 import { savedRememberDevice, saveRememberDevice } from './remember-device'
 import { LOADING_MS, LOCK_MS, TOAST_EXIT_MS, TOAST_MS } from './sign-in-timing'
 import {
@@ -23,13 +27,6 @@ import {
 
 const WORDMARK_LETTERS = 'PRAZA'.split('')
 
-const CONTROL =
-  'flex min-h-[var(--control-min-height)] w-full items-center justify-center gap-3 px-6 py-3 [font:var(--text-price)]'
-
-const PRIMARY_REST = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-action text-action-text shadow-block`
-
-const PRIMARY_BUTTON = `${PRIMARY_REST} transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-action-invert-text active:border-action-invert-text hover:bg-action-invert active:bg-action-invert hover:text-action-invert-text active:text-action-invert-text hover:shadow-action-invert`
-
 const SECONDARY_BUTTON = `${CONTROL} cursor-not-allowed border-[length:var(--line-hair)] border-dashed border-ink-muted bg-paper text-ink-muted`
 
 // Same fill, border and inverted hover as the theme toggle: the quiet control.
@@ -38,12 +35,9 @@ const QUIET_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-
 const FIELD =
   'min-h-[var(--control-min-height)] w-full border-[length:var(--line-hair)] border-ink bg-paper px-4 py-3 text-ink [font:var(--text-body)] placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink'
 
-const TEXT_ACTION =
-  'px-2 py-1 [font:var(--text-price)] hover:bg-ink active:bg-ink hover:text-paper active:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
-
 const PIN_HELP_ID = 'login-pin-help'
 
-type View = 'options' | 'email' | 'magic' | 'sent' | 'lock' | 'loading'
+type View = 'options' | 'pin' | 'email' | 'magic' | 'sent' | 'lock' | 'loading'
 
 // The two waiting views stand alone: no theme toggle, no way back mid sign-in.
 const WAITING_VIEWS: View[] = ['lock', 'loading']
@@ -567,24 +561,6 @@ function LockIcon() {
   )
 }
 
-function SpinnerIcon() {
-  return (
-    <svg
-      data-spinner
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="size-12 animate-spin"
-      fill="none"
-      strokeWidth={2}
-      strokeLinecap="round"
-    >
-      <circle cx="12" cy="12" r="9" className="stroke-ink-muted/30" />
-      <path d="M12 3 A9 9 0 0 1 21 12" className="stroke-ink" />
-      <rect x="10.5" y="1.5" width="3" height="3" stroke="none" className="fill-naranja" />
-    </svg>
-  )
-}
-
 function LockView({ headingRef }: { headingRef: HeadingRef }) {
   return (
     <div className="flex flex-col items-center gap-4 text-ink">
@@ -819,18 +795,26 @@ export function LoginPage({
   authenticate,
   onSignedIn,
   notice,
-  pinAvailable = false,
-  onPin,
+  pinDevice,
 }: {
   authenticate: (email: string, password: string, rememberDevice: boolean) => Promise<AuthOutcome>
   onSignedIn?: () => void
   // Shown once when the page opens, e.g. why the remembered device is no longer accepted.
   notice?: string
-  // True when this browser has a remembered device, so the PIN option is on.
-  pinAvailable?: boolean
-  onPin?: () => void
+  // The device this browser remembers. With one, the PIN view opens first and the PIN
+  // option is on; without, the options open and the PIN option stays off.
+  pinDevice?: RememberedDevice
 }) {
-  const [view, setView] = useState<View>('options')
+  const [view, setView] = useState<View>(pinDevice ? 'pin' : 'options')
+  // The API forgot or revoked the device, so the PIN is not offered again.
+  const [deviceGone, setDeviceGone] = useState(false)
+  // A lock the PIN view learned about stays, so coming back to the PIN starts locked.
+  const [pinLock, setPinLock] = useState<{ until: Date | null } | null>(
+    pinDevice?.lockedUntil ? { until: pinDevice.lockedUntil } : null,
+  )
+  // True from the moment a view change starts until the new view is drawn.
+  const changing = useRef(false)
+  const toastSeq = useRef(0)
   const [motion, setMotion] = useState<Motion>('rest')
   const headingRef = useRef<HTMLHeadingElement>(null)
   const isFirstRender = useRef(true)
@@ -841,6 +825,8 @@ export function LoginPage({
   const [toast, setToast] = useState<{ id: number; message: string } | null>(() =>
     notice ? { id: 0, message: notice } : null,
   )
+  // Every message is a new toast, so a repeated refusal plays its animation again.
+  const showToast = (message: string) => setToast({ id: ++toastSeq.current, message })
 
   useEffect(
     () => () => {
@@ -852,16 +838,21 @@ export function LoginPage({
 
   // The current panel leaves to the right, then the next one arrives from the right.
   const changeView = (next: View) => {
-    if (motion === 'leave') return
+    // A second request while a view is leaving is dropped, even from a callback that was
+    // made before the first request: the ref, not the render's motion, says so.
+    if (changing.current) return false
     if (!canAnimate()) {
       setView(next)
-      return
+      return true
     }
+    changing.current = true
     setMotion('leave')
     leaveTimer.current = setTimeout(() => {
+      changing.current = false
       setView(next)
       setMotion('enter')
     }, PANEL_LEAVE_MS)
+    return true
   }
 
   // Effect events always see the latest changeView and onSignedIn without
@@ -882,7 +873,7 @@ export function LoginPage({
       message: UNAVAILABLE_MESSAGE,
     }))
     if (id !== attempt.current) return { ok: true }
-    if (!outcome.ok) setToast({ id, message: outcome.message })
+    if (!outcome.ok) showToast(outcome.message)
     else {
       setToast(null)
       changeView('lock')
@@ -926,7 +917,24 @@ export function LoginPage({
           <AccessOptions
             headingRef={headingRef}
             onEmail={() => changeView('email')}
-            onPin={pinAvailable ? onPin : undefined}
+            onPin={pinDevice && !deviceGone ? () => changeView('pin') : undefined}
+          />
+        )}
+        {view === 'pin' && pinDevice && (
+          <PinScreen
+            headingRef={headingRef}
+            device={pinDevice}
+            initialLock={pinLock}
+            onLocked={(until) => setPinLock({ until })}
+            onSignedIn={() => onSignedIn?.()}
+            onEmail={(message) => {
+              // A view change that is dropped leaves the PIN view as it was, so no toast.
+              const accepted = changeView('email')
+              if (accepted && message) showToast(message)
+              return accepted
+            }}
+            onDeviceGone={() => setDeviceGone(true)}
+            onNotify={showToast}
           />
         )}
         {view === 'email' && (

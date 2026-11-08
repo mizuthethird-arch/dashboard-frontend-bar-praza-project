@@ -65,11 +65,16 @@ describe('PinScreen', () => {
 
   it('says how many attempts are left after a wrong PIN, singular for one', async () => {
     answerPin(json(401, { error: { code: 'wrong_pin' }, attempts_left: 1 }))
-    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
+    const onNotify = vi.fn()
+    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} onNotify={onNotify} />)
 
     typePin('0000')
 
-    expect(await screen.findByText(/Te queda 1 intento antes de bloquear/)).toBeTruthy()
+    await waitFor(() =>
+      expect(onNotify).toHaveBeenCalledWith(
+        'PIN incorrecto. Te queda 1 intento antes de bloquear el acceso.',
+      ),
+    )
   })
 
   it('locks the keypad and shows the time in Madrid after a lock', async () => {
@@ -110,13 +115,16 @@ describe('PinScreen', () => {
 
   it('shows the attempts left in the plural while several tries remain', async () => {
     answerPin(json(401, { error: { code: 'wrong_pin' }, attempts_left: 3 }))
-    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
+    const onNotify = vi.fn()
+    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} onNotify={onNotify} />)
 
     typePin('0000')
 
-    expect(
-      await screen.findByText('PIN incorrecto. Te quedan 3 intentos antes de bloquear el acceso.'),
-    ).toBeTruthy()
+    await waitFor(() =>
+      expect(onNotify).toHaveBeenCalledWith(
+        'PIN incorrecto. Te quedan 3 intentos antes de bloquear el acceso.',
+      ),
+    )
   })
 
   it('starts the next attempt from empty after a wrong PIN', async () => {
@@ -129,7 +137,10 @@ describe('PinScreen', () => {
     render(<PinScreen device={DEVICE} onSignedIn={onSignedIn} onEmail={vi.fn()} />)
 
     typePin('0000')
-    await screen.findByText(/Te quedan 2 intentos/)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect((screen.getByRole('button', { name: '1' }) as HTMLButtonElement).disabled).toBe(false),
+    )
     typePin('5678')
 
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledTimes(1))
@@ -174,13 +185,16 @@ describe('PinScreen', () => {
       'fetch',
       vi.fn<typeof fetch>(async () => answer()),
     )
-    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
+    const onNotify = vi.fn()
+    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} onNotify={onNotify} />)
 
     typePin('1234')
 
-    expect(
-      await screen.findByText('No pudimos conectar con el servidor. Inténtalo de nuevo.'),
-    ).toBeTruthy()
+    await waitFor(() =>
+      expect(onNotify).toHaveBeenCalledWith(
+        'No pudimos conectar con el servidor. Inténtalo de nuevo.',
+      ),
+    )
     expect((screen.getByRole('button', { name: '1' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
@@ -235,22 +249,21 @@ describe('PinScreen', () => {
     expect(screen.queryByText(/Podrás volver a intentarlo/)).toBeNull()
   })
 
-  it('Volver and the forgotten-PIN link both go to the email form', () => {
+  it.each(['Volver', '¿Olvidaste el PIN?'])('"%s" goes to the email form', (name) => {
     const onEmail = vi.fn()
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={onEmail} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
-    fireEvent.click(screen.getByRole('button', { name: '¿Olvidaste el PIN?' }))
+    fireEvent.click(screen.getByRole('button', { name }))
 
-    expect(onEmail).toHaveBeenCalledTimes(2)
-    expect(onEmail).toHaveBeenNthCalledWith(1)
-    expect(onEmail).toHaveBeenNthCalledWith(2)
+    expect(onEmail).toHaveBeenCalledTimes(1)
+    expect(onEmail).toHaveBeenCalledWith()
   })
 
   it('Cancelar keeps the device, and a forget that the API refuses stays on the forget view', async () => {
     const fetchMock = answerPin(json(500))
     const onEmail = vi.fn()
-    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={onEmail} />)
+    const onNotify = vi.fn()
+    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={onEmail} onNotify={onNotify} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Olvidar este dispositivo' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
@@ -260,7 +273,7 @@ describe('PinScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Olvidar este dispositivo' }))
     fireEvent.click(screen.getByRole('button', { name: 'Olvidar dispositivo' }))
 
-    expect(await screen.findByText(/No pudimos olvidar este dispositivo/)).toBeTruthy()
+    await waitFor(() => expect(onNotify).toHaveBeenCalled())
     expect(screen.getByRole('heading', { name: '¿Olvidar este dispositivo?' })).toBeTruthy()
     expect(onEmail).not.toHaveBeenCalled()
     expect(fetchMock.mock.calls[0][1]?.method).toBe('DELETE')

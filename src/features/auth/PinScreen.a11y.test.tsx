@@ -102,17 +102,16 @@ describe('PinScreen focus', () => {
     renderPin()
 
     press('0', '0', '0', '0')
-    await screen.findByText(/Te quedan 2 intentos/)
 
     await waitFor(() => expect(document.activeElement).toBe(key('1')))
   })
 })
 
 describe('PinScreen announcements', () => {
-  it('keeps one live region, empty while there is nothing to say', () => {
+  it('keeps no live alert of its own while there is nothing to say: refusals go to the toast', () => {
     renderPin()
 
-    expect(screen.getByRole('alert').textContent).toBe('')
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('announces a lock that is there when the screen opens', () => {
@@ -142,6 +141,9 @@ describe('PinScreen announcements', () => {
     press('1', '2', '3', '4')
 
     expect(await screen.findByText('Comprobando PIN…')).toBeTruthy()
+    const spinner = document.querySelector('[data-spinner]')
+    expect(spinner?.classList.contains('animate-spin')).toBe(true)
+    expect(spinner?.getAttribute('aria-hidden')).toBe('true')
     expect(screen.getByRole('group', { name: 'PIN' }).getAttribute('aria-busy')).toBe('true')
 
     finish(json(200, {}))
@@ -172,16 +174,19 @@ describe('PinScreen announcements', () => {
 })
 
 describe('PinScreen forgetting the device', () => {
-  it('says so when the API refuses, and stays on the forget view', async () => {
+  it('says so in the toast when the API refuses, and stays on the forget view', async () => {
     answer(json(500))
-    renderPin()
+    const onNotify = vi.fn()
+    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} onNotify={onNotify} />)
     fireEvent.click(key('Olvidar este dispositivo'))
 
     fireEvent.click(key('Olvidar dispositivo'))
 
-    expect(
-      await screen.findByText('No pudimos olvidar este dispositivo. Inténtalo de nuevo.'),
-    ).toBeTruthy()
+    await waitFor(() =>
+      expect(onNotify).toHaveBeenCalledWith(
+        'No pudimos olvidar este dispositivo. Inténtalo de nuevo.',
+      ),
+    )
     expect(screen.getByRole('heading', { name: '¿Olvidar este dispositivo?' })).toBeTruthy()
   })
 
