@@ -17,7 +17,15 @@ import { ForgetDeviceView } from './ForgetDeviceView'
 import { PinScreen } from './PinScreen'
 import { SpinnerIcon } from './SpinnerIcon'
 import { savedRememberDevice, saveRememberDevice } from './remember-device'
-import { requestMagicLink, requestRefusalMessage } from './magic-link'
+import {
+  NO_ACCESS_MESSAGE,
+  codeRefusalMessage,
+  requestMagicLink,
+  requestRefusalMessage,
+  verifyMagicCode,
+} from './magic-link'
+import { homeFor } from './magic-route'
+import { readSession } from './session'
 import { LOADING_MS, LOCK_MS, TOAST_EXIT_MS, TOAST_MS } from './sign-in-timing'
 import {
   MAX_EMAIL_LENGTH,
@@ -36,7 +44,9 @@ const SECONDARY_BUTTON = `${CONTROL} cursor-not-allowed border-[length:var(--lin
 const RESEND_COOLDOWN_SECONDS = 60
 
 const SENT_MESSAGE =
-  'Si el email pertenece al equipo, te hemos enviado un enlace. Caduca en 15 minutos.'
+  'Te hemos enviado un código y un enlace. Introduce el código o pulsa el enlace.'
+
+const CODE_LENGTH = 6
 
 const QUIET_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-icon text-icon-text shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-icon-invert-text active:border-icon-invert-text hover:bg-icon-invert active:bg-icon-invert hover:text-icon-invert-text active:text-icon-invert-text hover:shadow-icon-invert`
 
@@ -592,16 +602,133 @@ function LoadingView({ headingRef }: { headingRef: HeadingRef }) {
   )
 }
 
+// The six digits of the code, in boxes like the PIN. Each box takes one digit and moves on to
+// the next; Backspace goes back; a pasted code fills the boxes. The sixth digit sends the code
+// at once, and the button sends whatever is complete. While a code is being checked the boxes
+// and the button are off, so it is sent once. The parent remounts it (through key) after a
+// wrong code or a new link, which empties the boxes; with `retry` the first box takes focus.
+function CodeBoxes({
+  onSubmit,
+  pending,
+  retry,
+}: {
+  onSubmit: (code: string) => void
+  pending: boolean
+  retry: boolean
+}) {
+  const [digits, setDigits] = useState<string[]>(() =>
+    Array.from({ length: CODE_LENGTH }, () => ''),
+  )
+  const boxes = useRef<(HTMLInputElement | null)[]>([])
+  const code = digits.join('')
+
+  useEffect(() => {
+    if (retry) boxes.current[0]?.focus()
+  }, [retry])
+
+  // Writes digits from `start` on, focuses the next empty box, and sends a full code at once.
+  const fill = (start: number, typed: string) => {
+    const next = [...digits]
+    typed.split('').forEach((digit, offset) => {
+      if (start + offset < CODE_LENGTH) next[start + offset] = digit
+    })
+    setDigits(next)
+    const focusAt = Math.min(start + typed.length, CODE_LENGTH - 1)
+    boxes.current[focusAt]?.focus()
+    if (!pending && next.every((digit) => digit !== '')) onSubmit(next.join(''))
+  }
+
+  const box = (index: number) => (
+    <input
+      key={index}
+      ref={(node) => {
+        boxes.current[index] = node
+      }}
+      type="text"
+      inputMode="numeric"
+      autoComplete={index === 0 ? 'one-time-code' : 'off'}
+      aria-label={`Dígito ${index + 1} de ${CODE_LENGTH}`}
+      value={digits[index]}
+      disabled={pending}
+      maxLength={CODE_LENGTH}
+      onChange={(event) => {
+        const typed = event.currentTarget.value.replace(/\D/g, '')
+        if (typed === '') {
+          const cleared = [...digits]
+          cleared[index] = ''
+          return setDigits(cleared)
+        }
+        fill(index, typed.slice(-1))
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Backspace' && digits[index] === '' && index > 0) {
+          boxes.current[index - 1]?.focus()
+        }
+      }}
+      onPaste={(event) => {
+        event.preventDefault()
+        fill(index, event.clipboardData.getData('text').replace(/\D/g, ''))
+      }}
+      className="size-16 border-[length:var(--line-hair)] border-ink bg-paper text-center text-ink [font:var(--text-heading)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:opacity-40"
+    />
+  )
+
+  return (
+    <>
+      <div
+        role="group"
+        aria-label={`Código de ${CODE_LENGTH} dígitos`}
+        className="flex justify-center gap-3"
+      >
+        {Array.from({ length: CODE_LENGTH }, (_, index) => box(index))}
+      </div>
+      <button
+        type="button"
+        disabled={pending || code.length < CODE_LENGTH}
+        onClick={() => onSubmit(code)}
+        className={`${PRIMARY_BUTTON} disabled:pointer-events-none disabled:opacity-40`}
+      >
+        Iniciar sesión
+      </button>
+    </>
+  )
+}
+
+// What the code screen shows: the boxes while a code can be typed, or the state that ends it.
+export type CodeState = 'open' | 'expired' | 'no-access'
+
+const CODE_STATE_TITLE: Record<Exclude<CodeState, 'open'>, string> = {
+  expired: 'El código ha caducado.',
+  'no-access': NO_ACCESS_MESSAGE,
+}
+
 function LinkSent({
   headingRef,
   onBack,
   onResend,
   onPassword,
+  onCode,
+  codePending,
+  codeKey,
+  codeState,
+  onNewCode,
+  onStart,
 }: {
   headingRef: HeadingRef
   onBack: () => void
   onResend: () => void
   onPassword: () => void
+  // The visitor typed all six digits, or pressed the button.
+  onCode: (code: string) => void
+  // True while a code is being checked: the boxes and the buttons are off.
+  codePending: boolean
+  // Changes after a wrong code or a new link, so the boxes are empty for the next try.
+  codeKey: number
+  codeState: CodeState
+  // Asks for a new code to the same email.
+  onNewCode: () => void
+  // Leaves the code for the sign-in options.
+  onStart: () => void
 }) {
   // Reenviar waits for the cooldown before it can be pressed again; the count starts when the
   // link is sent, and again each time Reenviar is pressed.
@@ -619,6 +746,8 @@ function LinkSent({
     onResend()
   }
 
+  const ended = codeState !== 'open'
+
   return (
     <>
       <button
@@ -632,20 +761,38 @@ function LinkSent({
 
       <div className="flex flex-col gap-2">
         <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
-          Revisa tu correo
+          {ended ? CODE_STATE_TITLE[codeState] : 'Revisa tu correo'}
         </h1>
-        <p className="[font:var(--text-body)] text-ink-muted">{SENT_MESSAGE}</p>
+        {!ended && <p className="[font:var(--text-body)] text-ink-muted">{SENT_MESSAGE}</p>}
       </div>
 
-      <div className="flex flex-col gap-4">
-        <button
-          type="button"
-          disabled={seconds > 0}
-          onClick={resend}
-          className={`${PRIMARY_BUTTON} disabled:pointer-events-none disabled:opacity-40`}
-        >
-          {seconds > 0 ? `Reenviar en ${seconds} s` : 'Reenviar'}
+      {codeState === 'expired' && (
+        <button type="button" disabled={codePending} onClick={onNewCode} className={PRIMARY_BUTTON}>
+          Pedir un código nuevo
         </button>
+      )}
+      {codeState === 'no-access' && (
+        <button type="button" onClick={onStart} className={PRIMARY_BUTTON}>
+          Volver al inicio de sesión
+        </button>
+      )}
+      {codeState === 'open' && (
+        <>
+          <CodeBoxes key={codeKey} onSubmit={onCode} pending={codePending} retry={codeKey > 0} />
+          <div className="flex flex-col gap-4">
+            <button
+              type="button"
+              disabled={seconds > 0 || codePending}
+              onClick={resend}
+              className={`${PRIMARY_BUTTON} disabled:pointer-events-none disabled:opacity-40`}
+            >
+              {seconds > 0 ? `Reenviar en ${seconds} s` : 'Reenviar'}
+            </button>
+          </div>
+        </>
+      )}
+
+      <div className="flex flex-col gap-4">
         <button
           type="button"
           onClick={onPassword}
@@ -840,7 +987,7 @@ export function LoginPage({
   pinDevice,
 }: {
   authenticate: (email: string, password: string, rememberDevice: boolean) => Promise<AuthOutcome>
-  onSignedIn?: () => void
+  onSignedIn?: (home?: string) => void
   // Shown once when the page opens, e.g. why the remembered device is no longer accepted.
   notice?: string
   // The device this browser remembers. With one, the PIN view opens first and the PIN
@@ -872,19 +1019,78 @@ export function LoginPage({
 
   // The magic link: the email and the remember choice are kept for Reenviar. A refusal stays
   // on the form with a toast; an answer for a form the visitor has left is dropped.
-  const [magic, setMagic] = useState<{ email: string; rememberDevice: boolean }>()
+  // Empty until the first request; the code and Reenviar screens only exist after one.
+  const [magic, setMagic] = useState({ email: '', rememberDevice: false })
+  // The code screen: a wrong code empties the boxes (codeKey); an expired or refused code swaps
+  // them for its state; a code being checked is never sent twice. The home for a finished
+  // sign-in is kept here.
+  const [codeKey, setCodeKey] = useState(0)
+  const [codeState, setCodeState] = useState<CodeState>('open')
+  const [codePending, setCodePending] = useState(false)
+  const codeInFlight = useRef(false)
+  const landing = useRef<string>(undefined)
+
   const requestLink = async (email: string, rememberDevice: boolean) => {
     setMagic({ email, rememberDevice })
+    setCodeState('open')
     const id = ++attempt.current
     const outcome = await requestMagicLink(email, rememberDevice)
     if (id !== attempt.current) return
     if (!outcome.ok) return showToast(requestRefusalMessage(outcome.kind))
     changeView('sent')
   }
+
+  // Asks for a link and a code to the same email again. The boxes start empty, and a code sent
+  // before this point no longer counts.
   const resendLink = async () => {
-    if (!magic) return
+    const id = ++attempt.current
     const outcome = await requestMagicLink(magic.email, magic.rememberDevice)
-    if (!outcome.ok) showToast(requestRefusalMessage(outcome.kind))
+    if (!outcome.ok) return showToast(requestRefusalMessage(outcome.kind))
+    if (id !== attempt.current) return
+    setCodeKey((key) => key + 1)
+    setCodeState('open')
+  }
+
+  // Signs in with the six digits. A good code sends the visitor on like the other sign-ins; a
+  // wrong one counts down the attempts; the last one, or an expired code, ends the code.
+  const submitCode = async (code: string) => {
+    if (codeInFlight.current) return
+    codeInFlight.current = true
+    setCodePending(true)
+    const id = ++attempt.current
+    const outcome = await verifyMagicCode(magic.email, code)
+    codeInFlight.current = false
+    setCodePending(false)
+    if (id !== attempt.current) return
+    if (outcome.ok) {
+      const home = homeFor(outcome.session.staff.role)
+      if (!home) return setCodeState('no-access')
+      landing.current = home
+      setToast(null)
+      return changeView('lock')
+    }
+    if (outcome.kind === 'invalid-code') {
+      if (outcome.attemptsLeft <= 0) return setCodeState('expired')
+      setCodeKey((key) => key + 1)
+      const left = outcome.attemptsLeft
+      return showToast(
+        left === 1
+          ? 'Código incorrecto. Te queda 1 intento.'
+          : `Código incorrecto. Te quedan ${left} intentos.`,
+      )
+    }
+    if (outcome.kind === 'expired') return setCodeState('expired')
+    if (outcome.kind === 'no-access') return setCodeState('no-access')
+    if (outcome.kind === 'network') {
+      // The request may have gone through: /me says whether the sign-in took.
+      const session = await readSession()
+      if (session) {
+        landing.current = homeFor(session.staff.role)
+        return changeView('lock')
+      }
+      return showToast(UNAVAILABLE_MESSAGE)
+    }
+    showToast(codeRefusalMessage(outcome.kind))
   }
 
   useEffect(
@@ -917,7 +1123,7 @@ export function LoginPage({
   // Effect events always see the latest changeView and onSignedIn without
   // restarting the timers below.
   const advanceTo = useEffectEvent((next: View) => changeView(next))
-  const finishSignIn = useEffectEvent(() => onSignedIn?.())
+  const finishSignIn = useEffectEvent(() => onSignedIn?.(landing.current))
 
   // A PIN the API accepted plays the same sequence as an email sign-in: the panel moves to
   // the lock, then the spinner, and only then is the visitor sent on.
@@ -1039,6 +1245,12 @@ export function LoginPage({
             onBack={() => changeView('magic')}
             onResend={resendLink}
             onPassword={() => changeView('email')}
+            onCode={submitCode}
+            codePending={codePending}
+            codeKey={codeKey}
+            codeState={codeState}
+            onNewCode={resendLink}
+            onStart={() => changeView('options')}
           />
         )}
       </div>

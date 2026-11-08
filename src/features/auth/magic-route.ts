@@ -22,3 +22,14 @@ export function homeFor(role: string): string | undefined {
   if (role === 'kitchen' || role === 'floor') return CONSOLE_ROUTE
   return undefined
 }
+
+// An iPhone or iPad page that is not the installed app. Links open in Safari, and the installed
+// app keeps its own storage, so the sign-in made here does not reach it.
+export function isIosBrowser(): boolean {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent)
+  const standalone =
+    (typeof window.matchMedia === 'function' &&
+      window.matchMedia('(display-mode: standalone)').matches) ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  return ios && !standalone
+}

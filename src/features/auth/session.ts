@@ -2,6 +2,7 @@ import { redirect } from 'react-router'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from './routes'
 import { readDevice } from './device'
 import { send } from './http'
+import { toSession, type StaffSession } from './api'
 
 // The staff session is the httpOnly cookies the API sets. The page cannot read them, so it
 // asks the API: GET /me is the only source of truth for whether the visitor is signed in.
@@ -12,6 +13,18 @@ import { send } from './http'
 // renew one.
 export async function isSignedIn(): Promise<boolean> {
   return (await send('/me'))?.status === 200
+}
+
+// The visitor's profile when /me says they are signed in, or null. Used where the role decides
+// where the visitor goes next.
+export async function readSession(): Promise<StaffSession | null> {
+  const response = await send('/me')
+  if (response?.status !== 200) return null
+  try {
+    return toSession(await response.json()) ?? null
+  } catch {
+    return null
+  }
 }
 
 // Route loader for every protected route. It runs on every navigation, including Back and

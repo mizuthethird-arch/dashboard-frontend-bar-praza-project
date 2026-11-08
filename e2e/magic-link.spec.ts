@@ -7,7 +7,7 @@ const VERIFY = '**/api/v1/staff/auth/magic-link/verify'
 const ME = '**/api/v1/staff/auth/me'
 const LOGOUT = '**/api/v1/staff/auth/logout'
 const DEVICE = '**/api/v1/staff/auth/device'
-const SENT = 'Si el email pertenece al equipo, te hemos enviado un enlace. Caduca en 15 minutos.'
+const SENT = 'Te hemos enviado un código y un enlace. Introduce el código o pulsa el enlace.'
 
 const profile = (role: string) => ({
   user: { id: 'u1', email: 'ana@praza.es', displayName: 'Ana Ruiz' },
