@@ -54,11 +54,7 @@ export function MagicLinkRoute() {
     if (!token || started.current) return
     started.current = true
 
-    const goHome = (role: string) => {
-      const home = homeFor(role)
-      if (home) return navigate(home, { replace: true })
-      setShown('no-access')
-    }
+    const goHome = (role: string) => navigate(homeFor(role), { replace: true })
     const settle = async (outcome: MagicVerifyOutcome) => {
       if (!outcome.ok) {
         if (outcome.kind === 'network') {

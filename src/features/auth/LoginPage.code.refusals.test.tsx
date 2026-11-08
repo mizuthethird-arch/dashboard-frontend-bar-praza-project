@@ -32,8 +32,8 @@ function answerCode(verify: () => Response) {
   )
 }
 
-async function openCodeScreen() {
-  render(<LoginPage authenticate={accept} onSignedIn={vi.fn()} />)
+async function openCodeScreen(onSignedIn = vi.fn()) {
+  render(<LoginPage authenticate={accept} onSignedIn={onSignedIn} />)
   fireEvent.click(button('Continuar con correo'))
   await waitFor(() => expect(panel().dataset.panel).toBe('email'), SLOW)
   fireEvent.click(button('Entrar con un enlace por email'))
@@ -57,20 +57,20 @@ afterEach(() => {
 })
 
 describe('the code screen refuses what it must', () => {
-  it('a valid code for a role with no home says the account has no access, and stays put', async () => {
+  it('a valid code for any other role goes on to the dashboard, like the other sign-ins', async () => {
     answerCode(() =>
       json(200, {
         user: { id: 'u1', email: 'ana@praza.es', displayName: 'Ana Ruiz' },
         staff: { id: 's1', venueId: 'v1', role: 'bartender' },
       }),
     )
-    await openCodeScreen()
+    const onSignedIn = vi.fn()
+    await openCodeScreen(onSignedIn)
 
     typeCode('123456')
 
-    expect(await screen.findByText('Esta cuenta no tiene acceso al panel', {}, SLOW)).toBeTruthy()
-    expect(panel().dataset.panel).toBe('sent')
-  })
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith('/dashboard'), { timeout: 15_000 })
+  }, 20_000)
 
   it('a code refused as having no panel access says so', async () => {
     answerCode(() => json(403))

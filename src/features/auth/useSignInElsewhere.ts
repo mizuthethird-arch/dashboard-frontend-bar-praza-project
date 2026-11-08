@@ -11,10 +11,8 @@ export function useSignInElsewhere(goTo: (path: string) => void) {
     const check = async (answer: boolean) => {
       const session = await readSession()
       if (!session) return
-      const home = homeFor(session.staff.role)
-      if (!home) return
       if (answer) acknowledgeLogin()
-      goTo(home)
+      goTo(homeFor(session.staff.role))
     }
     const stop = listenForLogin(() => void check(true))
     const onVisible = () => {
