@@ -65,16 +65,11 @@ describe('PinScreen', () => {
 
   it('says how many attempts are left after a wrong PIN, singular for one', async () => {
     answerPin(json(401, { error: { code: 'wrong_pin' }, attempts_left: 1 }))
-    const onNotify = vi.fn()
-    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} onNotify={onNotify} />)
+    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
 
     typePin('0000')
 
-    await waitFor(() =>
-      expect(onNotify).toHaveBeenCalledWith(
-        'PIN incorrecto. Te queda 1 intento antes de bloquear el acceso.',
-      ),
-    )
+    expect(await screen.findByText('PIN incorrecto. Te queda 1 intento.')).toBeTruthy()
   })
 
   it('locks the keypad and shows the time in Madrid after a lock', async () => {
@@ -115,16 +110,11 @@ describe('PinScreen', () => {
 
   it('shows the attempts left in the plural while several tries remain', async () => {
     answerPin(json(401, { error: { code: 'wrong_pin' }, attempts_left: 3 }))
-    const onNotify = vi.fn()
-    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} onNotify={onNotify} />)
+    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
 
     typePin('0000')
 
-    await waitFor(() =>
-      expect(onNotify).toHaveBeenCalledWith(
-        'PIN incorrecto. Te quedan 3 intentos antes de bloquear el acceso.',
-      ),
-    )
+    expect(await screen.findByText('PIN incorrecto. Te quedan 3 intentos.')).toBeTruthy()
   })
 
   it('starts the next attempt from empty after a wrong PIN', async () => {

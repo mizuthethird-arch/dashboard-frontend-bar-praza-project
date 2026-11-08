@@ -173,7 +173,7 @@ describe('PinScreen keeps what the page needs to remember', () => {
 
     await waitFor(() => expect(group().getAttribute('aria-describedby')).toBeTruthy())
     const id = group().getAttribute('aria-describedby') as string
-    expect(document.getElementById(id)?.textContent).toBe('El último PIN era incorrecto.')
+    expect(document.getElementById(id)?.textContent).toBe('PIN incorrecto. Te quedan 2 intentos.')
 
     press('1')
     expect(group().getAttribute('aria-describedby')).toBeNull()

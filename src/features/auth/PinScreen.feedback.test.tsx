@@ -32,18 +32,48 @@ afterEach(() => {
 })
 
 describe('PinScreen tells a refusal in the toast', () => {
-  it('sends the wrong-PIN message to the toast and writes nothing in the panel', async () => {
+  it('writes the wrong-PIN message under the boxes and sends nothing to the toast', async () => {
     answer(json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }))
     const onNotify = vi.fn()
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} onNotify={onNotify} />)
 
     press('0', '0', '0', '0')
 
-    await waitFor(() =>
-      expect(onNotify).toHaveBeenCalledWith(
-        'PIN incorrecto. Te quedan 2 intentos antes de bloquear el acceso.',
-      ),
-    )
+    expect(await screen.findByText('PIN incorrecto. Te quedan 2 intentos.')).toBeTruthy()
+    expect(onNotify).not.toHaveBeenCalled()
+  })
+
+  it('keeps the four digits on the boxes after a wrong PIN', async () => {
+    answer(json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }))
+    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
+
+    press('0', '0', '0', '0')
+
+    await waitFor(() => expect(group().hasAttribute('data-shake')).toBe(true))
+    expect(boxes().every((box) => box.querySelector('span') !== null)).toBe(true)
+  })
+
+  it('the next digit clears the boxes and starts a new PIN, with the message gone', async () => {
+    answer(json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }))
+    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
+    press('0', '0', '0', '0')
+    await screen.findByText('PIN incorrecto. Te quedan 2 intentos.')
+
+    press('7')
+
+    expect(boxes().filter((box) => box.querySelector('span') !== null)).toHaveLength(1)
+    expect(screen.queryByText(/PIN incorrecto/)).toBeNull()
+  })
+
+  it('Backspace after a wrong PIN clears the boxes and the message', async () => {
+    answer(json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }))
+    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
+    press('0', '0', '0', '0')
+    await screen.findByText('PIN incorrecto. Te quedan 2 intentos.')
+
+    press('Backspace')
+
+    expect(boxes().every((box) => box.querySelector('span') === null)).toBe(true)
     expect(screen.queryByText(/PIN incorrecto/)).toBeNull()
   })
 

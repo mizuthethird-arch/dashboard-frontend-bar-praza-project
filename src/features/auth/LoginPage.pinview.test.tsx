@@ -102,8 +102,8 @@ describe('the PIN is a view of the sign-in panel', () => {
   })
 })
 
-describe('the PIN view tells refusals in the page toast', () => {
-  it('shows a wrong PIN in the toast, which is an alert and not a view', async () => {
+describe('the PIN view writes a wrong PIN under the boxes, not in the toast', () => {
+  it('shows a wrong PIN under the boxes, with no toast, and the view stays put', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 })),
@@ -112,26 +112,24 @@ describe('the PIN view tells refusals in the page toast', () => {
 
     press('0', '0', '0', '0')
 
-    const message = await screen.findByText(/PIN incorrecto\. Te quedan 2 intentos/)
-    expect(message.closest('[data-toast]')?.getAttribute('role')).toBe('alert')
+    expect(await screen.findByText('PIN incorrecto. Te quedan 2 intentos.', {}, SLOW)).toBeTruthy()
+    expect(document.querySelector('[data-toast]')).toBeNull()
     expect(panel().dataset.panel).toBe('pin')
   })
 
-  it('shows the same toast again for a second wrong PIN', async () => {
+  it('shows the same message again for a second wrong PIN', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 })),
     )
     render(<LoginPage authenticate={accept} pinDevice={DEVICE} />)
     press('0', '0', '0', '0')
-    const first = (await screen.findByText(/PIN incorrecto/, {}, SLOW)).closest('[data-toast]')
+    await screen.findByText('PIN incorrecto. Te quedan 2 intentos.', {}, SLOW)
 
     press('1', '1', '1', '1')
 
-    await waitFor(() => {
-      const next = screen.getByText(/PIN incorrecto/).closest('[data-toast]')
-      expect(next).not.toBe(first)
-    })
+    await waitFor(() => expect(panel().dataset.panel).toBe('pin'), SLOW)
+    expect(await screen.findByText('PIN incorrecto. Te quedan 2 intentos.', {}, SLOW)).toBeTruthy()
   })
 
   it('leaves for the email form with the notice in the toast when the device is revoked', async () => {
