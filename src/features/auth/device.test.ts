@@ -25,8 +25,7 @@ const json = (status: number, body?: unknown, headers?: Record<string, string>) 
 
 const DEVICE_BODY = {
   device: { name: 'Tablet barra · consola' },
-  staff: { initials: 'MR', display_name: 'Marta Ruiz' },
-  email_masked: 'm***@praza.es',
+  staff: { initials: 'MR', display_name: 'Marta Ruiz', email_masked: 'm***@praza.es' },
   locked_until: null,
 }
 
@@ -59,6 +58,14 @@ describe('readDevice', () => {
         lockedUntil: null,
       },
     })
+  })
+
+  it('gives a device nobody has named yet a fixed label, so it still shows', async () => {
+    stubApi(() => json(200, { ...DEVICE_BODY, device: { name: null, kind: 'panel_browser' } }))
+
+    const state = await readDevice()
+
+    expect(state.kind === 'remembered' && state.device.name).toBe('Este navegador')
   })
 
   it('carries the lock time when the device is locked', async () => {

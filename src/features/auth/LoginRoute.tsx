@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLoaderData, useNavigate } from 'react-router'
 import { login, type AuthOutcome } from './api'
-import { LoginPage } from './LoginPage'
+import { AuthShell, LoginPage } from './LoginPage'
 import { PinScreen, REVOKED_NOTICE } from './PinScreen'
 import type { loginEntry } from './session'
 
@@ -22,20 +22,25 @@ async function authenticate(
 export function LoginRoute() {
   const navigate = useNavigate()
   const { device } = useLoaderData<typeof loginEntry>()
+  // showPin: the PIN screen is open. It opens first when a device is remembered, and again
+  // from the options view. useEmail: the email form is open, whatever the device says.
+  const [showPin, setShowPin] = useState(device.kind === 'remembered')
   const [useEmail, setUseEmail] = useState(false)
   const [notice, setNotice] = useState<string>()
   const goHome = () => navigate('/dashboard', { replace: true })
 
-  if (device.kind === 'remembered' && !useEmail) {
+  if (device.kind === 'remembered' && showPin && !useEmail) {
     return (
-      <PinScreen
-        device={device.device}
-        onSignedIn={goHome}
-        onEmail={(message) => {
-          setNotice(message)
-          setUseEmail(true)
-        }}
-      />
+      <AuthShell>
+        <PinScreen
+          device={device.device}
+          onSignedIn={goHome}
+          onEmail={(message) => {
+            setNotice(message)
+            setUseEmail(true)
+          }}
+        />
+      </AuthShell>
     )
   }
 
@@ -44,6 +49,11 @@ export function LoginRoute() {
       authenticate={authenticate}
       onSignedIn={goHome}
       notice={notice ?? (device.kind === 'revoked' ? REVOKED_NOTICE : undefined)}
+      pinAvailable={device.kind === 'remembered'}
+      onPin={() => {
+        setUseEmail(false)
+        setShowPin(true)
+      }}
     />
   )
 }

@@ -345,7 +345,16 @@ function ThemeToggle() {
   )
 }
 
-function AccessOptions({ headingRef, onEmail }: { headingRef: HeadingRef; onEmail: () => void }) {
+function AccessOptions({
+  headingRef,
+  onEmail,
+  onPin,
+}: {
+  headingRef: HeadingRef
+  onEmail: () => void
+  // Set only when this browser has a remembered device; otherwise the PIN option stays off.
+  onPin?: () => void
+}) {
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -366,9 +375,10 @@ function AccessOptions({ headingRef, onEmail }: { headingRef: HeadingRef; onEmai
         <div className="flex flex-col gap-2">
           <button
             type="button"
-            disabled
+            disabled={!onPin}
+            onClick={onPin}
             aria-describedby={PIN_HELP_ID}
-            className={SECONDARY_BUTTON}
+            className={onPin ? QUIET_BUTTON : SECONDARY_BUTTON}
           >
             <PinIcon />
             Continuar con PIN
@@ -771,15 +781,54 @@ function Toast({ message, onClosed }: { message: string; onClosed: () => void })
   )
 }
 
+// The shell every sign-in screen shares: the brand artwork beside the form column, with the
+// theme toggle above the screen's own panel. The PIN screen uses it too.
+export function AuthShell({
+  hideToggle = false,
+  children,
+}: {
+  hideToggle?: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <main className="flex min-h-dvh flex-col bg-paper font-body text-ink xl:h-dvh xl:flex-row">
+      {/* Compact layout (below xl): the artwork view on top, the form below it.
+          From xl up they sit side by side, and the artwork column keeps the
+          artwork's own frame (918.4109 x 900.4559) so the figures always fill it
+          at their natural scale instead of leaving a gap on the right. */}
+      <section className="flex h-[var(--artwork-view-height)] flex-row overflow-hidden xl:h-full xl:min-w-0 xl:flex-none">
+        <BrandBand />
+        <div className="relative min-h-0 flex-1 overflow-hidden [container-type:size] xl:aspect-[918.4109/900.4559] xl:h-full xl:min-w-0 xl:flex-none xl:max-w-[var(--artwork-column-max)]">
+          <LoginArtwork />
+        </div>
+      </section>
+
+      <section className="flex flex-1 flex-col justify-center gap-8 overflow-x-clip bg-paper-deep px-4 py-8 xl:py-10">
+        <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
+          <div className={hideToggle ? 'hidden' : 'flex flex-col'}>
+            <ThemeToggle />
+          </div>
+          {children}
+        </div>
+      </section>
+    </main>
+  )
+}
+
 export function LoginPage({
   authenticate,
   onSignedIn,
   notice,
+  pinAvailable = false,
+  onPin,
 }: {
   authenticate: (email: string, password: string, rememberDevice: boolean) => Promise<AuthOutcome>
   onSignedIn?: () => void
   // Shown once when the page opens, e.g. why the remembered device is no longer accepted.
   notice?: string
+  // True when this browser has a remembered device, so the PIN option is on.
+  pinAvailable?: boolean
+  onPin?: () => void
 }) {
   const [view, setView] = useState<View>('options')
   const [motion, setMotion] = useState<Motion>('rest')
@@ -871,56 +920,42 @@ export function LoginPage({
   }, [view])
 
   return (
-    <main className="flex min-h-dvh flex-col bg-paper font-body text-ink xl:h-dvh xl:flex-row">
-      {/* Compact layout (below xl): the artwork view on top, the form below it.
-          From xl up they sit side by side, and the artwork column keeps the
-          artwork's own frame (918.4109 x 900.4559) so the figures always fill it
-          at their natural scale instead of leaving a gap on the right. */}
-      <section className="flex h-[var(--artwork-view-height)] flex-row overflow-hidden xl:h-full xl:min-w-0 xl:flex-none">
-        <BrandBand />
-        <div className="relative min-h-0 flex-1 overflow-hidden [container-type:size] xl:aspect-[918.4109/900.4559] xl:h-full xl:min-w-0 xl:flex-none xl:max-w-[var(--artwork-column-max)]">
-          <LoginArtwork />
-        </div>
-      </section>
-
-      <section className="flex flex-1 flex-col justify-center gap-8 overflow-x-clip bg-paper-deep px-4 py-8 xl:py-10">
-        <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
-          <div className={WAITING_VIEWS.includes(view) ? 'hidden' : 'flex flex-col'}>
-            <ThemeToggle />
-          </div>
-          <div data-panel={view} data-motion={motion} className="flex flex-col gap-6">
-            {view === 'options' && (
-              <AccessOptions headingRef={headingRef} onEmail={() => changeView('email')} />
-            )}
-            {view === 'email' && (
-              <EmailSignIn
-                headingRef={headingRef}
-                onBack={() => leaveForm('options')}
-                onMagicLink={() => leaveForm('magic')}
-                onSignIn={startSignIn}
-              />
-            )}
-            {view === 'magic' && (
-              <MagicLinkSignIn
-                headingRef={headingRef}
-                onBack={() => changeView('email')}
-                onSent={() => changeView('sent')}
-              />
-            )}
-            {view === 'lock' && <LockView headingRef={headingRef} />}
-            {view === 'loading' && <LoadingView headingRef={headingRef} />}
-            {view === 'sent' && (
-              <LinkSent
-                headingRef={headingRef}
-                onBack={() => changeView('magic')}
-                onResend={() => changeView('magic')}
-                onPassword={() => changeView('email')}
-              />
-            )}
-          </div>
-        </div>
-      </section>
+    <AuthShell hideToggle={WAITING_VIEWS.includes(view)}>
+      <div data-panel={view} data-motion={motion} className="flex flex-col gap-6">
+        {view === 'options' && (
+          <AccessOptions
+            headingRef={headingRef}
+            onEmail={() => changeView('email')}
+            onPin={pinAvailable ? onPin : undefined}
+          />
+        )}
+        {view === 'email' && (
+          <EmailSignIn
+            headingRef={headingRef}
+            onBack={() => leaveForm('options')}
+            onMagicLink={() => leaveForm('magic')}
+            onSignIn={startSignIn}
+          />
+        )}
+        {view === 'magic' && (
+          <MagicLinkSignIn
+            headingRef={headingRef}
+            onBack={() => changeView('email')}
+            onSent={() => changeView('sent')}
+          />
+        )}
+        {view === 'lock' && <LockView headingRef={headingRef} />}
+        {view === 'loading' && <LoadingView headingRef={headingRef} />}
+        {view === 'sent' && (
+          <LinkSent
+            headingRef={headingRef}
+            onBack={() => changeView('magic')}
+            onResend={() => changeView('magic')}
+            onPassword={() => changeView('email')}
+          />
+        )}
+      </div>
       {toast && <Toast key={toast.id} message={toast.message} onClosed={() => setToast(null)} />}
-    </main>
+    </AuthShell>
   )
 }

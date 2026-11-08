@@ -31,12 +31,23 @@ afterEach(() => {
 })
 
 describe('PinScreen', () => {
-  it('greets the remembered person and shows the device and masked email', () => {
+  it('draws the design heading, the four boxes and the keypad', () => {
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
 
-    expect(screen.getByRole('heading', { name: 'Hola, Marta Ruiz' })).toBeTruthy()
-    expect(screen.getByText('m***@praza.es')).toBeTruthy()
-    expect(screen.getByText(/Dispositivo recordado · Tablet barra/)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Bienvenido de nuevo' })).toBeTruthy()
+    expect(screen.getByText('Introduce tu PIN de 4 dígitos.')).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'PIN' }).children).toHaveLength(4)
+    expect(screen.getByRole('button', { name: '0' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '¿Olvidaste el PIN?' })).toBeTruthy()
+  })
+
+  it('sends the visitor to the email form from the links', () => {
+    const onEmail = vi.fn()
+    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={onEmail} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Usar correo y contraseña' }))
+
+    expect(onEmail).toHaveBeenCalledTimes(1)
   })
 
   it('sends the PIN as soon as the fourth digit is typed, and signs in on success', async () => {

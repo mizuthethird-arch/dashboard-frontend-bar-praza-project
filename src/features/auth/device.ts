@@ -33,14 +33,19 @@ function parseDate(value: unknown): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
-// A remembered device must carry its name, the person's initials and display name, and the
-// masked email. Anything missing means the PIN screen cannot be shown safely, so it is not.
+// The name a device gets before anyone has named it.
+const UNNAMED_DEVICE = 'Este navegador'
+
+// A remembered device must carry the person's initials and display name, and the masked
+// email. Anything missing means the PIN screen cannot be shown safely, so it is not. The
+// device name is null for a device nobody has named yet, so it gets a fixed label.
 function toDevice(body: unknown): RememberedDevice | undefined {
   if (!isRecord(body) || !isRecord(body.device) || !isRecord(body.staff)) return undefined
   const { device, staff } = body
-  const fields = [device.name, staff.initials, staff.display_name, body.email_masked]
+  const fields = [staff.initials, staff.display_name, staff.email_masked]
   if (!fields.every(isText)) return undefined
-  const [name, initials, displayName, emailMasked] = fields
+  const [initials, displayName, emailMasked] = fields
+  const name = isText(device.name) ? device.name : UNNAMED_DEVICE
   return { name, initials, displayName, emailMasked, lockedUntil: parseDate(body.locked_until) }
 }
 
