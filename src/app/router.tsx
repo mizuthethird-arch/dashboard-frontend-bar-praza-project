@@ -8,7 +8,13 @@ import { ProtectedLayout } from './ProtectedLayout'
 export const routes: RouteObject[] = [
   { index: true, element: <Navigate to={LOGIN_ROUTE} replace /> },
   // A signed-in visitor never sees the login form again: they are sent to the dashboard.
-  { path: LOGIN_ROUTE, element: <LoginRoute />, loader: redirectIfSignedIn },
+  // The guard asks the API first: nothing is drawn while it decides.
+  {
+    path: LOGIN_ROUTE,
+    element: <LoginRoute />,
+    loader: redirectIfSignedIn,
+    HydrateFallback: () => null,
+  },
   // The address the login used to have keeps working.
   { path: '/auth/login', element: <Navigate to={LOGIN_ROUTE} replace /> },
   // Every page behind the sign-in goes under this route: a new protected page is a new

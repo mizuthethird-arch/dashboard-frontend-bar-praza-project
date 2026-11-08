@@ -8,21 +8,49 @@ const SESSION = {
 // The API call and the login page share one address; the call is the POST. Only it is
 // answered here: a GET (the page itself) goes on to the server.
 const LOGIN_API = '**/api/v1/staff/auth/login'
+const ME_API = '**/api/v1/staff/auth/me'
+const REFRESH_API = '**/api/v1/staff/auth/refresh'
+const LOGOUT_API = '**/api/v1/staff/auth/logout'
+const SESSION_EXPIRED = JSON.stringify({
+  error: { code: 'session_expired', message: 'Session expired' },
+})
 async function mockLogin(page: Page, answer: (route: Route) => Promise<void> | void) {
   await page.route(LOGIN_API, (route) =>
     route.request().method() === 'POST' ? answer(route) : route.fallback(),
   )
 }
 
-// The staff API is never reached from these tests: every sign-in is answered here.
+// The API's session is the cookies it sets. The tests keep it as one flag: a successful login
+// sets it, and /me, refresh and logout answer from it the way the API does.
+let apiSignedIn = false
+
+// The staff API is never reached from these tests: every call is answered here.
 test.beforeEach(async ({ page }) => {
-  await mockLogin(page, (route) =>
-    route.fulfill({
+  apiSignedIn = false
+  await mockLogin(page, (route) => {
+    apiSignedIn = true
+    return route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(SESSION),
-    }),
+    })
+  })
+  await page.route(ME_API, (route) =>
+    apiSignedIn
+      ? route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(SESSION),
+        })
+      : route.fulfill({ status: 401, contentType: 'application/json', body: SESSION_EXPIRED }),
   )
+  await page.route(REFRESH_API, (route) =>
+    route.fulfill({ status: 401, contentType: 'application/json', body: SESSION_EXPIRED }),
+  )
+  await page.route(LOGOUT_API, (route) => {
+    apiSignedIn = false
+    return route.fulfill({ status: 204 })
+  })
 })
 const COMPACT_WIDTHS = [320, 390, 768, 1024, 1279]
 const DESKTOP_WIDTHS = [1280, 1440]
@@ -579,10 +607,10 @@ test.describe('view change', () => {
 
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
     await expect(page.getByRole('button', { name: 'Enviar enlace mágico' })).toBeVisible()
-    await expect(page.getByLabel('Contraseña')).toHaveCount(0)
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Volver' }).click()
-    await expect(page.getByLabel('Contraseña')).toBeVisible()
+    await expect(page.getByLabel('Contraseña', { exact: true })).toBeVisible()
   })
 
   test('uses the same slide to come back', async ({ page }) => {
@@ -670,7 +698,7 @@ test.describe('link sent view', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Revisa tu correo' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Reenviar enlace' })).toBeVisible()
     await page.getByRole('button', { name: 'Usar contraseña' }).click()
-    await expect(page.getByLabel('Contraseña')).toBeVisible()
+    await expect(page.getByLabel('Contraseña', { exact: true })).toBeVisible()
   })
 
   test('"Reenviar enlace" goes back to the magic link view', async ({ page }) => {
@@ -723,20 +751,45 @@ test.describe('protected routes', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toHaveCount(0)
   })
 
-  test('keeps the session in memory: a reload on /dashboard asks for the sign-in again', async ({
+  test('keeps the visitor signed in on a reload, because the API says so', async ({ page }) => {
+    await page.goto('/api/v1/staff/auth/login')
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    await page.getByLabel('Correo electrónico').fill('ana@praza.es')
+    await page.getByLabel('Contraseña', { exact: true }).fill('una-clave-larga-1')
+    await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
+
+    expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0)
+    await page.reload()
+
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
+  })
+
+  test('sends a visitor whom the API no longer accepts from /dashboard to the sign-in', async ({
+    page,
+  }) => {
+    apiSignedIn = false
+    await page.goto('/dashboard')
+
+    await expect(page).toHaveURL(/\/api\/v1\/staff\/auth\/login$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toHaveCount(0)
+  })
+
+  test('a signed-in visitor who opens the login address is sent to /dashboard', async ({
     page,
   }) => {
     await page.goto('/api/v1/staff/auth/login')
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
-    await page.getByLabel('Contraseña').fill('una-clave-larga-1')
+    await page.getByLabel('Contraseña', { exact: true }).fill('una-clave-larga-1')
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard$/)
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
 
-    expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0)
-    await page.reload()
+    await page.goto('/api/v1/staff/auth/login')
 
-    await expect(page).toHaveURL(/\/api\/v1\/staff\/auth\/login$/)
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
+    await expect(page.getByLabel('Correo electrónico')).toHaveCount(0)
   })
 })
 
@@ -745,7 +798,7 @@ test.describe('login API', () => {
     await page.goto('/api/v1/staff/auth/login')
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
     await page.getByLabel('Correo electrónico').fill(email)
-    await page.getByLabel('Contraseña').fill(password)
+    await page.getByLabel('Contraseña', { exact: true }).fill(password)
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
   }
 
@@ -762,7 +815,7 @@ test.describe('login API', () => {
     expect(sent.method()).toBe('POST')
     expect(sent.headers()['content-type']).toContain('application/json')
     expect(sent.postDataJSON()).toEqual({ email: 'ana@praza.es', password: 'una-clave-larga-1' })
-    await expect(page).toHaveURL(/\/dashboard$/)
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
   })
 
   test('tells a wrong password in a toast, with no view swap and no slide', async ({ page }) => {
@@ -778,7 +831,7 @@ test.describe('login API', () => {
     await page.goto('/api/v1/staff/auth/login')
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
-    await page.getByLabel('Contraseña').fill('una-clave-larga-1')
+    await page.getByLabel('Contraseña', { exact: true }).fill('una-clave-larga-1')
     const panel = page.locator('[data-panel]')
     await expect(panel).toHaveAttribute('data-panel', 'email')
     await expect(panel).not.toHaveAttribute('data-motion', 'leave')
@@ -800,18 +853,21 @@ test.describe('login API', () => {
     await expect(panel).toHaveAttribute('data-panel', 'email')
     expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([])
     await expect(page.getByLabel('Correo electrónico')).toHaveValue('ana@praza.es')
-    await expect(page.getByLabel('Contraseña')).toHaveValue('')
-    await expect(page.getByLabel('Contraseña')).toBeFocused()
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveValue('')
+    await expect(page.getByLabel('Contraseña', { exact: true })).toBeFocused()
     // Both fields are outlined in the error colour until the next try.
     for (const label of ['Correo electrónico', 'Contraseña']) {
-      const field = page.getByLabel(label)
+      const field = page.getByLabel(label, { exact: true })
       await expect(field).toHaveAttribute('aria-invalid', 'true')
       expect(await field.evaluate((element) => getComputedStyle(element).borderColor)).toBe(
         'rgb(156, 47, 36)',
       )
     }
-    await page.getByLabel('Contraseña').fill('otra-clave-larga-2')
-    await expect(page.getByLabel('Contraseña')).toHaveAttribute('aria-invalid', 'true')
+    await page.getByLabel('Contraseña', { exact: true }).fill('otra-clave-larga-2')
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
     await expect(page).toHaveURL(/\/api\/v1\/staff\/auth\/login$/)
     await expect(page.locator('body')).not.toContainText('INVALID_CREDENTIALS')
   })
@@ -822,13 +878,19 @@ test.describe('login API', () => {
     await expect(page.getByRole('alert')).toBeVisible()
 
     await expect(page.getByLabel('Correo electrónico')).not.toHaveAttribute('aria-invalid', 'true')
-    await expect(page.getByLabel('Contraseña')).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByLabel('Contraseña', { exact: true })).not.toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
   })
 
   test('clears the red when the visitor tries again', async ({ page }) => {
     await mockLogin(page, (route) => route.fulfill({ status: 401, body: '{}' }))
     await fillAndSubmit(page)
-    await expect(page.getByLabel('Contraseña')).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
     let answer!: () => void
     const gate = new Promise<void>((resolve) => {
       answer = resolve
@@ -838,13 +900,19 @@ test.describe('login API', () => {
       await route.fulfill({ status: 401, body: '{}' })
     })
 
-    await page.getByLabel('Contraseña').fill('otra-clave-larga-2')
+    await page.getByLabel('Contraseña', { exact: true }).fill('otra-clave-larga-2')
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
 
-    await expect(page.getByLabel('Contraseña')).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByLabel('Contraseña', { exact: true })).not.toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
     await expect(page.getByLabel('Correo electrónico')).not.toHaveAttribute('aria-invalid', 'true')
     answer()
-    await expect(page.getByLabel('Contraseña')).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
   })
 
   test('animates the toast in and out', async ({ page }) => {
@@ -948,6 +1016,7 @@ test.describe('login API', () => {
     })
     await mockLogin(page, async (route) => {
       await gate
+      apiSignedIn = true
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -965,12 +1034,12 @@ test.describe('login API', () => {
     answer()
 
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'lock')
-    await expect(page).toHaveURL(/\/dashboard$/)
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
   })
 
   test('never leaves the session data in the page or in the browser storage', async ({ page }) => {
     await fillAndSubmit(page)
-    await expect(page).toHaveURL(/\/dashboard$/)
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
 
     expect(await page.content()).not.toContain(SESSION.user.email)
     expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0)
@@ -983,7 +1052,7 @@ test.describe('sign-in sequence', () => {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
-    await page.getByLabel('Contraseña').fill('una-clave-larga-1')
+    await page.getByLabel('Contraseña', { exact: true }).fill('una-clave-larga-1')
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
   }
 
@@ -1008,7 +1077,7 @@ test.describe('sign-in sequence', () => {
     await expect(page.locator('[data-spinner]')).toBeVisible()
     await expect(page.getByText('Entrando...')).toBeVisible()
 
-    await expect(page).toHaveURL(/\/dashboard$/)
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
     await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
   })
 
@@ -1019,7 +1088,7 @@ test.describe('sign-in sequence', () => {
 
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
-    await page.getByLabel('Contraseña').fill('una-clave-larga-1')
+    await page.getByLabel('Contraseña', { exact: true }).fill('una-clave-larga-1')
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
 
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'lock')
@@ -1044,7 +1113,7 @@ test.describe('input validation', () => {
   async function openPasswordForm(page: Page) {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
-    await expect(page.getByLabel('Contraseña')).toBeVisible()
+    await expect(page.getByLabel('Contraseña', { exact: true })).toBeVisible()
   }
 
   test('shows generic errors and stays put for a bad email and a short password', async ({
@@ -1052,7 +1121,7 @@ test.describe('input validation', () => {
   }) => {
     await openPasswordForm(page)
     await page.getByLabel('Correo electrónico').fill('test@<script>')
-    await page.getByLabel('Contraseña').fill('corta')
+    await page.getByLabel('Contraseña', { exact: true }).fill('corta')
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
 
     await expect(page.getByRole('alert')).toHaveCount(2)
@@ -1067,7 +1136,7 @@ test.describe('input validation', () => {
   test('does not turn a script in the email field into markup', async ({ page }) => {
     await openPasswordForm(page)
     await page.getByLabel('Correo electrónico').fill('<script>window.__xss = 1</script>')
-    await page.getByLabel('Contraseña').fill('una-clave-larga-1')
+    await page.getByLabel('Contraseña', { exact: true }).fill('una-clave-larga-1')
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
 
     await expect(page.getByRole('alert')).toBeVisible()

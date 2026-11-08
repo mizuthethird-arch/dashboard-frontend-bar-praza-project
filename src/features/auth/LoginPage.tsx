@@ -11,6 +11,7 @@ import {
 import { revealOriginFrom, startThemeReveal } from '../theme/theme-reveal'
 import { LoginArtwork } from './LoginArtwork'
 import { UNAVAILABLE_MESSAGE, type AuthOutcome } from './api'
+import { savedRememberDevice, saveRememberDevice } from './remember-device'
 import { LOADING_MS, LOCK_MS, TOAST_EXIT_MS, TOAST_MS } from './sign-in-timing'
 import {
   MAX_EMAIL_LENGTH,
@@ -151,6 +152,43 @@ function SunIcon() {
   )
 }
 
+function EyeIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2 12 C5 6.5 8.5 4.5 12 4.5 C15.5 4.5 19 6.5 22 12 C19 17.5 15.5 19.5 12 19.5 C8.5 19.5 5 17.5 2 12 Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  )
+}
+
+function EyeOffIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2 12 C5 6.5 8.5 4.5 12 4.5 C15.5 4.5 19 6.5 22 12 C19 17.5 15.5 19.5 12 19.5 C8.5 19.5 5 17.5 2 12 Z" />
+      <circle cx="12" cy="12" r="3" />
+      <path d="M4 4 L20 20" />
+    </svg>
+  )
+}
+
 const FIELD_INVALID = 'border-vino focus-visible:outline-vino'
 
 // Without matchMedia the motion preference is unknown, so nothing animates.
@@ -171,6 +209,8 @@ type TextFieldProps = {
   label: string
   maxLength: number
   hideLabel?: boolean
+  // A password field gets a button that shows or hides what was typed.
+  revealable?: boolean
   error?: string
   // The typed value was refused: outlined like an error, with the message told elsewhere.
   invalid?: boolean
@@ -188,29 +228,45 @@ function TextField({
   label,
   maxLength,
   hideLabel = false,
+  revealable = false,
   error,
   invalid = false,
   onEdit,
 }: TextFieldProps) {
   const errorId = `${id}-error`
+  const [revealed, setRevealed] = useState(false)
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className={hideLabel ? 'sr-only' : '[font:var(--text-price)]'}>
         {label}
       </label>
-      <input
-        id={id}
-        name={name}
-        type={type}
-        autoComplete={autoComplete}
-        maxLength={maxLength}
-        required
-        placeholder={placeholder}
-        aria-invalid={error || invalid ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        onChange={onEdit}
-        className={`${FIELD} ${error || invalid ? FIELD_INVALID : ''}`}
-      />
+      <div className="relative">
+        <input
+          id={id}
+          name={name}
+          type={revealable && revealed ? 'text' : type}
+          autoComplete={autoComplete}
+          maxLength={maxLength}
+          required
+          placeholder={placeholder}
+          aria-invalid={error || invalid ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          onChange={onEdit}
+          className={`${FIELD} ${revealable ? 'pr-14' : ''} ${error || invalid ? FIELD_INVALID : ''}`}
+        />
+        {revealable && (
+          <button
+            type="button"
+            aria-label="Mostrar contraseña"
+            aria-pressed={revealed}
+            aria-controls={id}
+            onClick={() => setRevealed((current) => !current)}
+            className="absolute inset-y-0 right-0 flex w-14 items-center justify-center text-ink hover:bg-ink hover:text-paper active:bg-ink active:text-paper focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-ink"
+          >
+            {revealed ? <EyeOffIcon /> : <EyeIcon />}
+          </button>
+        )}
+      </div>
       {error && (
         <p id={errorId} role="alert" className="text-vino [font:var(--text-small)]">
           {error}
@@ -346,6 +402,8 @@ function EmailSignIn({
   const [pending, setPending] = useState(false)
   // The API refused what was typed: both fields stay outlined until the next try.
   const [refused, setRefused] = useState(false)
+  // Off until the visitor ticks it; the choice is kept on this device for the next visit.
+  const [rememberDevice, setRememberDevice] = useState(savedRememberDevice)
   const busy = useRef(false)
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
 
@@ -416,6 +474,7 @@ function EmailSignIn({
             placeholder="Tu contraseña"
             label="Contraseña"
             maxLength={MAX_PASSWORD_LENGTH}
+            revealable
             error={errors.password}
             invalid={refused}
             onEdit={() => setErrors((current) => ({ ...current, password: undefined }))}
@@ -427,6 +486,20 @@ function EmailSignIn({
             ¿Olvidaste la contraseña?
           </button>
         </div>
+
+        <label className="flex items-center gap-3 [font:var(--text-small)]">
+          <input
+            type="checkbox"
+            name="rememberDevice"
+            checked={rememberDevice}
+            onChange={(event) => {
+              setRememberDevice(event.currentTarget.checked)
+              saveRememberDevice(event.currentTarget.checked)
+            }}
+            className="size-5 shrink-0 accent-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+          />
+          Recordar este dispositivo
+        </label>
 
         {pending ? (
           <button type="submit" disabled aria-busy="true" className={`${PRIMARY_REST} opacity-60`}>

@@ -1,20 +1,23 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { routes } from './router'
-import { getSession, isSignedIn, SESSION_TTL_MS, signIn, signOut } from '../features/auth/session'
 import { INVALID_CREDENTIALS_MESSAGE } from '../features/auth/api'
 import { LOADING_MS, LOCK_MS } from '../features/auth/sign-in-timing'
+import { stubStaffApi } from '../test/stub-staff-api'
 
 const SESSION = {
   user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Encargado Test' },
   staff: { id: 's-1', venueId: 'v-1', role: 'encargado' },
 }
 
+beforeEach(() => {
+  stubStaffApi()
+})
+
 afterEach(() => {
   cleanup()
-  signOut()
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -52,7 +55,7 @@ describe('routes', () => {
   })
 
   it('renders the dashboard at /dashboard for a signed-in visitor', async () => {
-    signIn(SESSION)
+    stubStaffApi({ signedIn: true })
     const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
     render(<RouterProvider router={router} />)
 
@@ -62,7 +65,7 @@ describe('routes', () => {
   it.each(['/', '/auth/login', '/api/v1/staff/auth/login', '/does-not-exist'])(
     'sends a signed-in visitor from %s on to /dashboard',
     async (path) => {
-      signIn(SESSION)
+      stubStaffApi({ signedIn: true })
       const router = createMemoryRouter(routes, { initialEntries: [path] })
       render(<RouterProvider router={router} />)
 
@@ -72,7 +75,7 @@ describe('routes', () => {
   )
 
   it('does not show the login form to a signed-in visitor', async () => {
-    signIn(SESSION)
+    stubStaffApi({ signedIn: true })
     const router = createMemoryRouter(routes, { initialEntries: ['/api/v1/staff/auth/login'] })
     render(<RouterProvider router={router} />)
 
@@ -80,12 +83,9 @@ describe('routes', () => {
     expect(screen.queryByLabelText('Correo electrónico')).toBeNull()
   })
 
-  it('sends the visitor to /dashboard after the sign-in sequence, holding the profile', async () => {
+  it('sends the visitor to /dashboard after the sign-in sequence, once the API accepts', async () => {
     vi.useFakeTimers()
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response(JSON.stringify(SESSION), { status: 200 })),
-    )
+    stubStaffApi({ loginAnswer: () => new Response(JSON.stringify(SESSION), { status: 200 }) })
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('prefers-reduced-motion'),
     }))
@@ -113,18 +113,16 @@ describe('routes', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(LOADING_MS)
     })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
 
     expect(router.state.location.pathname).toBe('/dashboard')
-    expect(isSignedIn()).toBe(true)
-    expect(getSession()).toEqual(SESSION)
   })
 
-  it('stays on the login page, signed out, when the API refuses the credentials', async () => {
+  it('stays on the login page when the API refuses the credentials', async () => {
     vi.useFakeTimers()
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response('{}', { status: 401 })),
-    )
+    stubStaffApi({ loginAnswer: () => new Response('{}', { status: 401 }) })
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('prefers-reduced-motion'),
     }))
@@ -151,7 +149,6 @@ describe('routes', () => {
     })
 
     expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
-    expect(isSignedIn()).toBe(false)
     expect(screen.getByRole('alert').textContent).toBe(INVALID_CREDENTIALS_MESSAGE)
   })
 })
@@ -180,13 +177,13 @@ describe('protected routes', () => {
     expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
   })
 
-  it('lets a signed-in visitor through, and locks the route again after signOut', async () => {
-    signIn(SESSION)
+  it('lets a signed-in visitor through, and locks the route again once the API ends the session', async () => {
+    const staff = stubStaffApi({ signedIn: true })
     const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
     render(<RouterProvider router={router} />)
     await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
 
-    signOut()
+    staff.setSignedIn(false)
     await act(async () => {
       await router.navigate('/api/v1/staff/auth/login')
       await router.navigate('/dashboard')
@@ -195,33 +192,21 @@ describe('protected routes', () => {
     expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
   })
 
-  it('keeps a signed-in visitor on the dashboard until the 24 hours are up', async () => {
-    vi.useFakeTimers()
-    signIn(SESSION)
+  it('re-checks with the API on every visit, so Back cannot show a dashboard the API no longer accepts', async () => {
+    const staff = stubStaffApi({ signedIn: true })
     const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
     render(<RouterProvider router={router} />)
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(SESSION_TTL_MS - 1)
-    })
+    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
 
-    expect(router.state.location.pathname).toBe('/dashboard')
-  })
-
-  it('sends a visitor whose session ends while on the dashboard back to the login page', async () => {
-    vi.useFakeTimers()
-    signIn(SESSION)
-    const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
-    render(<RouterProvider router={router} />)
+    staff.setSignedIn(false)
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(SESSION_TTL_MS)
+      await router.navigate('/api/v1/staff/auth/login')
     })
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(0)
+      await router.navigate(-1)
     })
 
     expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
-    expect(isSignedIn()).toBe(false)
-    expect(screen.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeTruthy()
   })
 
   it('protects every route behind the guard, not only /dashboard', () => {

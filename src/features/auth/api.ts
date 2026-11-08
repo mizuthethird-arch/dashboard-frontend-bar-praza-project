@@ -2,7 +2,11 @@
 // API (the API sends no CORS headers). Whatever the server says, the page only ever
 // shows one of the fixed messages below: no account hints, no server internals.
 
-import type { StaffSession } from './session'
+// Who signed in, as the login answered. The session itself is the httpOnly cookies.
+export type StaffSession = {
+  user: { id: string; email: string; displayName: string }
+  staff: { id: string; venueId: string; role: string }
+}
 
 export const LOGIN_PATH = '/api/v1/staff/auth/login'
 const TIMEOUT_MS = 10_000
