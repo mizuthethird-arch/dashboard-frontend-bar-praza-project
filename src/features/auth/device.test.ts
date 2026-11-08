@@ -101,6 +101,30 @@ describe('readDevice', () => {
 
     expect(await readDevice()).toEqual({ kind: 'none' })
   })
+
+  it('reads a lock time that is not a date as no lock time', async () => {
+    stubApi(() => json(200, { ...DEVICE_BODY, locked_until: 'not a date' }))
+
+    const state = await readDevice()
+
+    expect(state.kind === 'remembered' && state.device.lockedUntil).toBeNull()
+  })
+
+  it.each([
+    ['initials', { initials: 42 }],
+    ['display name', { display_name: '' }],
+    ['masked email', { email_masked: null }],
+  ])('treats a staff record with a bad %s as no device', async (_label, patch) => {
+    stubApi(() => json(200, { ...DEVICE_BODY, staff: { ...DEVICE_BODY.staff, ...patch } }))
+
+    expect(await readDevice()).toEqual({ kind: 'none' })
+  })
+
+  it('treats a server error as no remembered device', async () => {
+    stubApi(() => json(500))
+
+    expect(await readDevice()).toEqual({ kind: 'none' })
+  })
 })
 
 describe('pinSignIn', () => {
@@ -137,9 +161,9 @@ describe('pinSignIn', () => {
 
     const outcome = await pinSignIn('1234')
 
-    expect(outcome.ok === false && outcome.kind === 'locked' && outcome.lockedUntil?.toISOString()).toBe(
-      '2026-11-08T10:30:00.000Z',
-    )
+    expect(
+      outcome.ok === false && outcome.kind === 'locked' && outcome.lockedUntil?.toISOString(),
+    ).toBe('2026-11-08T10:30:00.000Z')
   })
 
   it('reads the Retry-After seconds on a rate limit', async () => {
@@ -154,6 +178,49 @@ describe('pinSignIn', () => {
 
   it('reports an unreachable API', async () => {
     stubApi(() => new TypeError('Failed to fetch'))
+
+    expect(await pinSignIn('1234')).toEqual({ ok: false, kind: 'unreachable' })
+  })
+
+  it('reports no lock time when a lock arrives without a usable body', async () => {
+    stubApi(() => new Response('not json', { status: 423 }))
+
+    expect(await pinSignIn('1234')).toEqual({ ok: false, kind: 'locked', lockedUntil: null })
+  })
+
+  it.each([
+    ['no Retry-After header', undefined],
+    ['a Retry-After that is an HTTP date', 'Wed, 21 Oct 2026 07:28:00 GMT'],
+  ])('falls back to 60 seconds on a rate limit with %s', async (_label, retryAfter) => {
+    stubApi(() => json(429, undefined, retryAfter ? { 'Retry-After': retryAfter } : undefined))
+
+    expect(await pinSignIn('1234')).toEqual({
+      ok: false,
+      kind: 'rate-limited',
+      retryAfterSeconds: 60,
+    })
+  })
+
+  it('reports zero attempts left when the API does not say how many', async () => {
+    stubApi(() => json(401, { error: { code: 'wrong_pin' } }))
+
+    expect(await pinSignIn('1234')).toEqual({ ok: false, kind: 'wrong', attemptsLeft: 0 })
+  })
+
+  it('a 401 with an error code that is not text is a wrong PIN, not a revoked device', async () => {
+    stubApi(() => json(401, { error: { code: 7 }, attempts_left: 2 }))
+
+    expect(await pinSignIn('1234')).toEqual({ ok: false, kind: 'wrong', attemptsLeft: 2 })
+  })
+
+  it('a 401 with no JSON body is a wrong PIN with zero attempts left', async () => {
+    stubApi(() => new Response('<html>', { status: 401 }))
+
+    expect(await pinSignIn('1234')).toEqual({ ok: false, kind: 'wrong', attemptsLeft: 0 })
+  })
+
+  it('reports any other status as unreachable', async () => {
+    stubApi(() => json(500))
 
     expect(await pinSignIn('1234')).toEqual({ ok: false, kind: 'unreachable' })
   })

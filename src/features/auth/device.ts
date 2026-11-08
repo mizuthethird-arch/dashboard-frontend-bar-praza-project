@@ -11,9 +11,7 @@ export type RememberedDevice = {
 }
 
 export type DeviceState =
-  | { kind: 'remembered'; device: RememberedDevice }
-  | { kind: 'none' }
-  | { kind: 'revoked' }
+  { kind: 'remembered'; device: RememberedDevice } | { kind: 'none' } | { kind: 'revoked' }
 
 export type PinOutcome =
   | { ok: true }
@@ -32,6 +30,9 @@ function parseDate(value: unknown): Date | null {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? null : date
 }
+
+// A rate limit never keeps the keypad off longer than an hour, whatever the header says.
+const MAX_RETRY_SECONDS = 3600
 
 // The name a device gets before anyone has named it.
 const UNNAMED_DEVICE = 'Este navegador'
@@ -75,7 +76,11 @@ export async function readDevice(): Promise<DeviceState> {
 export async function pinSignIn(pin: string): Promise<PinOutcome> {
   const response = await staffCall(
     '/pin',
-    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) },
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin }),
+    },
     { refresh: false },
   )
   if (!response) return { ok: false, kind: 'unreachable' }
@@ -83,15 +88,22 @@ export async function pinSignIn(pin: string): Promise<PinOutcome> {
 
   const body = await bodyOf(response)
   if (response.status === 423) {
-    return { ok: false, kind: 'locked', lockedUntil: parseDate(isRecord(body) ? body.locked_until : undefined) }
+    return {
+      ok: false,
+      kind: 'locked',
+      lockedUntil: parseDate(isRecord(body) ? body.locked_until : undefined),
+    }
   }
   if (response.status === 429) {
     const seconds = Number(response.headers.get('Retry-After'))
-    return { ok: false, kind: 'rate-limited', retryAfterSeconds: Number.isFinite(seconds) ? seconds : 60 }
+    const usable = Number.isFinite(seconds) && seconds > 0
+    const retryAfterSeconds = usable ? Math.min(Math.ceil(seconds), MAX_RETRY_SECONDS) : 60
+    return { ok: false, kind: 'rate-limited', retryAfterSeconds }
   }
   if (response.status === 401) {
     if (errorCode(body) === 'device_revoked') return { ok: false, kind: 'revoked' }
-    const attemptsLeft = isRecord(body) && typeof body.attempts_left === 'number' ? body.attempts_left : 0
+    const attemptsLeft =
+      isRecord(body) && typeof body.attempts_left === 'number' ? body.attempts_left : 0
     return { ok: false, kind: 'wrong', attemptsLeft }
   }
   return { ok: false, kind: 'unreachable' }
@@ -100,5 +112,6 @@ export async function pinSignIn(pin: string): Promise<PinOutcome> {
 // Forgets this device on the API, which revokes it and clears its cookie.
 export async function forgetDevice(): Promise<boolean> {
   const response = await staffCall('/device', { method: 'DELETE' }, { refresh: false })
-  return response?.status === 204
+  // 401 and 404 mean the API no longer has this device, which is what was asked for.
+  return response !== null && [204, 401, 404].includes(response.status)
 }

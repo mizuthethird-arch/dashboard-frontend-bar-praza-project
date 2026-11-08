@@ -27,4 +27,11 @@ describe('LoginPage PIN option', () => {
     fireEvent.click(pin)
     expect(onPin).toHaveBeenCalledTimes(1)
   })
+
+  it('shows the notice it was given as a toast when the page opens', async () => {
+    const notice = 'Este dispositivo ya no está recordado. Entra con tu email.'
+    render(<LoginPage authenticate={accept} notice={notice} />)
+
+    expect(await screen.findByText(notice)).toBeTruthy()
+  })
 })

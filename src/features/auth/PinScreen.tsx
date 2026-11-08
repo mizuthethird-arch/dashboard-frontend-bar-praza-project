@@ -1,10 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { forgetDevice, pinSignIn, type RememberedDevice } from './device'
 
 export const REVOKED_NOTICE = 'Este dispositivo ya no está recordado. Entra con tu email.'
 const PIN_LENGTH = 4
 // The keypad as drawn: the empty cell is the gap left of the 0.
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'forgot', '0', 'back']
+// The message that explains why the keys are off: the lock, the wait, or the check.
+const LOCK_ID = 'pin-lock'
+const WAIT_ID = 'pin-wait'
+const CHECK_ID = 'pin-check'
+// The longest delay a timer can hold; a lock further away than this is re-armed on return.
+const MAX_TIMER_MS = 2_147_483_647
 
 // The venue runs on Madrid time, whatever the visitor's clock says.
 const timeFormat = new Intl.DateTimeFormat('es-ES', {
@@ -22,11 +28,15 @@ type Status =
   | { kind: 'idle' }
   | { kind: 'error'; message: string }
   | { kind: 'locked'; until: Date | null }
-  | { kind: 'cooling'; seconds: number }
+  // total is the wait as announced; seconds is what is left of it.
+  | { kind: 'cooling'; seconds: number; total: number }
+  | { kind: 'ready' }
+
+// Every control shows the same ring when the keyboard is on it.
+const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink'
 
 // The keys are flat boxes with a hairline border, as drawn: no shadow, the figure in bold.
-const KEY_CLASS =
-  'flex h-22 items-center justify-center border-[length:var(--line-hair)] border-ink bg-paper text-3xl font-semibold text-ink transition-colors hover:bg-ink hover:text-paper active:bg-ink active:text-paper focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-40'
+const KEY_CLASS = `flex h-22 items-center justify-center border-[length:var(--line-hair)] border-ink bg-paper text-3xl font-semibold text-ink transition-colors enabled:hover:bg-ink enabled:hover:text-paper enabled:active:bg-ink enabled:active:text-paper ${FOCUS} disabled:cursor-not-allowed disabled:opacity-40`
 
 // The backspace is drawn as a bare icon, with no box around it.
 function BackspaceIcon() {
@@ -51,11 +61,14 @@ export function PinScreen({
   device,
   onSignedIn,
   onEmail,
+  onDeviceGone,
 }: {
   device: RememberedDevice
   onSignedIn: () => void
   // Leaves for the email form. A notice explains why, when the device was refused.
   onEmail: (notice?: string) => void
+  // The API forgot or revoked this device, so the PIN must not be offered again.
+  onDeviceGone?: () => void
 }) {
   const [digits, setDigits] = useState('')
   const [pending, setPending] = useState(false)
@@ -65,36 +78,73 @@ export function PinScreen({
       : { kind: 'idle' },
   )
   const [forgetting, setForgetting] = useState(false)
+  const [forgetPending, setForgetPending] = useState(false)
+  const [forgetFailed, setForgetFailed] = useState(false)
+  const pinHeading = useRef<HTMLHeadingElement>(null)
+  const forgetHeading = useRef<HTMLHeadingElement>(null)
+  const firstKey = useRef<HTMLButtonElement>(null)
+  // Set when the keypad should take focus back as soon as it is on again.
+  const wantsKeyFocus = useRef(false)
+  const forgetButton = useRef<HTMLButtonElement>(null)
+  const wantsForgetFocus = useRef(false)
 
   // A rate limit counts down one second at a time, then the keypad comes back on its own.
   useEffect(() => {
     if (status.kind !== 'cooling') return
-    const timer = setTimeout(
-      () =>
-        setStatus(
-          status.seconds > 1 ? { kind: 'cooling', seconds: status.seconds - 1 } : { kind: 'idle' },
-        ),
-      1000,
-    )
+    const timer = setTimeout(() => {
+      if (status.seconds > 1) return setStatus({ ...status, seconds: status.seconds - 1 })
+      wantsKeyFocus.current = true
+      setStatus({ kind: 'ready' })
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [status])
+
+  // A lock with an end time lifts by itself, like the wait does.
+  useEffect(() => {
+    if (status.kind !== 'locked' || !status.until) return
+    const left = Math.min(Math.max(0, status.until.getTime() - Date.now()), MAX_TIMER_MS)
+    const timer = setTimeout(() => {
+      wantsKeyFocus.current = true
+      setStatus({ kind: 'ready' })
+    }, left)
     return () => clearTimeout(timer)
   }, [status])
   const cooling = status.kind === 'cooling'
   const locked = status.kind === 'locked'
   const disabled = pending || locked || cooling
+  const describedBy = pending ? CHECK_ID : locked ? LOCK_ID : cooling ? WAIT_ID : undefined
+
+  // Each view takes focus on its heading, so a screen reader starts reading from the top.
+  useEffect(() => {
+    ;(forgetting ? forgetHeading : pinHeading).current?.focus()
+  }, [forgetting])
+
+  // A disabled key cannot keep focus: once the keys are back on, the first one gets it.
+  useEffect(() => {
+    if (disabled || !wantsKeyFocus.current) return
+    wantsKeyFocus.current = false
+    firstKey.current?.focus()
+  }, [disabled])
 
   const submit = async (pin: string) => {
     setPending(true)
     const outcome = await pinSignIn(pin)
+    // A success leaves the keys off: the route is about to move on.
+    if (outcome.ok) return onSignedIn()
     setPending(false)
     setDigits('')
-    if (outcome.ok) return onSignedIn()
+    if (outcome.kind === 'locked') return setStatus({ kind: 'locked', until: outcome.lockedUntil })
+    if (outcome.kind === 'revoked') {
+      onDeviceGone?.()
+      return onEmail(REVOKED_NOTICE)
+    }
+    if (outcome.kind === 'rate-limited') {
+      const total = outcome.retryAfterSeconds
+      return setStatus({ kind: 'cooling', seconds: total, total })
+    }
+    wantsKeyFocus.current = true
     if (outcome.kind === 'wrong') {
       return setStatus({ kind: 'error', message: attemptsText(outcome.attemptsLeft) })
-    }
-    if (outcome.kind === 'locked') return setStatus({ kind: 'locked', until: outcome.lockedUntil })
-    if (outcome.kind === 'revoked') return onEmail(REVOKED_NOTICE)
-    if (outcome.kind === 'rate-limited') {
-      return setStatus({ kind: 'cooling', seconds: outcome.retryAfterSeconds })
     }
     setStatus({
       kind: 'error',
@@ -104,33 +154,90 @@ export function PinScreen({
 
   const press = (key: string) => {
     if (disabled) return
+    // A message about the last attempt is stale once the visitor starts another.
+    if (status.kind === 'error' || status.kind === 'ready') setStatus({ kind: 'idle' })
     if (key === 'back') return setDigits((current) => current.slice(0, -1))
-    if (digits.length >= PIN_LENGTH) return
     const next = digits + key
     setDigits(next)
     if (next.length === PIN_LENGTH) void submit(next)
   }
 
+  // The digits and Backspace also work from the physical keyboard.
+  useEffect(() => {
+    if (forgetting) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      // A held key would fill the whole PIN on its own.
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+      if (/^[0-9]$/.test(event.key)) press(event.key)
+      else if (event.key === 'Backspace') press('back')
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  })
+
+  const forget = async () => {
+    setForgetPending(true)
+    setForgetFailed(false)
+    if (await forgetDevice()) {
+      onDeviceGone?.()
+      return onEmail()
+    }
+    setForgetPending(false)
+    setForgetFailed(true)
+    wantsForgetFocus.current = true
+  }
+
+  // A disabled button cannot keep focus: after a refusal the button gets it back.
+  useEffect(() => {
+    if (forgetPending || !wantsForgetFocus.current) return
+    wantsForgetFocus.current = false
+    forgetButton.current?.focus()
+  }, [forgetPending])
+
   if (forgetting) {
     return (
       <section className="flex flex-col gap-6" aria-labelledby="forget-title">
-        <h1 id="forget-title" tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+        <h1
+          id="forget-title"
+          ref={forgetHeading}
+          tabIndex={-1}
+          className="[font:var(--text-heading)] outline-none"
+        >
           ¿Olvidar este dispositivo?
         </h1>
         <p className="[font:var(--text-body)] text-ink-muted">
           La próxima vez tendrás que entrar con email y contraseña.
         </p>
+        <div role="alert" className="text-center empty:-mt-6">
+          {forgetFailed ? (
+            <p className="font-semibold">
+              No pudimos olvidar este dispositivo. Inténtalo de nuevo.
+            </p>
+          ) : null}
+        </div>
+        {forgetPending ? (
+          <p role="status" className="text-center font-semibold">
+            Olvidando dispositivo…
+          </p>
+        ) : null}
         <button
           type="button"
-          className="border-[length:var(--line-hair)] border-ink bg-action px-4 py-3 text-action-text shadow-block [font:var(--text-body)] font-semibold"
-          onClick={async () => {
-            if (await forgetDevice()) onEmail()
-            else setForgetting(false)
-          }}
+          ref={forgetButton}
+          disabled={forgetPending}
+          className={`border-[length:var(--line-hair)] border-ink bg-action px-4 py-3 text-action-text shadow-block [font:var(--text-body)] font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
+          onClick={forget}
         >
           Olvidar dispositivo
         </button>
-        <button type="button" className="underline" onClick={() => setForgetting(false)}>
+        <button
+          type="button"
+          disabled={forgetPending}
+          className={`underline disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
+          onClick={() => {
+            setForgetFailed(false)
+            setForgetting(false)
+          }}
+        >
           Cancelar
         </button>
       </section>
@@ -142,48 +249,77 @@ export function PinScreen({
       <button
         type="button"
         onClick={() => onEmail()}
-        className="flex items-center gap-2 self-start [font:var(--text-body)] font-semibold"
+        className={`flex items-center gap-2 self-start [font:var(--text-body)] font-semibold ${FOCUS}`}
       >
         <span aria-hidden="true">←</span>
         Volver
       </button>
 
       <div className="flex flex-col gap-2">
-        <h1 id="pin-title" tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+        <h1
+          id="pin-title"
+          ref={pinHeading}
+          tabIndex={-1}
+          className="[font:var(--text-heading)] outline-none"
+        >
           Bienvenido de nuevo
         </h1>
         <p className="[font:var(--text-body)] text-ink-muted">Introduce tu PIN de 4 dígitos.</p>
       </div>
 
-      {status.kind === 'locked' ? (
-        <div role="alert" className="border-[length:var(--line-hair)] border-ink p-4">
-          <p className="font-semibold">Acceso bloqueado · código 423</p>
-          {status.until ? (
-            <p>Podrás volver a intentarlo a las {timeFormat.format(status.until)}</p>
-          ) : null}
-        </div>
-      ) : (
-        <div role="group" aria-label="PIN" className="flex justify-center gap-3">
-          {Array.from({ length: PIN_LENGTH }, (_, index) => (
-            <span
-              key={index}
-              aria-hidden="true"
-              className="flex size-16 items-center justify-center border-[length:var(--line-hair)] border-ink bg-paper"
-            >
-              {index < digits.length ? <span className="size-3 rounded-full bg-ink" /> : null}
-            </span>
-          ))}
-        </div>
+      {locked ? null : (
+        <>
+          <div
+            role="group"
+            aria-label="PIN"
+            aria-busy={pending}
+            className="flex justify-center gap-3"
+          >
+            {Array.from({ length: PIN_LENGTH }, (_, index) => (
+              <span
+                key={index}
+                aria-hidden="true"
+                className="flex size-16 items-center justify-center border-[length:var(--line-hair)] border-ink bg-paper"
+              >
+                {index < digits.length ? <span className="size-3 rounded-full bg-ink" /> : null}
+              </span>
+            ))}
+          </div>
+          <p role="status" className="sr-only">
+            {digits.length} de {PIN_LENGTH} dígitos introducidos
+          </p>
+        </>
       )}
 
-      {status.kind === 'error' ? (
-        <p role="alert" className="text-center font-semibold">
-          {status.message}
+      {/* One live region that is always there, so a message that arrives is announced. */}
+      <div role="alert" className="flex flex-col gap-2 text-center empty:-mt-6">
+        {status.kind === 'locked' ? (
+          <div id={LOCK_ID} className="border-[length:var(--line-hair)] border-ink p-4">
+            <p className="font-semibold">Acceso bloqueado · código 423</p>
+            {status.until ? (
+              <p>Podrás volver a intentarlo a las {timeFormat.format(status.until)}</p>
+            ) : null}
+          </div>
+        ) : null}
+        {status.kind === 'error' ? <p className="font-semibold">{status.message}</p> : null}
+        {status.kind === 'cooling' ? (
+          <p className="font-semibold">
+            Has superado el límite de intentos. Espera {status.total} s.
+          </p>
+        ) : null}
+        {status.kind === 'ready' ? (
+          <p className="font-semibold">Ya puedes introducir tu PIN otra vez.</p>
+        ) : null}
+      </div>
+      {/* The countdown ticks every second: a timer is not announced on each tick. */}
+      {status.kind === 'cooling' ? (
+        <p id={WAIT_ID} role="timer" className="text-center font-semibold">
+          Demasiados intentos. Vuelve a intentarlo en {status.seconds} s.
         </p>
       ) : null}
-      {status.kind === 'cooling' ? (
-        <p role="alert" className="text-center font-semibold">
-          Demasiados intentos. Espera unos minutos.
+      {pending ? (
+        <p id={CHECK_ID} role="status" className="text-center font-semibold">
+          Comprobando PIN…
         </p>
       ) : null}
 
@@ -195,7 +331,7 @@ export function PinScreen({
                 key={key}
                 type="button"
                 onClick={() => onEmail()}
-                className="text-center [font:var(--text-small)] font-semibold text-action underline underline-offset-2"
+                className={`text-center [font:var(--text-small)] font-semibold text-action underline underline-offset-2 ${FOCUS}`}
               >
                 ¿Olvidaste el PIN?
               </button>
@@ -207,9 +343,10 @@ export function PinScreen({
                 key={key}
                 type="button"
                 aria-label="Borrar"
+                aria-describedby={describedBy}
                 disabled={disabled}
                 onClick={() => press('back')}
-                className="flex h-22 items-center justify-center text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                className={`flex h-22 items-center justify-center text-ink transition-colors enabled:hover:bg-ink enabled:hover:text-paper enabled:active:bg-ink enabled:active:text-paper ${FOCUS} disabled:cursor-not-allowed disabled:opacity-40`}
               >
                 <BackspaceIcon />
               </button>
@@ -218,7 +355,9 @@ export function PinScreen({
           return (
             <button
               key={key}
+              ref={key === '1' ? firstKey : undefined}
               type="button"
+              aria-describedby={describedBy}
               disabled={disabled}
               onClick={() => press(key)}
               className={KEY_CLASS}
@@ -230,10 +369,10 @@ export function PinScreen({
       </div>
 
       <div className="flex flex-col items-center gap-3">
-        <button type="button" className="underline" onClick={() => onEmail()}>
+        <button type="button" className={`underline ${FOCUS}`} onClick={() => onEmail()}>
           Usar correo y contraseña
         </button>
-        <button type="button" className="underline" onClick={() => setForgetting(true)}>
+        <button type="button" className={`underline ${FOCUS}`} onClick={() => setForgetting(true)}>
           Olvidar este dispositivo
         </button>
       </div>

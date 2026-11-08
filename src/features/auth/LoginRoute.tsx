@@ -27,6 +27,8 @@ export function LoginRoute() {
   const [showPin, setShowPin] = useState(device.kind === 'remembered')
   const [useEmail, setUseEmail] = useState(false)
   const [notice, setNotice] = useState<string>()
+  // The device was forgotten or revoked during this visit, so the PIN is no longer offered.
+  const [deviceGone, setDeviceGone] = useState(false)
   const goHome = () => navigate('/dashboard', { replace: true })
 
   if (device.kind === 'remembered' && showPin && !useEmail) {
@@ -35,6 +37,7 @@ export function LoginRoute() {
         <PinScreen
           device={device.device}
           onSignedIn={goHome}
+          onDeviceGone={() => setDeviceGone(true)}
           onEmail={(message) => {
             setNotice(message)
             setUseEmail(true)
@@ -49,8 +52,9 @@ export function LoginRoute() {
       authenticate={authenticate}
       onSignedIn={goHome}
       notice={notice ?? (device.kind === 'revoked' ? REVOKED_NOTICE : undefined)}
-      pinAvailable={device.kind === 'remembered'}
+      pinAvailable={device.kind === 'remembered' && !deviceGone}
       onPin={() => {
+        setNotice(undefined)
         setUseEmail(false)
         setShowPin(true)
       }}
