@@ -73,8 +73,11 @@ describe('login route with a remembered device', () => {
     await openPin()
     typePin('1234')
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'))
-  })
+    // The lock and the spinner play first, about four seconds, as the email sign-in does.
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'), {
+      timeout: 8000,
+    })
+  }, 15_000)
 
   it('"Usar correo y contraseña" leaves the PIN for the email form, and the options still offer the PIN', async () => {
     stubAuth({ device: () => json(200, DEVICE_BODY) })

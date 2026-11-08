@@ -860,6 +860,13 @@ export function LoginPage({
   const advanceTo = useEffectEvent((next: View) => changeView(next))
   const finishSignIn = useEffectEvent(() => onSignedIn?.())
 
+  // A PIN the API accepted plays the same sequence as an email sign-in: the panel moves to
+  // the lock, then the spinner, and only then is the visitor sent on.
+  const pinAccepted = () => {
+    setToast(null)
+    changeView('lock')
+  }
+
   // Resolves with the API's answer. Acceptance begins the sequence; a refusal stays on the
   // form: no view swap, only a toast.
   const startSignIn = async (
@@ -926,7 +933,7 @@ export function LoginPage({
             device={pinDevice}
             initialLock={pinLock}
             onLocked={(until) => setPinLock({ until })}
-            onSignedIn={() => onSignedIn?.()}
+            onSignedIn={pinAccepted}
             onEmail={(message) => {
               // A view change that is dropped leaves the PIN view as it was, so no toast.
               const accepted = changeView('email')

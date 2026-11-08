@@ -210,6 +210,26 @@ describe('the PIN view writes a wrong PIN under the boxes, not in the toast', ()
 
     press('1', '2', '3', '4')
 
-    await waitFor(() => expect(onSignedIn).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalledTimes(1), SLOW)
   })
+
+  it('plays the lock, then the spinner, before it signs the visitor in, as the email sign-in does', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(200, {})),
+    )
+    const onSignedIn = vi.fn()
+    render(<LoginPage authenticate={accept} pinDevice={DEVICE} onSignedIn={onSignedIn} />)
+
+    press('1', '2', '3', '4')
+
+    await waitFor(() => expect(panel().dataset.panel).toBe('lock'), SLOW)
+    expect(document.querySelector('[data-lock]')).not.toBeNull()
+    expect(onSignedIn).not.toHaveBeenCalled()
+
+    await waitFor(() => expect(panel().dataset.panel).toBe('loading'), SLOW)
+    expect(onSignedIn).not.toHaveBeenCalled()
+
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalledTimes(1), SLOW)
+  }, 15_000)
 })
