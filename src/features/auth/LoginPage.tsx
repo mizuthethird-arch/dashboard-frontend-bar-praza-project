@@ -11,6 +11,10 @@ import {
 import { revealOriginFrom, startThemeReveal } from '../theme/theme-reveal'
 import { LoginArtwork } from './LoginArtwork'
 import { UNAVAILABLE_MESSAGE, type AuthOutcome } from './api'
+import { CONTROL, PRIMARY_BUTTON, PRIMARY_REST, TEXT_ACTION } from './controls'
+import type { RememberedDevice } from './device'
+import { PinScreen } from './PinScreen'
+import { SpinnerIcon } from './SpinnerIcon'
 import { savedRememberDevice, saveRememberDevice } from './remember-device'
 import { LOADING_MS, LOCK_MS, TOAST_EXIT_MS, TOAST_MS } from './sign-in-timing'
 import {
@@ -23,13 +27,6 @@ import {
 
 const WORDMARK_LETTERS = 'PRAZA'.split('')
 
-const CONTROL =
-  'flex min-h-[var(--control-min-height)] w-full items-center justify-center gap-3 px-6 py-3 [font:var(--text-price)]'
-
-const PRIMARY_REST = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-action text-action-text shadow-block`
-
-const PRIMARY_BUTTON = `${PRIMARY_REST} transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-action-invert-text active:border-action-invert-text hover:bg-action-invert active:bg-action-invert hover:text-action-invert-text active:text-action-invert-text hover:shadow-action-invert`
-
 const SECONDARY_BUTTON = `${CONTROL} cursor-not-allowed border-[length:var(--line-hair)] border-dashed border-ink-muted bg-paper text-ink-muted`
 
 // Same fill, border and inverted hover as the theme toggle: the quiet control.
@@ -38,12 +35,9 @@ const QUIET_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-
 const FIELD =
   'min-h-[var(--control-min-height)] w-full border-[length:var(--line-hair)] border-ink bg-paper px-4 py-3 text-ink [font:var(--text-body)] placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink'
 
-const TEXT_ACTION =
-  'px-2 py-1 [font:var(--text-price)] hover:bg-ink active:bg-ink hover:text-paper active:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
-
 const PIN_HELP_ID = 'login-pin-help'
 
-type View = 'options' | 'email' | 'magic' | 'sent' | 'lock' | 'loading'
+type View = 'options' | 'pin' | 'email' | 'magic' | 'sent' | 'lock' | 'loading'
 
 // The two waiting views stand alone: no theme toggle, no way back mid sign-in.
 const WAITING_VIEWS: View[] = ['lock', 'loading']
@@ -345,7 +339,16 @@ function ThemeToggle() {
   )
 }
 
-function AccessOptions({ headingRef, onEmail }: { headingRef: HeadingRef; onEmail: () => void }) {
+function AccessOptions({
+  headingRef,
+  onEmail,
+  onPin,
+}: {
+  headingRef: HeadingRef
+  onEmail: () => void
+  // Set only when this browser has a remembered device; otherwise the PIN option stays off.
+  onPin?: () => void
+}) {
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -366,9 +369,10 @@ function AccessOptions({ headingRef, onEmail }: { headingRef: HeadingRef; onEmai
         <div className="flex flex-col gap-2">
           <button
             type="button"
-            disabled
+            disabled={!onPin}
+            onClick={onPin}
             aria-describedby={PIN_HELP_ID}
-            className={SECONDARY_BUTTON}
+            className={onPin ? QUIET_BUTTON : SECONDARY_BUTTON}
           >
             <PinIcon />
             Continuar con PIN
@@ -395,7 +399,7 @@ function EmailSignIn({
   headingRef: HeadingRef
   onBack: () => void
   onMagicLink: () => void
-  onSignIn: (email: string, password: string) => Promise<AuthOutcome>
+  onSignIn: (email: string, password: string, rememberDevice: boolean) => Promise<AuthOutcome>
 }) {
   // While the API answers the form stays on screen, busy. A refusal leaves it as it was
   // (no view swap), with the email kept and the password emptied.
@@ -421,7 +425,11 @@ function EmailSignIn({
     busy.current = true
     setPending(true)
     setRefused(false)
-    const outcome = await onSignIn(readField(form, 'email'), readField(form, 'password'))
+    const outcome = await onSignIn(
+      readField(form, 'email'),
+      readField(form, 'password'),
+      rememberDevice,
+    )
     // An accepted sign-in stays busy while the form slides out.
     if (outcome.ok) return
     busy.current = false
@@ -549,24 +557,6 @@ function LockIcon() {
       <path data-lock-shackle d="M8 11 V8 A4 4 0 0 1 16 8 V11" />
       <circle cx="12" cy="15" r="1.4" stroke="none" className="fill-naranja" />
       <path d="M12 16.4 V18" />
-    </svg>
-  )
-}
-
-function SpinnerIcon() {
-  return (
-    <svg
-      data-spinner
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="size-12 animate-spin"
-      fill="none"
-      strokeWidth={2}
-      strokeLinecap="round"
-    >
-      <circle cx="12" cy="12" r="9" className="stroke-ink-muted/30" />
-      <path d="M12 3 A9 9 0 0 1 21 12" className="stroke-ink" />
-      <rect x="10.5" y="1.5" width="3" height="3" stroke="none" className="fill-naranja" />
     </svg>
   )
 }
@@ -767,14 +757,64 @@ function Toast({ message, onClosed }: { message: string; onClosed: () => void })
   )
 }
 
+// The shell every sign-in screen shares: the brand artwork beside the form column, with the
+// theme toggle above the screen's own panel. The PIN screen uses it too.
+export function AuthShell({
+  hideToggle = false,
+  children,
+}: {
+  hideToggle?: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <main className="flex min-h-dvh flex-col bg-paper font-body text-ink xl:h-dvh xl:flex-row">
+      {/* Compact layout (below xl): the artwork view on top, the form below it.
+          From xl up they sit side by side, and the artwork column keeps the
+          artwork's own frame (918.4109 x 900.4559) so the figures always fill it
+          at their natural scale instead of leaving a gap on the right. */}
+      <section className="flex h-[var(--artwork-view-height)] flex-row overflow-hidden xl:h-full xl:min-w-0 xl:flex-none">
+        <BrandBand />
+        <div className="relative min-h-0 flex-1 overflow-hidden [container-type:size] xl:aspect-[918.4109/900.4559] xl:h-full xl:min-w-0 xl:flex-none xl:max-w-[var(--artwork-column-max)]">
+          <LoginArtwork />
+        </div>
+      </section>
+
+      <section className="flex flex-1 flex-col justify-center gap-8 overflow-x-clip bg-paper-deep px-4 py-8 xl:py-10">
+        <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
+          <div className={hideToggle ? 'hidden' : 'flex flex-col'}>
+            <ThemeToggle />
+          </div>
+          {children}
+        </div>
+      </section>
+    </main>
+  )
+}
+
 export function LoginPage({
   authenticate,
   onSignedIn,
+  notice,
+  pinDevice,
 }: {
-  authenticate: (email: string, password: string) => Promise<AuthOutcome>
+  authenticate: (email: string, password: string, rememberDevice: boolean) => Promise<AuthOutcome>
   onSignedIn?: () => void
+  // Shown once when the page opens, e.g. why the remembered device is no longer accepted.
+  notice?: string
+  // The device this browser remembers. With one, the PIN view opens first and the PIN
+  // option is on; without, the options open and the PIN option stays off.
+  pinDevice?: RememberedDevice
 }) {
-  const [view, setView] = useState<View>('options')
+  const [view, setView] = useState<View>(pinDevice ? 'pin' : 'options')
+  // The API forgot or revoked the device, so the PIN is not offered again.
+  const [deviceGone, setDeviceGone] = useState(false)
+  // A lock the PIN view learned about stays, so coming back to the PIN starts locked.
+  const [pinLock, setPinLock] = useState<{ until: Date | null } | null>(
+    pinDevice?.lockedUntil ? { until: pinDevice.lockedUntil } : null,
+  )
+  // True from the moment a view change starts until the new view is drawn.
+  const changing = useRef(false)
+  const toastSeq = useRef(0)
   const [motion, setMotion] = useState<Motion>('rest')
   const headingRef = useRef<HTMLHeadingElement>(null)
   const isFirstRender = useRef(true)
@@ -782,7 +822,11 @@ export function LoginPage({
   // Counts sign-in attempts: an answer for an old attempt, or one that arrives after the
   // page was left, is ignored. The toast id makes a repeated refusal a new toast.
   const attempt = useRef(0)
-  const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
+  const [toast, setToast] = useState<{ id: number; message: string } | null>(() =>
+    notice ? { id: 0, message: notice } : null,
+  )
+  // Every message is a new toast, so a repeated refusal plays its animation again.
+  const showToast = (message: string) => setToast({ id: ++toastSeq.current, message })
 
   useEffect(
     () => () => {
@@ -794,16 +838,21 @@ export function LoginPage({
 
   // The current panel leaves to the right, then the next one arrives from the right.
   const changeView = (next: View) => {
-    if (motion === 'leave') return
+    // A second request while a view is leaving is dropped, even from a callback that was
+    // made before the first request: the ref, not the render's motion, says so.
+    if (changing.current) return false
     if (!canAnimate()) {
       setView(next)
-      return
+      return true
     }
+    changing.current = true
     setMotion('leave')
     leaveTimer.current = setTimeout(() => {
+      changing.current = false
       setView(next)
       setMotion('enter')
     }, PANEL_LEAVE_MS)
+    return true
   }
 
   // Effect events always see the latest changeView and onSignedIn without
@@ -813,14 +862,18 @@ export function LoginPage({
 
   // Resolves with the API's answer. Acceptance begins the sequence; a refusal stays on the
   // form: no view swap, only a toast.
-  const startSignIn = async (email: string, password: string): Promise<AuthOutcome> => {
+  const startSignIn = async (
+    email: string,
+    password: string,
+    rememberDevice: boolean,
+  ): Promise<AuthOutcome> => {
     const id = ++attempt.current
-    const outcome = await authenticate(email, password).catch((): AuthOutcome => ({
+    const outcome = await authenticate(email, password, rememberDevice).catch((): AuthOutcome => ({
       ok: false,
       message: UNAVAILABLE_MESSAGE,
     }))
     if (id !== attempt.current) return { ok: true }
-    if (!outcome.ok) setToast({ id, message: outcome.message })
+    if (!outcome.ok) showToast(outcome.message)
     else {
       setToast(null)
       changeView('lock')
@@ -858,56 +911,59 @@ export function LoginPage({
   }, [view])
 
   return (
-    <main className="flex min-h-dvh flex-col bg-paper font-body text-ink xl:h-dvh xl:flex-row">
-      {/* Compact layout (below xl): the artwork view on top, the form below it.
-          From xl up they sit side by side, and the artwork column keeps the
-          artwork's own frame (918.4109 x 900.4559) so the figures always fill it
-          at their natural scale instead of leaving a gap on the right. */}
-      <section className="flex h-[var(--artwork-view-height)] flex-row overflow-hidden xl:h-full xl:min-w-0 xl:flex-none">
-        <BrandBand />
-        <div className="relative min-h-0 flex-1 overflow-hidden [container-type:size] xl:aspect-[918.4109/900.4559] xl:h-full xl:min-w-0 xl:flex-none xl:max-w-[var(--artwork-column-max)]">
-          <LoginArtwork />
-        </div>
-      </section>
-
-      <section className="flex flex-1 flex-col justify-center gap-8 overflow-x-clip bg-paper-deep px-4 py-8 xl:py-10">
-        <div className="mx-auto flex w-full max-w-[var(--form-max-width)] flex-col gap-6">
-          <div className={WAITING_VIEWS.includes(view) ? 'hidden' : 'flex flex-col'}>
-            <ThemeToggle />
-          </div>
-          <div data-panel={view} data-motion={motion} className="flex flex-col gap-6">
-            {view === 'options' && (
-              <AccessOptions headingRef={headingRef} onEmail={() => changeView('email')} />
-            )}
-            {view === 'email' && (
-              <EmailSignIn
-                headingRef={headingRef}
-                onBack={() => leaveForm('options')}
-                onMagicLink={() => leaveForm('magic')}
-                onSignIn={startSignIn}
-              />
-            )}
-            {view === 'magic' && (
-              <MagicLinkSignIn
-                headingRef={headingRef}
-                onBack={() => changeView('email')}
-                onSent={() => changeView('sent')}
-              />
-            )}
-            {view === 'lock' && <LockView headingRef={headingRef} />}
-            {view === 'loading' && <LoadingView headingRef={headingRef} />}
-            {view === 'sent' && (
-              <LinkSent
-                headingRef={headingRef}
-                onBack={() => changeView('magic')}
-                onResend={() => changeView('magic')}
-                onPassword={() => changeView('email')}
-              />
-            )}
-          </div>
-        </div>
-      </section>
+    <AuthShell hideToggle={WAITING_VIEWS.includes(view)}>
+      <div data-panel={view} data-motion={motion} className="flex flex-col gap-6">
+        {view === 'options' && (
+          <AccessOptions
+            headingRef={headingRef}
+            onEmail={() => changeView('email')}
+            onPin={pinDevice && !deviceGone ? () => changeView('pin') : undefined}
+          />
+        )}
+        {view === 'pin' && pinDevice && (
+          <PinScreen
+            headingRef={headingRef}
+            device={pinDevice}
+            initialLock={pinLock}
+            onLocked={(until) => setPinLock({ until })}
+            onSignedIn={() => onSignedIn?.()}
+            onEmail={(message) => {
+              // A view change that is dropped leaves the PIN view as it was, so no toast.
+              const accepted = changeView('email')
+              if (accepted && message) showToast(message)
+              return accepted
+            }}
+            onDeviceGone={() => setDeviceGone(true)}
+            onNotify={showToast}
+          />
+        )}
+        {view === 'email' && (
+          <EmailSignIn
+            headingRef={headingRef}
+            onBack={() => leaveForm('options')}
+            onMagicLink={() => leaveForm('magic')}
+            onSignIn={startSignIn}
+          />
+        )}
+        {view === 'magic' && (
+          <MagicLinkSignIn
+            headingRef={headingRef}
+            onBack={() => changeView('email')}
+            onSent={() => changeView('sent')}
+          />
+        )}
+        {view === 'lock' && <LockView headingRef={headingRef} />}
+        {view === 'loading' && <LoadingView headingRef={headingRef} />}
+        {view === 'sent' && (
+          <LinkSent
+            headingRef={headingRef}
+            onBack={() => changeView('magic')}
+            onResend={() => changeView('magic')}
+            onPassword={() => changeView('email')}
+          />
+        )}
+      </div>
       {toast && <Toast key={toast.id} message={toast.message} onClosed={() => setToast(null)} />}
-    </main>
+    </AuthShell>
   )
 }

@@ -44,14 +44,19 @@ function refusal(status: number): LoginResult {
   return { ok: false, message, invalidInput: true }
 }
 
-export async function login(email: string, password: string): Promise<LoginResult> {
+// rememberDevice asks the API to set the device cookie that unlocks the PIN screen next time.
+export async function login(
+  email: string,
+  password: string,
+  rememberDevice = false,
+): Promise<LoginResult> {
   try {
     const response = await fetch(LOGIN_PATH, {
       method: 'POST',
       // The `sid` cookie that remembers the device is set by the API and kept by the browser.
       credentials: 'include',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ email: email.trim(), password }),
+      body: JSON.stringify({ email: email.trim(), password, remember_device: rememberDevice }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
     if (!response.ok) return refusal(response.status)

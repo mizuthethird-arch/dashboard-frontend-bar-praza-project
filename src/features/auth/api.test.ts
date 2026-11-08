@@ -52,7 +52,16 @@ describe('login request', () => {
     expect(JSON.parse(init.body as string)).toEqual({
       email: 'ana@praza.es',
       password: 'una-clave-larga-1',
+      remember_device: false,
     })
+  })
+
+  it('sends remember_device as true when the visitor ticked the box', async () => {
+    const fetchMock = stubFetch(reply(200, SESSION))
+
+    await login('ana@praza.es', 'una-clave-larga-1', true)
+
+    expect(JSON.parse(initOf(fetchMock).body as string)).toMatchObject({ remember_device: true })
   })
 
   it('sends the email trimmed and the password untouched', async () => {
@@ -63,6 +72,7 @@ describe('login request', () => {
     expect(JSON.parse(initOf(fetchMock).body as string)).toEqual({
       email: 'ana@praza.es',
       password: '  clave con espacios  ',
+      remember_device: false,
     })
   })
 

@@ -1,0 +1,117 @@
+import { staffCall } from './http'
+
+// The remembered device, as the PIN screen shows it. The token itself is an HttpOnly cookie
+// (__Secure-bp_dev): the page never sees it, and nothing about it is kept in the browser.
+export type RememberedDevice = {
+  name: string
+  initials: string
+  displayName: string
+  emailMasked: string
+  lockedUntil: Date | null
+}
+
+export type DeviceState =
+  { kind: 'remembered'; device: RememberedDevice } | { kind: 'none' } | { kind: 'revoked' }
+
+export type PinOutcome =
+  | { ok: true }
+  | { ok: false; kind: 'wrong'; attemptsLeft: number }
+  | { ok: false; kind: 'locked'; lockedUntil: Date | null }
+  | { ok: false; kind: 'revoked' }
+  | { ok: false; kind: 'rate-limited'; retryAfterSeconds: number }
+  | { ok: false; kind: 'unreachable' }
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+const isText = (value: unknown): value is string => typeof value === 'string' && value !== ''
+
+function parseDate(value: unknown): Date | null {
+  if (!isText(value)) return null
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+// A rate limit never keeps the keypad off longer than an hour, whatever the header says.
+const MAX_RETRY_SECONDS = 3600
+
+// The name a device gets before anyone has named it.
+const UNNAMED_DEVICE = 'Este navegador'
+
+// A remembered device must carry the person's initials and display name, and the masked
+// email. Anything missing means the PIN screen cannot be shown safely, so it is not. The
+// device name is null for a device nobody has named yet, so it gets a fixed label.
+function toDevice(body: unknown): RememberedDevice | undefined {
+  if (!isRecord(body) || !isRecord(body.device) || !isRecord(body.staff)) return undefined
+  const { device, staff } = body
+  const fields = [staff.initials, staff.display_name, staff.email_masked]
+  if (!fields.every(isText)) return undefined
+  const [initials, displayName, emailMasked] = fields
+  const name = isText(device.name) ? device.name : UNNAMED_DEVICE
+  return { name, initials, displayName, emailMasked, lockedUntil: parseDate(body.locked_until) }
+}
+
+async function bodyOf(response: Response): Promise<unknown> {
+  try {
+    return await response.json()
+  } catch {
+    return undefined
+  }
+}
+
+function errorCode(body: unknown): string | undefined {
+  if (!isRecord(body) || !isRecord(body.error)) return undefined
+  return isText(body.error.code) ? body.error.code : undefined
+}
+
+// Asks the API whether this browser has a remembered device. An unreachable API, or any
+// answer the page does not know, counts as no remembered device.
+export async function readDevice(): Promise<DeviceState> {
+  const response = await staffCall('/device', { cache: 'no-store' }, { refresh: false })
+  if (response?.status === 401) return { kind: 'revoked' }
+  if (response?.status !== 200) return { kind: 'none' }
+  const device = toDevice(await bodyOf(response))
+  return device ? { kind: 'remembered', device } : { kind: 'none' }
+}
+
+export async function pinSignIn(pin: string): Promise<PinOutcome> {
+  const response = await staffCall(
+    '/pin',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin }),
+    },
+    { refresh: false },
+  )
+  if (!response) return { ok: false, kind: 'unreachable' }
+  if (response.ok) return { ok: true }
+
+  const body = await bodyOf(response)
+  if (response.status === 423) {
+    return {
+      ok: false,
+      kind: 'locked',
+      lockedUntil: parseDate(isRecord(body) ? body.locked_until : undefined),
+    }
+  }
+  if (response.status === 429) {
+    const seconds = Number(response.headers.get('Retry-After'))
+    const usable = Number.isFinite(seconds) && seconds > 0
+    const retryAfterSeconds = usable ? Math.min(Math.ceil(seconds), MAX_RETRY_SECONDS) : 60
+    return { ok: false, kind: 'rate-limited', retryAfterSeconds }
+  }
+  if (response.status === 401) {
+    if (errorCode(body) === 'device_revoked') return { ok: false, kind: 'revoked' }
+    const attemptsLeft =
+      isRecord(body) && typeof body.attempts_left === 'number' ? body.attempts_left : 0
+    return { ok: false, kind: 'wrong', attemptsLeft }
+  }
+  return { ok: false, kind: 'unreachable' }
+}
+
+// Forgets this device on the API, which revokes it and clears its cookie.
+export async function forgetDevice(): Promise<boolean> {
+  const response = await staffCall('/device', { method: 'DELETE' }, { refresh: false })
+  // 401 and 404 mean the API no longer has this device, which is what was asked for.
+  return response !== null && [204, 401, 404].includes(response.status)
+}

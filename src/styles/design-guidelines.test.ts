@@ -298,7 +298,8 @@ describe('touch press state', () => {
   it('gives every hover colour utility an active twin in the same class list', () => {
     const missing: string[] = []
     for (const [file, content] of Object.entries(sources)) {
-      if (!file.endsWith('.tsx')) continue
+      // The shared control classes live in controls.ts: they need their twins too.
+      if (!file.endsWith('.tsx') && !file.endsWith('controls.ts')) continue
       content.split('\n').forEach((line, index) => {
         for (const [, utility] of line.matchAll(/\bhover:((?:bg|text|border)-[a-z-]+)/g)) {
           if (!line.includes(`active:${utility}`)) {
