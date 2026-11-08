@@ -3,3 +3,9 @@ export const LOGIN_ROUTE = '/api/v1/staff/auth/login'
 
 // The first protected page, where a signed-in visitor lands.
 export const DASHBOARD_ROUTE = '/dashboard'
+
+// The address a magic link opens: the token is in its fragment, never in the path.
+export const MAGIC_LINK_ROUTE = '/auth/magic'
+
+// The bar's console, where the kitchen and the floor land.
+export const CONSOLE_ROUTE = '/console'

@@ -28,7 +28,7 @@ const isText = (value: unknown): value is string => typeof value === 'string' &&
 
 // A successful login answers with the user and the staff membership. Anything else, or any
 // field that is not text, is not a sign-in; fields the page does not use are dropped.
-function toSession(body: unknown): StaffSession | undefined {
+export function toSession(body: unknown): StaffSession | undefined {
   if (!isRecord(body) || !isRecord(body.user) || !isRecord(body.staff)) return undefined
   const { user, staff } = body
   const fields = [user.id, user.email, user.displayName, staff.id, staff.venueId, staff.role]

@@ -1,7 +1,15 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { LoginRoute } from '../features/auth/LoginRoute'
-import { DASHBOARD_ROUTE, LOGIN_ROUTE } from '../features/auth/routes'
+import { MagicLinkRoute } from '../features/auth/MagicLinkRoute'
+import { magicLinkLoader } from '../features/auth/magic-route'
+import {
+  CONSOLE_ROUTE,
+  DASHBOARD_ROUTE,
+  LOGIN_ROUTE,
+  MAGIC_LINK_ROUTE,
+} from '../features/auth/routes'
 import { loginEntry, requireSession } from '../features/auth/session'
+import { ConsolePage } from '../features/console/ConsolePage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
@@ -15,6 +23,13 @@ export const routes: RouteObject[] = [
     loader: loginEntry,
     HydrateFallback: () => null,
   },
+  // A magic link opens here: the token is taken from the fragment and the address is cleaned.
+  {
+    path: MAGIC_LINK_ROUTE,
+    element: <MagicLinkRoute />,
+    loader: magicLinkLoader,
+    HydrateFallback: () => null,
+  },
   // The address the login used to have keeps working.
   { path: '/auth/login', element: <Navigate to={LOGIN_ROUTE} replace /> },
   // Every page behind the sign-in goes under this route: a new protected page is a new
@@ -24,7 +39,10 @@ export const routes: RouteObject[] = [
     // The guard runs before the first paint: nothing is drawn while it decides.
     HydrateFallback: () => null,
     element: <ProtectedLayout />,
-    children: [{ path: DASHBOARD_ROUTE, element: <DashboardPage /> }],
+    children: [
+      { path: DASHBOARD_ROUTE, element: <DashboardPage /> },
+      { path: CONSOLE_ROUTE, element: <ConsolePage /> },
+    ],
   },
   { path: '*', element: <Navigate to={LOGIN_ROUTE} replace /> },
 ]

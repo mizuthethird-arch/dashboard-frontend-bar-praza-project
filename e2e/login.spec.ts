@@ -490,7 +490,7 @@ test.describe('pointer affordance', () => {
     })
   }
 
-  for (const name of ['Iniciar sesión', 'Enviarme un enlace mágico']) {
+  for (const name of ['Iniciar sesión', 'Entrar con un enlace por email']) {
     test(`inverts "${name}" on hover in the email view`, async ({ page }) => {
       await openLogin(page)
       await page.getByRole('button', { name: 'Continuar con correo' }).click()
@@ -611,7 +611,7 @@ test.describe('view change', () => {
   test('slides to the magic link view and back to the password view', async ({ page }) => {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
-    await page.getByRole('button', { name: 'Enviarme un enlace mágico' }).click()
+    await page.getByRole('button', { name: 'Entrar con un enlace por email' }).click()
 
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
     await expect(page.getByRole('button', { name: 'Enviar enlace mágico' })).toBeVisible()
@@ -678,7 +678,7 @@ test.describe('touch press', () => {
   test('inverts the email view buttons while they are pressed', async ({ page }) => {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
-    for (const name of ['Iniciar sesión', 'Enviarme un enlace mágico', 'Volver']) {
+    for (const name of ['Iniciar sesión', 'Entrar con un enlace por email', 'Volver']) {
       const control = page.getByRole('button', { name, exact: true })
       await expect(control).toBeVisible()
       await page.waitForTimeout(400)
@@ -693,10 +693,17 @@ test.describe('touch press', () => {
 })
 
 test.describe('link sent view', () => {
+  // The request endpoint answers 202 for any email, as the blueprint says.
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/api/v1/staff/auth/magic-link', (route) =>
+      route.request().method() === 'POST' ? route.fulfill({ status: 202 }) : route.fallback(),
+    )
+  })
+
   test('follows the magic link form with the sent view and its actions', async ({ page }) => {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
-    await page.getByRole('button', { name: 'Enviarme un enlace mágico' }).click()
+    await page.getByRole('button', { name: 'Entrar con un enlace por email' }).click()
     // The password view's email field is still on screen while it leaves.
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
@@ -704,21 +711,27 @@ test.describe('link sent view', () => {
 
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'sent')
     await expect(page.getByRole('heading', { level: 1, name: 'Revisa tu correo' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Reenviar enlace' })).toBeVisible()
+    await expect(
+      page.getByText(
+        'Si el email pertenece al equipo, te hemos enviado un enlace. Caduca en 15 minutos.',
+      ),
+    ).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Reenviar en 60 s' })).toBeDisabled()
     await page.getByRole('button', { name: 'Usar contraseña' }).click()
     await expect(page.getByLabel('Contraseña', { exact: true })).toBeVisible()
   })
 
-  test('"Reenviar enlace" goes back to the magic link view', async ({ page }) => {
+  test('Reenviar is held by its cooldown after the link is sent', async ({ page }) => {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
-    await page.getByRole('button', { name: 'Enviarme un enlace mágico' }).click()
+    await page.getByRole('button', { name: 'Entrar con un enlace por email' }).click()
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
     await page.getByRole('button', { name: 'Enviar enlace mágico' }).click()
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'sent')
 
-    await page.getByRole('button', { name: 'Reenviar enlace' }).click()
+    await expect(page.getByRole('button', { name: 'Reenviar en 60 s' })).toBeDisabled()
+    await page.getByRole('button', { name: 'Volver' }).click()
 
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
     await expect(page.getByRole('button', { name: 'Enviar enlace mágico' })).toBeVisible()
@@ -727,7 +740,7 @@ test.describe('link sent view', () => {
   test('does not leave the magic link view with an empty email', async ({ page }) => {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
-    await page.getByRole('button', { name: 'Enviarme un enlace mágico' }).click()
+    await page.getByRole('button', { name: 'Entrar con un enlace por email' }).click()
     await page.getByRole('button', { name: 'Enviar enlace mágico' }).click()
 
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')

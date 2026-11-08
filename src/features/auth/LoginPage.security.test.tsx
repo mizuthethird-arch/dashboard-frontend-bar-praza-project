@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { LoginPage } from './LoginPage'
 import type { AuthOutcome } from './api'
 import { EMAIL_ERROR, PASSWORD_INVALID_ERROR, PASSWORD_SHORT_ERROR } from './validation'
@@ -35,7 +35,7 @@ function openPasswordView(onSignedIn?: () => void, authenticate = accept) {
 
 function openMagicView() {
   openPasswordView()
-  fireEvent.click(screen.getByRole('button', { name: 'Enviarme un enlace mágico' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Entrar con un enlace por email' }))
 }
 
 const panel = () => document.querySelector('[data-panel]')?.getAttribute('data-panel')
@@ -149,13 +149,17 @@ describe('[SEC] REQ-FORM-1: a form never submits while validation fails', () => 
     },
   )
 
-  it('moves the magic link form on only for a valid email', () => {
+  it('moves the magic link form on only for a valid email', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 202 })),
+    )
     openMagicView()
     type(emailInput(), 'ana@praza.es')
 
     submit(emailInput())
 
-    expect(panel()).toBe('sent')
+    await waitFor(() => expect(panel()).toBe('sent'), { timeout: 5000 })
   })
 })
 
@@ -220,12 +224,16 @@ describe('[SEC] REQ-XSS: user input is rendered as text, never as markup', () =>
     expect(screen.getByRole('alert').innerHTML).toBe(EMAIL_ERROR)
   })
 
-  it('does not echo the typed email on the "link sent" view', () => {
+  it('does not echo the typed email on the "link sent" view', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 202 })),
+    )
     openMagicView()
     type(emailInput(), 'ana@praza.es')
     submit(emailInput())
 
-    expect(panel()).toBe('sent')
+    await waitFor(() => expect(panel()).toBe('sent'), { timeout: 5000 })
     expect(document.body.textContent).not.toContain('ana@praza.es')
   })
 
