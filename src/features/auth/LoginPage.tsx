@@ -25,6 +25,7 @@ import {
   verifyMagicCode,
 } from './magic-link'
 import { homeFor } from './magic-route'
+import { requestPasswordReset, resetRefusalMessage } from './password-reset'
 import { readSession } from './session'
 import { LOADING_MS, LOCK_MS, TOAST_EXIT_MS, TOAST_MS } from './sign-in-timing'
 import {
@@ -48,6 +49,9 @@ const SENT_MESSAGE =
 
 const CODE_LENGTH = 6
 
+const RESET_SENT_MESSAGE =
+  'Si el email pertenece al equipo, te hemos enviado un enlace para crear una contraseña nueva.'
+
 const QUIET_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-icon text-icon-text shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-icon-invert-text active:border-icon-invert-text hover:bg-icon-invert active:bg-icon-invert hover:text-icon-invert-text active:text-icon-invert-text hover:shadow-icon-invert`
 
 const FIELD =
@@ -55,7 +59,17 @@ const FIELD =
 
 const PIN_HELP_ID = 'login-pin-help'
 
-type View = 'options' | 'pin' | 'forget' | 'email' | 'magic' | 'sent' | 'lock' | 'loading'
+type View =
+  | 'options'
+  | 'pin'
+  | 'forget'
+  | 'email'
+  | 'magic'
+  | 'sent'
+  | 'reset'
+  | 'reset-sent'
+  | 'lock'
+  | 'loading'
 
 // The two waiting views stand alone: no theme toggle, no way back mid sign-in.
 const WAITING_VIEWS: View[] = ['lock', 'loading']
@@ -412,11 +426,13 @@ function EmailSignIn({
   headingRef,
   onBack,
   onMagicLink,
+  onForgot,
   onSignIn,
 }: {
   headingRef: HeadingRef
   onBack: () => void
   onMagicLink: () => void
+  onForgot: () => void
   onSignIn: (email: string, password: string, rememberDevice: boolean) => Promise<AuthOutcome>
 }) {
   // While the API answers the form stays on screen, busy. A refusal leaves it as it was
@@ -507,6 +523,7 @@ function EmailSignIn({
           />
           <button
             type="button"
+            onClick={onForgot}
             className={`${TEXT_ACTION} -mr-2 self-end text-naranja-text underline [font:var(--text-small)]`}
           >
             ¿Olvidaste la contraseña?
@@ -805,6 +822,98 @@ function LinkSent({
   )
 }
 
+// The forgot-password request: an email, and a link that sets a new password is sent if the
+// email belongs to the team. A refusal is told in the toast and the form stays as it is.
+function PasswordResetRequest({
+  headingRef,
+  onBack,
+  onRequest,
+  pending,
+}: {
+  headingRef: HeadingRef
+  onBack: () => void
+  onRequest: (email: string) => void
+  pending: boolean
+}) {
+  const [error, setError] = useState<string>()
+
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const message = errorOf(validateEmail(readField(form, 'email')))
+    setError(message)
+    if (message) return focusField(form, 'email')
+    onRequest(readField(form, 'email'))
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onBack}
+        className={`${TEXT_ACTION} -ml-2 flex items-center gap-2 self-start`}
+      >
+        <ArrowLeftIcon />
+        Volver
+      </button>
+
+      <div className="flex flex-col gap-2">
+        <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+          Restablecer contraseña
+        </h1>
+        <p className="[font:var(--text-body)] text-ink-muted">
+          Escribe tu correo del equipo y te enviaremos un enlace para crear una contraseña nueva.
+        </p>
+      </div>
+
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <TextField
+          id="reset-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="nombre@praza.es"
+          label="Correo electrónico"
+          maxLength={MAX_EMAIL_LENGTH}
+          error={error}
+          onEdit={() => setError(undefined)}
+        />
+
+        <button
+          type="submit"
+          disabled={pending}
+          className={`${PRIMARY_BUTTON} disabled:pointer-events-none disabled:opacity-40`}
+        >
+          Enviar enlace
+        </button>
+      </form>
+    </>
+  )
+}
+
+// The same screen for every email the API accepts, known or not.
+function PasswordResetSent({ headingRef, onBack }: { headingRef: HeadingRef; onBack: () => void }) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onBack}
+        className={`${TEXT_ACTION} -ml-2 flex items-center gap-2 self-start`}
+      >
+        <ArrowLeftIcon />
+        Volver
+      </button>
+
+      <div className="flex flex-col gap-2">
+        <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+          Revisa tu correo
+        </h1>
+        <p className="[font:var(--text-body)] text-ink-muted">{RESET_SENT_MESSAGE}</p>
+      </div>
+    </>
+  )
+}
+
 function MagicLinkSignIn({
   headingRef,
   onBack,
@@ -1091,6 +1200,20 @@ export function LoginPage({
     showToast(codeRefusalMessage(outcome.kind))
   }
 
+  // The forgot-password request. A second press while it is on its way sends nothing.
+  const [resetPending, setResetPending] = useState(false)
+  const resetInFlight = useRef(false)
+  const requestReset = async (email: string) => {
+    if (resetInFlight.current) return
+    resetInFlight.current = true
+    setResetPending(true)
+    const outcome = await requestPasswordReset(email)
+    resetInFlight.current = false
+    setResetPending(false)
+    if (!outcome.ok) return showToast(resetRefusalMessage(outcome.kind))
+    changeView('reset-sent')
+  }
+
   useEffect(
     () => () => {
       clearTimeout(leaveTimer.current)
@@ -1225,8 +1348,20 @@ export function LoginPage({
             headingRef={headingRef}
             onBack={() => leaveForm('options')}
             onMagicLink={() => leaveForm('magic')}
+            onForgot={() => changeView('reset')}
             onSignIn={startSignIn}
           />
+        )}
+        {view === 'reset' && (
+          <PasswordResetRequest
+            headingRef={headingRef}
+            onBack={() => leaveForm('email')}
+            onRequest={requestReset}
+            pending={resetPending}
+          />
+        )}
+        {view === 'reset-sent' && (
+          <PasswordResetSent headingRef={headingRef} onBack={() => changeView('email')} />
         )}
         {view === 'magic' && (
           <MagicLinkSignIn
