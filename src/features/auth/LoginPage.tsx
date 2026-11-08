@@ -17,6 +17,7 @@ import { ForgetDeviceView } from './ForgetDeviceView'
 import { PinScreen } from './PinScreen'
 import { SpinnerIcon } from './SpinnerIcon'
 import { savedRememberDevice, saveRememberDevice } from './remember-device'
+import { requestMagicLink, requestRefusalMessage } from './magic-link'
 import { LOADING_MS, LOCK_MS, TOAST_EXIT_MS, TOAST_MS } from './sign-in-timing'
 import {
   MAX_EMAIL_LENGTH,
@@ -31,6 +32,12 @@ const WORDMARK_LETTERS = 'PRAZA'.split('')
 const SECONDARY_BUTTON = `${CONTROL} cursor-not-allowed border-[length:var(--line-hair)] border-dashed border-ink-muted bg-paper text-ink-muted`
 
 // Same fill, border and inverted hover as the theme toggle: the quiet control.
+// How long Reenviar waits before a second link can be asked for.
+const RESEND_COOLDOWN_SECONDS = 60
+
+const SENT_MESSAGE =
+  'Si el email pertenece al equipo, te hemos enviado un enlace. Caduca en 15 minutos.'
+
 const QUIET_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-icon text-icon-text shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-icon-invert-text active:border-icon-invert-text hover:bg-icon-invert active:bg-icon-invert hover:text-icon-invert-text active:text-icon-invert-text hover:shadow-icon-invert`
 
 const FIELD =
@@ -531,7 +538,7 @@ function EmailSignIn({
 
       <div className="flex flex-col gap-2">
         <button type="button" onClick={onMagicLink} className={QUIET_BUTTON}>
-          Enviarme un enlace mágico
+          Entrar con un enlace por email
         </button>
         <p className="[font:var(--text-small)] text-ink-muted">
           Te llegará un enlace al correo para entrar sin contraseña. Caduca en 15 minutos.
@@ -596,6 +603,22 @@ function LinkSent({
   onResend: () => void
   onPassword: () => void
 }) {
+  // Reenviar waits for the cooldown before it can be pressed again; the count starts when the
+  // link is sent, and again each time Reenviar is pressed.
+  // The count is read against a deadline, so a late tick never drifts the count.
+  const [resendAt, setResendAt] = useState(() => Date.now() + RESEND_COOLDOWN_SECONDS * 1000)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const seconds = Math.max(0, Math.ceil((resendAt - now) / 1000))
+  const resend = () => {
+    setResendAt(Date.now() + RESEND_COOLDOWN_SECONDS * 1000)
+    setNow(Date.now())
+    onResend()
+  }
+
   return (
     <>
       <button
@@ -611,14 +634,17 @@ function LinkSent({
         <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
           Revisa tu correo
         </h1>
-        <p className="[font:var(--text-body)] text-ink-muted">
-          Te hemos enviado un enlace para entrar a tu correo del equipo. Caduca en 15 minutos.
-        </p>
+        <p className="[font:var(--text-body)] text-ink-muted">{SENT_MESSAGE}</p>
       </div>
 
       <div className="flex flex-col gap-4">
-        <button type="button" onClick={onResend} className={PRIMARY_BUTTON}>
-          Reenviar enlace
+        <button
+          type="button"
+          disabled={seconds > 0}
+          onClick={resend}
+          className={`${PRIMARY_BUTTON} disabled:pointer-events-none disabled:opacity-40`}
+        >
+          {seconds > 0 ? `Reenviar en ${seconds} s` : 'Reenviar'}
         </button>
         <button
           type="button"
@@ -635,14 +661,15 @@ function LinkSent({
 function MagicLinkSignIn({
   headingRef,
   onBack,
-  onSent,
+  onRequest,
 }: {
   headingRef: HeadingRef
   onBack: () => void
-  onSent: () => void
+  // Asks for the link. The page moves to the sent view, or tells a refusal in its toast.
+  onRequest: (email: string, rememberDevice: boolean) => void
 }) {
-  // No sign-in service yet: submitting only moves on to the "sent" view.
   const [error, setError] = useState<string>()
+  const [rememberDevice, setRememberDevice] = useState(savedRememberDevice)
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -650,7 +677,7 @@ function MagicLinkSignIn({
     const message = errorOf(validateEmail(readField(form, 'email')))
     setError(message)
     if (message) return focusField(form, 'email')
-    onSent()
+    onRequest(readField(form, 'email'), rememberDevice)
   }
 
   return (
@@ -669,7 +696,7 @@ function MagicLinkSignIn({
           Iniciar sesión
         </h1>
         <p className="[font:var(--text-body)] text-ink-muted">
-          Usa el correo y la contraseña de tu cuenta del equipo.
+          Te llegará un enlace al correo para entrar sin contraseña.
         </p>
       </div>
 
@@ -686,6 +713,20 @@ function MagicLinkSignIn({
           error={error}
           onEdit={() => setError(undefined)}
         />
+
+        <label className="flex items-center gap-3 [font:var(--text-small)] text-ink">
+          <input
+            type="checkbox"
+            name="rememberDevice"
+            checked={rememberDevice}
+            onChange={(event) => {
+              setRememberDevice(event.currentTarget.checked)
+              saveRememberDevice(event.currentTarget.checked)
+            }}
+            className="size-5 shrink-0 accent-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+          />
+          Recordar este dispositivo
+        </label>
 
         <button type="submit" className={QUIET_BUTTON}>
           <MailIcon />
@@ -829,6 +870,23 @@ export function LoginPage({
   // Every message is a new toast, so a repeated refusal plays its animation again.
   const showToast = (message: string) => setToast({ id: ++toastSeq.current, message })
 
+  // The magic link: the email and the remember choice are kept for Reenviar. A refusal stays
+  // on the form with a toast; an answer for a form the visitor has left is dropped.
+  const [magic, setMagic] = useState<{ email: string; rememberDevice: boolean }>()
+  const requestLink = async (email: string, rememberDevice: boolean) => {
+    setMagic({ email, rememberDevice })
+    const id = ++attempt.current
+    const outcome = await requestMagicLink(email, rememberDevice)
+    if (id !== attempt.current) return
+    if (!outcome.ok) return showToast(requestRefusalMessage(outcome.kind))
+    changeView('sent')
+  }
+  const resendLink = async () => {
+    if (!magic) return
+    const outcome = await requestMagicLink(magic.email, magic.rememberDevice)
+    if (!outcome.ok) showToast(requestRefusalMessage(outcome.kind))
+  }
+
   useEffect(
     () => () => {
       clearTimeout(leaveTimer.current)
@@ -969,8 +1027,8 @@ export function LoginPage({
         {view === 'magic' && (
           <MagicLinkSignIn
             headingRef={headingRef}
-            onBack={() => changeView('email')}
-            onSent={() => changeView('sent')}
+            onBack={() => leaveForm('email')}
+            onRequest={requestLink}
           />
         )}
         {view === 'lock' && <LockView headingRef={headingRef} />}
@@ -979,7 +1037,7 @@ export function LoginPage({
           <LinkSent
             headingRef={headingRef}
             onBack={() => changeView('magic')}
-            onResend={() => changeView('magic')}
+            onResend={resendLink}
             onPassword={() => changeView('email')}
           />
         )}

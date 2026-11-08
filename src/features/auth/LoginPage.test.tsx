@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { LoginPage } from './LoginPage'
 import { UNAVAILABLE_MESSAGE, type AuthOutcome } from './api'
 import { LOADING_MS, LOCK_MS, TOAST_EXIT_MS, TOAST_MS } from './sign-in-timing'
@@ -319,7 +319,7 @@ describe('LoginPage', () => {
 
     it('leaves the magic link email field without an eye button', () => {
       openEmailView()
-      fireEvent.click(screen.getByRole('button', { name: 'Enviarme un enlace mágico' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Entrar con un enlace por email' }))
 
       expect(screen.queryByRole('button', { name: 'Mostrar contraseña' })).toBeNull()
     })
@@ -356,7 +356,7 @@ describe('LoginPage', () => {
 
       const submit = screen.getByRole('button', { name: 'Iniciar sesión' }) as HTMLButtonElement
       expect(submit.type).toBe('submit')
-      expect(screen.getByRole('button', { name: 'Enviarme un enlace mágico' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Entrar con un enlace por email' })).toBeTruthy()
       expect(screen.getByRole('button', { name: '¿Olvidaste la contraseña?' })).toBeTruthy()
       expect(screen.getByText(/Caduca en 15 minutos/)).toBeTruthy()
     })
@@ -386,10 +386,10 @@ describe('LoginPage', () => {
     describe('magic link view', () => {
       const openMagicView = () => {
         openEmailView()
-        fireEvent.click(screen.getByRole('button', { name: 'Enviarme un enlace mágico' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Entrar con un enlace por email' }))
       }
 
-      it('opens from "Enviarme un enlace mágico" with only the email field', () => {
+      it('opens from "Entrar con un enlace por email" with only the email field', () => {
         openMagicView()
 
         expect(screen.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeTruthy()
@@ -407,7 +407,7 @@ describe('LoginPage', () => {
           name: 'Enviar enlace mágico',
         }) as HTMLButtonElement
         expect(send.type).toBe('submit')
-        expect(screen.queryByRole('button', { name: 'Enviarme un enlace mágico' })).toBeNull()
+        expect(screen.queryByRole('button', { name: 'Entrar con un enlace por email' })).toBeNull()
       })
 
       it('moves focus to the heading and goes back to the password view with "Volver"', () => {
@@ -429,55 +429,62 @@ describe('LoginPage', () => {
     })
 
     describe('link sent view', () => {
-      const openSentView = () => {
+      const openSentView = async () => {
         openEmailView()
-        fireEvent.click(screen.getByRole('button', { name: 'Enviarme un enlace mágico' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Entrar con un enlace por email' }))
         const email = screen.getByLabelText('Correo electrónico') as HTMLInputElement
         fireEvent.change(email, { target: { value: 'ana@praza.es' } })
         fireEvent.submit(email.closest('form') as HTMLFormElement)
+        await waitFor(
+          () =>
+            expect(document.querySelector('[data-panel]')?.getAttribute('data-panel')).toBe('sent'),
+          { timeout: 5000 },
+        )
       }
 
-      it('opens when the magic link form is submitted', () => {
-        openSentView()
+      beforeEach(() => {
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(async () => new Response(null, { status: 202 })),
+        )
+      })
+
+      it('opens when the magic link form is submitted', async () => {
+        await openSentView()
 
         expect(screen.getByRole('heading', { level: 1, name: 'Revisa tu correo' })).toBeTruthy()
-        expect(screen.getByText(/Te hemos enviado un enlace/)).toBeTruthy()
+        expect(
+          screen.getByText(/Si el email pertenece al equipo, te hemos enviado un enlace/),
+        ).toBeTruthy()
         expect(screen.getByText(/Caduca en 15 minutos/)).toBeTruthy()
-        expect(document.querySelector('[data-panel]')?.getAttribute('data-panel')).toBe('sent')
         expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
       })
 
-      it('offers to resend the link or to use the password instead', () => {
-        openSentView()
+      it('offers Reenviar, held by its cooldown, or to use the password instead', async () => {
+        await openSentView()
 
-        const resend = screen.getByRole('button', { name: 'Reenviar enlace' }) as HTMLButtonElement
+        const resend = screen.getByRole('button', { name: 'Reenviar en 60 s' }) as HTMLButtonElement
         expect(resend.type).toBe('button')
+        expect(resend.disabled).toBe(true)
         expect(screen.getByRole('button', { name: 'Usar contraseña' })).toBeTruthy()
       })
 
-      it('goes back to the magic link view with "Reenviar enlace"', () => {
-        openSentView()
-
-        fireEvent.click(screen.getByRole('button', { name: 'Reenviar enlace' }))
-
-        expect(screen.getByRole('button', { name: 'Enviar enlace mágico' })).toBeTruthy()
-        expect(document.querySelector('[data-panel]')?.getAttribute('data-panel')).toBe('magic')
-      })
-
-      it('goes back to the magic link view with "Volver"', () => {
-        openSentView()
+      it('goes back to the magic link view with "Volver"', async () => {
+        await openSentView()
 
         fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
 
-        expect(screen.getByRole('button', { name: 'Enviar enlace mágico' })).toBeTruthy()
+        expect(
+          await screen.findByRole('button', { name: 'Enviar enlace mágico' }, { timeout: 5000 }),
+        ).toBeTruthy()
       })
 
-      it('goes to the password view with "Usar contraseña"', () => {
-        openSentView()
+      it('goes to the password view with "Usar contraseña"', async () => {
+        await openSentView()
 
         fireEvent.click(screen.getByRole('button', { name: 'Usar contraseña' }))
 
-        expect(screen.getByLabelText('Contraseña')).toBeTruthy()
+        expect(await screen.findByLabelText('Contraseña', {}, { timeout: 5000 })).toBeTruthy()
       })
     })
 
@@ -557,7 +564,7 @@ describe('LoginPage', () => {
 
         it.each([
           ['Volver', 'options'],
-          ['Enviarme un enlace mágico', 'magic'],
+          ['Entrar con un enlace por email', 'magic'],
         ])('drops the answer when the visitor leaves with "%s"', async (name, expected) => {
           reducedMotion()
           const request = deferred()
