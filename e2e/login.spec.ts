@@ -9,7 +9,6 @@ const SESSION = {
 // answered here: a GET (the page itself) goes on to the server.
 const LOGIN_API = '**/api/v1/staff/auth/login'
 const ME_API = '**/api/v1/staff/auth/me'
-const REFRESH_API = '**/api/v1/staff/auth/refresh'
 const LOGOUT_API = '**/api/v1/staff/auth/logout'
 const SESSION_EXPIRED = JSON.stringify({
   error: { code: 'session_expired', message: 'Session expired' },
@@ -21,7 +20,7 @@ async function mockLogin(page: Page, answer: (route: Route) => Promise<void> | v
 }
 
 // The API's session is the cookies it sets. The tests keep it as one flag: a successful login
-// sets it, and /me, refresh and logout answer from it the way the API does.
+// sets it, and /me and logout answer from it the way the API does.
 let apiSignedIn = false
 
 // The staff API is never reached from these tests: every call is answered here.
@@ -43,9 +42,6 @@ test.beforeEach(async ({ page }) => {
           body: JSON.stringify(SESSION),
         })
       : route.fulfill({ status: 401, contentType: 'application/json', body: SESSION_EXPIRED }),
-  )
-  await page.route(REFRESH_API, (route) =>
-    route.fulfill({ status: 401, contentType: 'application/json', body: SESSION_EXPIRED }),
   )
   await page.route(LOGOUT_API, (route) => {
     apiSignedIn = false
