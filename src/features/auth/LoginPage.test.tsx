@@ -453,10 +453,8 @@ describe('LoginPage', () => {
         await openSentView()
 
         expect(screen.getByRole('heading', { level: 1, name: 'Revisa tu correo' })).toBeTruthy()
-        expect(
-          screen.getByText(/Si el email pertenece al equipo, te hemos enviado un enlace/),
-        ).toBeTruthy()
-        expect(screen.getByText(/Caduca en 15 minutos/)).toBeTruthy()
+        expect(screen.getByText(/Te hemos enviado un código y un enlace/)).toBeTruthy()
+        expect(screen.getByText(/Introduce el código o pulsa el enlace/)).toBeTruthy()
         expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
       })
 

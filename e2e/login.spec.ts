@@ -713,7 +713,7 @@ test.describe('link sent view', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Revisa tu correo' })).toBeVisible()
     await expect(
       page.getByText(
-        'Si el email pertenece al equipo, te hemos enviado un enlace. Caduca en 15 minutos.',
+        'Te hemos enviado un código y un enlace. Introduce el código o pulsa el enlace.',
       ),
     ).toBeVisible()
     await expect(page.getByRole('button', { name: 'Reenviar en 60 s' })).toBeDisabled()

@@ -11,8 +11,11 @@ export function csrfToken(): string {
   return match ? decodeURIComponent(match[1]) : ''
 }
 
-// Resolves with the response, or null when the API could not be reached.
-export async function send(path: string, init: RequestInit = {}): Promise<Response | null> {
+// What a call came back with: an answer, or why there was none. A network failure and a
+// timeout are real connection problems; an answer, whatever its status, is not.
+export type Attempt = Response | 'network' | 'timeout'
+
+export async function attempt(path: string, init: RequestInit = {}): Promise<Attempt> {
   const method = (init.method ?? 'GET').toUpperCase()
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (method !== 'GET') headers[CSRF_HEADER] = csrfToken()
@@ -23,7 +26,13 @@ export async function send(path: string, init: RequestInit = {}): Promise<Respon
       headers: { ...headers, ...(init.headers as Record<string, string> | undefined) },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
-  } catch {
-    return null
+  } catch (error) {
+    return error instanceof DOMException && error.name === 'TimeoutError' ? 'timeout' : 'network'
   }
+}
+
+// Resolves with the response, or null when the API could not be reached.
+export async function send(path: string, init: RequestInit = {}): Promise<Response | null> {
+  const result = await attempt(path, init)
+  return result instanceof Response ? result : null
 }

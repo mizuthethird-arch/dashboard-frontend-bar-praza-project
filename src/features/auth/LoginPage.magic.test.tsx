@@ -9,7 +9,7 @@ const json = (status: number, body?: unknown) =>
 const panel = () => document.querySelector('[data-panel]') as HTMLElement
 const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement
 const SLOW = { timeout: 5000 }
-const SENT = 'Si el email pertenece al equipo, te hemos enviado un enlace. Caduca en 15 minutos.'
+const SENT = 'Te hemos enviado un código y un enlace. Introduce el código o pulsa el enlace.'
 const COOLDOWN = 'Reenviar en 60 s'
 
 const allowMotion = () => vi.stubGlobal('matchMedia', () => ({ matches: false }))
