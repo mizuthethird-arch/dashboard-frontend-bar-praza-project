@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { PRIMARY_BUTTON, TEXT_ACTION } from './controls'
-import { forgetDevice, pinSignIn, type RememberedDevice } from './device'
+import { TEXT_ACTION } from './controls'
+import { pinSignIn, type RememberedDevice } from './device'
 import { SpinnerIcon } from './SpinnerIcon'
 
 export const REVOKED_NOTICE = 'Este dispositivo ya no está recordado. Entra con tu email.'
@@ -71,6 +71,7 @@ export function PinScreen({
   onDeviceGone,
   onNotify,
   onLocked,
+  onForget,
   initialLock,
   headingRef,
 }: {
@@ -86,6 +87,8 @@ export function PinScreen({
   // The API locked the device until this time (or with no end time), so a return to this
   // view starts locked.
   onLocked?: (until: Date | null) => void
+  // The visitor asks to forget this device: the page slides to its forget view.
+  onForget?: () => void
   // The lock the page kept from an earlier visit to this view; it wins over the device's.
   initialLock?: { until: Date | null } | null
   // The heading the page focuses when this view arrives.
@@ -100,21 +103,16 @@ export function PinScreen({
   })
   // Counts refused PINs: a new count draws the boxes again, so the shake plays every time.
   const [refusals, setRefusals] = useState(0)
-  const [forgetting, setForgetting] = useState(false)
-  const [forgetPending, setForgetPending] = useState(false)
   // The visitor chose to leave: the view is sliding out and takes no more input.
   const [leaving, setLeaving] = useState(false)
   // False once the view is leaving or gone, so an answer that arrives late is dropped.
   const active = useRef(true)
   const ownHeading = useRef<HTMLHeadingElement>(null)
   const pinHeading = headingRef ?? ownHeading
-  const forgetHeading = useRef<HTMLHeadingElement>(null)
   const firstKey = useRef<HTMLButtonElement>(null)
   const keypad = useRef<HTMLDivElement>(null)
   // Set when the keypad should take focus back as soon as it is on again.
   const wantsKeyFocus = useRef(false)
-  const forgetButton = useRef<HTMLButtonElement>(null)
-  const wantsForgetFocus = useRef(false)
 
   // A rate limit counts down one second at a time, then the keypad comes back on its own.
   useEffect(() => {
@@ -154,10 +152,10 @@ export function PinScreen({
           ? WRONG_ID
           : undefined
 
-  // Each view takes focus on its heading, so a screen reader starts reading from the top.
+  // The view takes focus on its heading when it opens, so a screen reader starts from the top.
   useEffect(() => {
-    ;(forgetting ? forgetHeading : pinHeading).current?.focus()
-  }, [forgetting, pinHeading])
+    pinHeading.current?.focus()
+  }, [pinHeading])
 
   // A disabled key cannot keep focus: once the keys are back on, the first one gets it, unless
   // the visitor has moved to a link meanwhile.
@@ -238,7 +236,6 @@ export function PinScreen({
   // The digits and Backspace also work from the physical keyboard. The listener is renewed in
   // the commit itself, so a key pressed right after a render never meets the last render's state.
   useLayoutEffect(() => {
-    if (forgetting) return
     const onKeyDown = (event: KeyboardEvent) => {
       // A held key would fill the whole PIN on its own.
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
@@ -248,64 +245,6 @@ export function PinScreen({
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
   })
-
-  const forget = async () => {
-    setForgetPending(true)
-    const forgotten = await forgetDevice()
-    if (forgotten) onDeviceGone?.()
-    if (!active.current) return
-    if (forgotten) return leave()
-    setForgetPending(false)
-    notify('No pudimos olvidar este dispositivo. Inténtalo de nuevo.')
-    wantsForgetFocus.current = true
-  }
-
-  // A disabled button cannot keep focus: after a refusal the button gets it back.
-  useEffect(() => {
-    if (forgetPending || !wantsForgetFocus.current) return
-    wantsForgetFocus.current = false
-    forgetButton.current?.focus()
-  }, [forgetPending])
-
-  if (forgetting) {
-    return (
-      <section className="flex flex-col gap-6" aria-labelledby="forget-title">
-        <h1
-          id="forget-title"
-          ref={forgetHeading}
-          tabIndex={-1}
-          className="[font:var(--text-heading)] outline-none"
-        >
-          ¿Olvidar este dispositivo?
-        </h1>
-        <p className="[font:var(--text-body)] text-ink-muted">
-          La próxima vez tendrás que entrar con email y contraseña.
-        </p>
-        {forgetPending ? (
-          <p role="status" className="text-center font-semibold">
-            Olvidando dispositivo…
-          </p>
-        ) : null}
-        <button
-          type="button"
-          ref={forgetButton}
-          disabled={forgetPending}
-          className={`${PRIMARY_BUTTON} disabled:pointer-events-none disabled:opacity-40`}
-          onClick={forget}
-        >
-          Olvidar dispositivo
-        </button>
-        <button
-          type="button"
-          disabled={forgetPending}
-          className={`${TEXT_ACTION} self-center underline disabled:pointer-events-none disabled:opacity-40`}
-          onClick={() => setForgetting(false)}
-        >
-          Cancelar
-        </button>
-      </section>
-    )
-  }
 
   return (
     <section className="flex flex-col gap-6" aria-labelledby="pin-title">
@@ -446,7 +385,7 @@ export function PinScreen({
           type="button"
           disabled={leaving}
           className={`${TEXT_ACTION} underline`}
-          onClick={() => setForgetting(true)}
+          onClick={() => onForget?.()}
         >
           Olvidar este dispositivo
         </button>

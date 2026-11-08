@@ -93,19 +93,15 @@ describe('PinScreen', () => {
     await waitFor(() => expect(onEmail).toHaveBeenCalledWith(REVOKED_NOTICE))
   })
 
-  it('asks before forgetting the device, and only then deletes it', async () => {
+  it('asks the page to show the forget view, and deletes nothing itself', () => {
     const fetchMock = answerPin(new Response(null, { status: 204 }))
-    const onEmail = vi.fn()
-    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={onEmail} />)
+    const onForget = vi.fn()
+    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} onForget={onForget} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Olvidar este dispositivo' }))
-    expect(screen.getByText('¿Olvidar este dispositivo?')).toBeTruthy()
+
+    expect(onForget).toHaveBeenCalledTimes(1)
     expect(fetchMock).not.toHaveBeenCalled()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Olvidar dispositivo' }))
-
-    await waitFor(() => expect(onEmail).toHaveBeenCalledWith())
-    expect(fetchMock.mock.calls[0][1]?.method).toBe('DELETE')
   })
 
   it('shows the attempts left in the plural while several tries remain', async () => {
@@ -247,25 +243,5 @@ describe('PinScreen', () => {
 
     expect(onEmail).toHaveBeenCalledTimes(1)
     expect(onEmail).toHaveBeenCalledWith()
-  })
-
-  it('Cancelar keeps the device, and a forget that the API refuses stays on the forget view', async () => {
-    const fetchMock = answerPin(json(500))
-    const onEmail = vi.fn()
-    const onNotify = vi.fn()
-    render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={onEmail} onNotify={onNotify} />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Olvidar este dispositivo' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
-    expect(screen.getByRole('heading', { name: 'Bienvenido de nuevo' })).toBeTruthy()
-    expect(fetchMock).not.toHaveBeenCalled()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Olvidar este dispositivo' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Olvidar dispositivo' }))
-
-    await waitFor(() => expect(onNotify).toHaveBeenCalled())
-    expect(screen.getByRole('heading', { name: '¿Olvidar este dispositivo?' })).toBeTruthy()
-    expect(onEmail).not.toHaveBeenCalled()
-    expect(fetchMock.mock.calls[0][1]?.method).toBe('DELETE')
   })
 })

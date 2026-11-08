@@ -233,3 +233,48 @@ describe('the PIN view writes a wrong PIN under the boxes, not in the toast', ()
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledTimes(1), SLOW)
   }, 15_000)
 })
+
+describe('the forget-device view slides like every other view', () => {
+  it('slides from the PIN view into the forget view, and focuses its heading', async () => {
+    render(<LoginPage authenticate={accept} pinDevice={DEVICE} />)
+
+    fireEvent.click(button('Olvidar este dispositivo'))
+
+    expect(panel().dataset.motion).toBe('leave')
+    await waitFor(() => expect(panel().dataset.panel).toBe('forget'), SLOW)
+    expect(panel().dataset.motion).toBe('enter')
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('heading', { name: '¿Olvidar este dispositivo?' }),
+      ),
+    )
+  })
+
+  it('slides back to the PIN view with Cancelar', async () => {
+    render(<LoginPage authenticate={accept} pinDevice={DEVICE} />)
+    fireEvent.click(button('Olvidar este dispositivo'))
+    await waitFor(() => expect(panel().dataset.panel).toBe('forget'), SLOW)
+
+    fireEvent.click(button('Cancelar'))
+
+    expect(panel().dataset.motion).toBe('leave')
+    await waitFor(() => expect(panel().dataset.panel).toBe('pin'), SLOW)
+  })
+
+  it('goes to the email form and takes the PIN option off once the device is forgotten', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 204 })),
+    )
+    render(<LoginPage authenticate={accept} pinDevice={DEVICE} />)
+    fireEvent.click(button('Olvidar este dispositivo'))
+    await waitFor(() => expect(panel().dataset.panel).toBe('forget'), SLOW)
+
+    fireEvent.click(button('Olvidar dispositivo'))
+
+    await waitFor(() => expect(panel().dataset.panel).toBe('email'), SLOW)
+    fireEvent.click(button('Volver'))
+    await waitFor(() => expect(panel().dataset.panel).toBe('options'), SLOW)
+    expect(button('Continuar con PIN').disabled).toBe(true)
+  })
+})
