@@ -1,16 +1,17 @@
 import { redirect } from 'react-router'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from './routes'
 import { readDevice } from './device'
-import { send, staffCall } from './http'
+import { send } from './http'
 
 // The staff session is the httpOnly cookies the API sets. The page cannot read them, so it
 // asks the API: GET /me is the only source of truth for whether the visitor is signed in.
 // Nothing about the session is kept in JavaScript memory, localStorage or sessionStorage.
 
-// Signed in when /me answers 200. A 401 gets one refresh and one retry inside staffCall;
-// anything else is signed out.
+// Signed in only when /me answers 200. Any other answer is signed out. There is no refresh
+// here: a remembered device cookie must never open a session, so the API is not asked to
+// renew one.
 export async function isSignedIn(): Promise<boolean> {
-  return (await staffCall('/me'))?.status === 200
+  return (await send('/me'))?.status === 200
 }
 
 // Route loader for every protected route. It runs on every navigation, including Back and

@@ -1,4 +1,4 @@
-import { staffCall } from './http'
+import { send } from './http'
 
 // The remembered device, as the PIN screen shows it. The token itself is an HttpOnly cookie
 // (__Secure-bp_dev): the page never sees it, and nothing about it is kept in the browser.
@@ -66,7 +66,7 @@ function errorCode(body: unknown): string | undefined {
 // Asks the API whether this browser has a remembered device. An unreachable API, or any
 // answer the page does not know, counts as no remembered device.
 export async function readDevice(): Promise<DeviceState> {
-  const response = await staffCall('/device', { cache: 'no-store' }, { refresh: false })
+  const response = await send('/device', { cache: 'no-store' })
   if (response?.status === 401) return { kind: 'revoked' }
   if (response?.status !== 200) return { kind: 'none' }
   const device = toDevice(await bodyOf(response))
@@ -74,15 +74,11 @@ export async function readDevice(): Promise<DeviceState> {
 }
 
 export async function pinSignIn(pin: string): Promise<PinOutcome> {
-  const response = await staffCall(
-    '/pin',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin }),
-    },
-    { refresh: false },
-  )
+  const response = await send('/pin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pin }),
+  })
   if (!response) return { ok: false, kind: 'unreachable' }
   if (response.ok) return { ok: true }
 
@@ -111,7 +107,7 @@ export async function pinSignIn(pin: string): Promise<PinOutcome> {
 
 // Forgets this device on the API, which revokes it and clears its cookie.
 export async function forgetDevice(): Promise<boolean> {
-  const response = await staffCall('/device', { method: 'DELETE' }, { refresh: false })
+  const response = await send('/device', { method: 'DELETE' })
   // 401 and 404 mean the API no longer has this device, which is what was asked for.
   return response !== null && [204, 401, 404].includes(response.status)
 }

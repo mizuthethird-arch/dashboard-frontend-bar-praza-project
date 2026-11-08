@@ -49,30 +49,15 @@ describe('isSignedIn', () => {
     expect(calls[0].init.credentials).toBe('include')
   })
 
-  it('refreshes once on 401, then asks /me again', async () => {
-    // The first /me is refused, the refresh is accepted, the second /me is a 200.
+  it('is signed out on 401 and never calls the refresh endpoint, even when it would succeed', async () => {
+    // A remembered device cookie must not open a session: the refresh is never asked.
     const answers = [401, 204, 200]
     const calls = stubApi(() => answers.shift() ?? 500)
 
-    expect(await isSignedIn()).toBe(true)
+    expect(await isSignedIn()).toBe(false)
     expect(calls.map((call) => `${call.method} ${call.path}`)).toEqual([
       'GET /api/v1/staff/auth/me',
-      'POST /api/v1/staff/auth/refresh',
-      'GET /api/v1/staff/auth/me',
     ])
-  })
-
-  it('is signed out when the refresh is refused, and does not ask /me again', async () => {
-    const calls = stubApi(() => 401)
-
-    expect(await isSignedIn()).toBe(false)
-    expect(calls.filter((call) => call.path.endsWith('/me'))).toHaveLength(1)
-  })
-
-  it('is signed out when /me is still 401 after a successful refresh', async () => {
-    stubApi((path) => (path.endsWith('/refresh') ? 204 : 401))
-
-    expect(await isSignedIn()).toBe(false)
   })
 
   it('does not try a refresh on any answer other than 401', async () => {
@@ -86,23 +71,6 @@ describe('isSignedIn', () => {
     stubApi(() => new TypeError('Failed to fetch'))
 
     expect(await isSignedIn()).toBe(false)
-  })
-
-  it('sends the CSRF token from the bp_csrf cookie on the refresh, decoded', async () => {
-    document.cookie = 'bp_csrf=abc%3Ddef; path=/'
-    const calls = stubApi((path) => (path.endsWith('/me') ? 401 : 204))
-
-    await isSignedIn()
-    const refresh = calls.find((call) => call.path.endsWith('/refresh')) as Call
-    expect(headerOf(refresh, 'X-CSRF-Token')).toBe('abc=def')
-  })
-
-  it('sends an empty CSRF token when the cookie is missing', async () => {
-    const calls = stubApi(() => 401)
-
-    await isSignedIn()
-    const refresh = calls.find((call) => call.path.endsWith('/refresh')) as Call
-    expect(headerOf(refresh, 'X-CSRF-Token')).toBe('')
   })
 
   it('keeps nothing in browser storage', async () => {
