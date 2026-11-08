@@ -25,14 +25,15 @@ const timeFormat = new Intl.DateTimeFormat('es-ES', {
 })
 
 function attemptsText(left: number): string {
-  if (left === 1) return 'PIN incorrecto. Te queda 1 intento antes de bloquear el acceso.'
-  return `PIN incorrecto. Te quedan ${left} intentos antes de bloquear el acceso.`
+  if (left === 1) return 'PIN incorrecto. Te queda 1 intento.'
+  return `PIN incorrecto. Te quedan ${left} intentos.`
 }
 
 type Status =
   | { kind: 'idle' }
-  // The last PIN was refused: the boxes show it until the next digit.
-  | { kind: 'wrong' }
+  // The last PIN was refused: the boxes show it, and the message says how many tries are left,
+  // until the next digit.
+  | { kind: 'wrong'; attemptsLeft: number }
   | { kind: 'locked'; until: Date | null }
   | { kind: 'cooling'; seconds: number }
 
@@ -61,7 +62,8 @@ function BackspaceIcon() {
 
 // The PIN panel for a remembered device. The sign-in page draws it as one of its views, so it
 // slides in and out like the others. The sign-in itself is the server's cookies: the panel
-// sends the four digits, and a refusal is told in the page's toast through onNotify.
+// sends the four digits. A wrong PIN is written under the boxes; other refusals go to the
+// page's toast through onNotify.
 export function PinScreen({
   device,
   onSignedIn,
@@ -204,7 +206,8 @@ export function PinScreen({
     // A success leaves the keys off: the route is about to move on.
     if (outcome.ok) return onSignedIn()
     setPending(false)
-    setDigits('')
+    // A wrong PIN stays on the boxes until the next digit; any other refusal clears them.
+    if (outcome.kind !== 'wrong') setDigits('')
     if (outcome.kind === 'locked') return setStatus({ kind: 'locked', until: outcome.lockedUntil })
     if (outcome.kind === 'revoked') return leave(REVOKED_NOTICE)
     if (outcome.kind === 'rate-limited') {
@@ -214,19 +217,20 @@ export function PinScreen({
     }
     wantsKeyFocus.current = true
     if (outcome.kind === 'wrong') {
-      notify(attemptsText(outcome.attemptsLeft))
       setRefusals((count) => count + 1)
-      return setStatus({ kind: 'wrong' })
+      return setStatus({ kind: 'wrong', attemptsLeft: outcome.attemptsLeft })
     }
     notify(CONNECTION_MESSAGE)
   }
 
   const press = (key: string) => {
     if (disabled) return
-    // The mark on the boxes is about the last attempt: it ends when the next one starts.
+    // The mark on the boxes is about the last attempt: it ends when the next one starts, and
+    // the next attempt starts from empty.
+    const base = wrong ? '' : digits
     if (wrong) setStatus({ kind: 'idle' })
-    if (key === 'back') return setDigits((current) => current.slice(0, -1))
-    const next = digits + key
+    if (key === 'back') return setDigits(base.slice(0, -1))
+    const next = base + key
     setDigits(next)
     if (next.length === PIN_LENGTH) void submit(next)
   }
@@ -362,9 +366,9 @@ export function PinScreen({
           <p role="status" className="sr-only">
             {digits.length} de {PIN_LENGTH} dígitos introducidos
           </p>
-          {wrong ? (
-            <p id={WRONG_ID} className="sr-only">
-              El último PIN era incorrecto.
+          {status.kind === 'wrong' ? (
+            <p id={WRONG_ID} className="text-center font-semibold text-vino">
+              {attemptsText(status.attemptsLeft)}
             </p>
           ) : null}
         </>
