@@ -25,6 +25,18 @@ describe('forgetDevice', () => {
     expect(await forgetDevice()).toBe(false)
   })
 
+  it('sends DELETE to the device path with the cookies, so the API revokes the device', async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await forgetDevice()
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/api/v1/staff/auth/device')
+    expect(init.method).toBe('DELETE')
+    expect(init.credentials).toBe('include')
+  })
+
   it('does not count an unreachable API as forgotten', async () => {
     vi.stubGlobal(
       'fetch',
