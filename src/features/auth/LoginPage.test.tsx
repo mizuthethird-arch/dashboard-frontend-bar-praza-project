@@ -538,7 +538,7 @@ describe('LoginPage', () => {
           await signIn(undefined, 0, authenticate)
 
           expect(authenticate).toHaveBeenCalledTimes(1)
-          expect(authenticate).toHaveBeenCalledWith('ana@praza.es', 'una-clave-larga-1')
+          expect(authenticate).toHaveBeenCalledWith('ana@praza.es', 'una-clave-larga-1', false)
         })
 
         it('keeps the form on screen, busy, until the API has answered', async () => {
@@ -728,7 +728,7 @@ describe('LoginPage', () => {
           submitForm()
           await flush()
 
-          expect(authenticate).toHaveBeenLastCalledWith('ana@praza.es', 'otra-clave-larga-2')
+          expect(authenticate).toHaveBeenLastCalledWith('ana@praza.es', 'otra-clave-larga-2', false)
           expect(panel().dataset.panel).toBe('lock')
           expect(screen.queryByRole('alert')).toBeNull()
         })

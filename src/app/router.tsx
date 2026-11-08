@@ -1,7 +1,7 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { LoginRoute } from '../features/auth/LoginRoute'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from '../features/auth/routes'
-import { redirectIfSignedIn, requireSession } from '../features/auth/session'
+import { loginEntry, requireSession } from '../features/auth/session'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
@@ -12,7 +12,7 @@ export const routes: RouteObject[] = [
   {
     path: LOGIN_ROUTE,
     element: <LoginRoute />,
-    loader: redirectIfSignedIn,
+    loader: loginEntry,
     HydrateFallback: () => null,
   },
   // The address the login used to have keeps working.

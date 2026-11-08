@@ -52,6 +52,7 @@ describe('login request', () => {
     expect(JSON.parse(init.body as string)).toEqual({
       email: 'ana@praza.es',
       password: 'una-clave-larga-1',
+      remember_device: false,
     })
   })
 
@@ -63,6 +64,7 @@ describe('login request', () => {
     expect(JSON.parse(initOf(fetchMock).body as string)).toEqual({
       email: 'ana@praza.es',
       password: '  clave con espacios  ',
+      remember_device: false,
     })
   })
 

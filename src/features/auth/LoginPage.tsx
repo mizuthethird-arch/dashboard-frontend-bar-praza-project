@@ -395,7 +395,7 @@ function EmailSignIn({
   headingRef: HeadingRef
   onBack: () => void
   onMagicLink: () => void
-  onSignIn: (email: string, password: string) => Promise<AuthOutcome>
+  onSignIn: (email: string, password: string, rememberDevice: boolean) => Promise<AuthOutcome>
 }) {
   // While the API answers the form stays on screen, busy. A refusal leaves it as it was
   // (no view swap), with the email kept and the password emptied.
@@ -421,7 +421,11 @@ function EmailSignIn({
     busy.current = true
     setPending(true)
     setRefused(false)
-    const outcome = await onSignIn(readField(form, 'email'), readField(form, 'password'))
+    const outcome = await onSignIn(
+      readField(form, 'email'),
+      readField(form, 'password'),
+      rememberDevice,
+    )
     // An accepted sign-in stays busy while the form slides out.
     if (outcome.ok) return
     busy.current = false
@@ -770,9 +774,12 @@ function Toast({ message, onClosed }: { message: string; onClosed: () => void })
 export function LoginPage({
   authenticate,
   onSignedIn,
+  notice,
 }: {
-  authenticate: (email: string, password: string) => Promise<AuthOutcome>
+  authenticate: (email: string, password: string, rememberDevice: boolean) => Promise<AuthOutcome>
   onSignedIn?: () => void
+  // Shown once when the page opens, e.g. why the remembered device is no longer accepted.
+  notice?: string
 }) {
   const [view, setView] = useState<View>('options')
   const [motion, setMotion] = useState<Motion>('rest')
@@ -782,7 +789,9 @@ export function LoginPage({
   // Counts sign-in attempts: an answer for an old attempt, or one that arrives after the
   // page was left, is ignored. The toast id makes a repeated refusal a new toast.
   const attempt = useRef(0)
-  const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
+  const [toast, setToast] = useState<{ id: number; message: string } | null>(() =>
+    notice ? { id: 0, message: notice } : null,
+  )
 
   useEffect(
     () => () => {
@@ -813,9 +822,13 @@ export function LoginPage({
 
   // Resolves with the API's answer. Acceptance begins the sequence; a refusal stays on the
   // form: no view swap, only a toast.
-  const startSignIn = async (email: string, password: string): Promise<AuthOutcome> => {
+  const startSignIn = async (
+    email: string,
+    password: string,
+    rememberDevice: boolean,
+  ): Promise<AuthOutcome> => {
     const id = ++attempt.current
-    const outcome = await authenticate(email, password).catch((): AuthOutcome => ({
+    const outcome = await authenticate(email, password, rememberDevice).catch((): AuthOutcome => ({
       ok: false,
       message: UNAVAILABLE_MESSAGE,
     }))

@@ -1,21 +1,49 @@
-import { useNavigate } from 'react-router'
+import { useState } from 'react'
+import { useLoaderData, useNavigate } from 'react-router'
 import { login, type AuthOutcome } from './api'
 import { LoginPage } from './LoginPage'
+import { PinScreen, REVOKED_NOTICE } from './PinScreen'
+import type { loginEntry } from './session'
 
 // The page does not know the API or the router: the route gives it the sign-in call and
 // tells it where a finished sign-in leads. The session is the API's cookies, so nothing is
 // kept here: the dashboard's guard asks /me before it shows anything.
-async function authenticate(email: string, password: string): Promise<AuthOutcome> {
-  const result = await login(email, password)
+async function authenticate(
+  email: string,
+  password: string,
+  rememberDevice: boolean,
+): Promise<AuthOutcome> {
+  const result = await login(email, password, rememberDevice)
   return result.ok ? { ok: true } : result
 }
 
+// With a remembered device the PIN screen comes first; "No soy yo" or a refused device falls
+// back to the email form, with a notice when the device was refused.
 export function LoginRoute() {
   const navigate = useNavigate()
+  const { device } = useLoaderData<typeof loginEntry>()
+  const [useEmail, setUseEmail] = useState(false)
+  const [notice, setNotice] = useState<string>()
+  const goHome = () => navigate('/dashboard', { replace: true })
+
+  if (device.kind === 'remembered' && !useEmail) {
+    return (
+      <PinScreen
+        device={device.device}
+        onSignedIn={goHome}
+        onEmail={(message) => {
+          setNotice(message)
+          setUseEmail(true)
+        }}
+      />
+    )
+  }
+
   return (
     <LoginPage
       authenticate={authenticate}
-      onSignedIn={() => navigate('/dashboard', { replace: true })}
+      onSignedIn={goHome}
+      notice={notice ?? (device.kind === 'revoked' ? REVOKED_NOTICE : undefined)}
     />
   )
 }
