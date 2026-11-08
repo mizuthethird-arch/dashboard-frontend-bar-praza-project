@@ -1063,9 +1063,7 @@ export function LoginPage({
     setCodePending(false)
     if (id !== attempt.current) return
     if (outcome.ok) {
-      const home = homeFor(outcome.session.staff.role)
-      if (!home) return setCodeState('no-access')
-      landing.current = home
+      landing.current = homeFor(outcome.session.staff.role)
       setToast(null)
       return changeView('lock')
     }

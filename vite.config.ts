@@ -21,11 +21,12 @@ export default defineConfig({
   test: {
     // Vitest owns the unit tests in src. The Playwright suite runs a real browser.
     exclude: [...configDefaults.exclude, 'e2e/**'],
+    setupFiles: ['src/test-setup.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       // Tests, type declarations and the browser entry point (it only mounts the app).
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/main.tsx'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/main.tsx', 'src/test-setup.ts'],
       reporter: ['text', 'html'],
       // The project floor: a drop below 98% fails `pnpm test:coverage` and CI.
       thresholds: {

@@ -14,13 +14,12 @@ export function magicLinkLoader() {
   return { token: takeMagicToken() }
 }
 
-// Where a role lands once the link is good. The blueprint names the roles by key: owner
-// (Encargado) goes to the dashboard; kitchen (Cocina) and floor (Sala y barra) to the console.
-// Any other role has no panel, so it is refused rather than guessed at.
-export function homeFor(role: string): string | undefined {
-  if (role === 'owner') return DASHBOARD_ROUTE
+// Where a signed-in visitor lands. The API has already decided panel access: a visitor without it
+// gets 403 and never reaches this. Kitchen (Cocina) and floor (Sala y barra) go to the console;
+// everyone else goes to the dashboard.
+export function homeFor(role: string): string {
   if (role === 'kitchen' || role === 'floor') return CONSOLE_ROUTE
-  return undefined
+  return DASHBOARD_ROUTE
 }
 
 // An iPhone or iPad page that is not the installed app. Links open in Safari, and the installed

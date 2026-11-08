@@ -60,16 +60,14 @@ describe('the waiting login tab', () => {
     expect(goTo).not.toHaveBeenCalled()
   })
 
-  it('does not go anywhere for a role that has no home', async () => {
+  it('goes to the dashboard for any role other than kitchen and floor', async () => {
     answerMe(200, profile('bartender'))
     const goTo = vi.fn()
     render(<Waiting goTo={goTo} />)
 
     const other = signInElsewhere()
-    await settle()
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith('/dashboard'))
     other.close()
-
-    expect(goTo).not.toHaveBeenCalled()
   })
 
   it('checks the session again when the tab comes back into view', async () => {

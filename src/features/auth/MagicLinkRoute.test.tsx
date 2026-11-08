@@ -109,14 +109,13 @@ describe('MagicLinkRoute', () => {
     })
   })
 
-  it('does not send a visitor with a role it does not know into the panel', async () => {
+  it('sends any other role to the dashboard, because the API already checked panel access', async () => {
     answer(json(200, profile('bartender')))
     const router = openLink('#token=abc123')
 
-    expect(
-      await screen.findByText('Esta cuenta no tiene acceso al panel', {}, { timeout: 3000 }),
-    ).toBeTruthy()
-    expect(router.state.location.pathname).toBe(MAGIC_LINK_ROUTE)
+    await waitFor(() => expect(router.state.location.pathname).toBe(DASHBOARD_ROUTE), {
+      timeout: 3000,
+    })
   })
 
   it('tells the visitor the session is open when another tab takes it, and does not navigate', async () => {

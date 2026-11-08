@@ -15,11 +15,23 @@ export function csrfToken(): string {
 // timeout are real connection problems; an answer, whatever its status, is not.
 export type Attempt = Response | 'network' | 'timeout'
 
+// The CSRF cookie is missing before the first sign-in and after a refresh that failed (the
+// API clears it with the session). The API sets it again on GET /csrf, so ask for it first.
+async function ensureCsrfToken(): Promise<string> {
+  const current = csrfToken()
+  if (current !== '') return current
+  await fetch(`${AUTH_PATH}/csrf`, {
+    credentials: 'include',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+  return csrfToken()
+}
+
 export async function attempt(path: string, init: RequestInit = {}): Promise<Attempt> {
   const method = (init.method ?? 'GET').toUpperCase()
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (method !== 'GET') headers[CSRF_HEADER] = csrfToken()
   try {
+    if (method !== 'GET') headers[CSRF_HEADER] = await ensureCsrfToken()
     return await fetch(`${AUTH_PATH}${path}`, {
       ...init,
       credentials: 'include',
