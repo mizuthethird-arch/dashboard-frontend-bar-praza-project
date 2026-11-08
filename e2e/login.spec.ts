@@ -586,11 +586,23 @@ test.describe('view change', () => {
     await openLogin(page)
     const panel = page.locator('[data-panel]')
 
+    // Record the animation each motion state plays, so the check cannot race the 240 ms slide
+    // on a busy machine.
+    await panel.evaluate((el) => {
+      const names: string[] = []
+      ;(window as unknown as { __slide: string[] }).__slide = names
+      new MutationObserver(() => names.push(getComputedStyle(el).animationName)).observe(el, {
+        attributes: true,
+        attributeFilter: ['data-motion'],
+      })
+    })
+
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
-    expect(await panel.evaluate((el) => getComputedStyle(el).animationName)).toBe('panel-leave')
 
     await expect(page.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeVisible()
-    expect(await panel.evaluate((el) => getComputedStyle(el).animationName)).toBe('panel-enter')
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __slide: string[] }).__slide))
+      .toEqual(['panel-leave', 'panel-enter'])
 
     // Once it has arrived the panel sits still, fully opaque, with no sideways scroll.
     await expect.poll(() => panel.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
@@ -814,7 +826,11 @@ test.describe('login API', () => {
     const sent = await request
     expect(sent.method()).toBe('POST')
     expect(sent.headers()['content-type']).toContain('application/json')
-    expect(sent.postDataJSON()).toEqual({ email: 'ana@praza.es', password: 'una-clave-larga-1' })
+    expect(sent.postDataJSON()).toEqual({
+      email: 'ana@praza.es',
+      password: 'una-clave-larga-1',
+      remember_device: false,
+    })
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
   })
 
