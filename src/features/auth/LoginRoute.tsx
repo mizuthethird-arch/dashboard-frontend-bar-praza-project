@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { useLoaderData, useNavigate } from 'react-router'
+import { useLocation, useLoaderData, useNavigate } from 'react-router'
 import { login, type AuthOutcome } from './api'
 import { LoginPage } from './LoginPage'
 import { REVOKED_NOTICE } from './PinScreen'
@@ -19,11 +19,17 @@ async function authenticate(
   return result.ok ? { ok: true } : result
 }
 
+// What the page was sent here for. A finished password reset leaves its sessions closed, so the
+// remembered device is not offered: the email form opens, as a fresh sign-in needs.
+type Arrival = { passwordReset?: boolean; start?: 'reset' }
+
 // With a remembered device the page opens on its PIN view; a refused device falls back to the
 // email form inside the same page, with the reason in the toast.
 export function LoginRoute() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { device } = useLoaderData<typeof loginEntry>()
+  const arrival = (location.state ?? {}) as Arrival
   const goTo = useCallback((path: string) => navigate(path, { replace: true }), [navigate])
   // A sign-in that finished in another tab, or a visitor's home, both leave through goTo.
   useSignInElsewhere(goTo)
@@ -33,7 +39,8 @@ export function LoginRoute() {
       authenticate={authenticate}
       onSignedIn={(home = DASHBOARD_ROUTE) => goTo(home)}
       notice={device.kind === 'revoked' ? REVOKED_NOTICE : undefined}
-      pinDevice={device.kind === 'remembered' ? device.device : undefined}
+      pinDevice={!arrival.passwordReset && device.kind === 'remembered' ? device.device : undefined}
+      startView={arrival.start === 'reset' ? 'reset' : arrival.passwordReset ? 'email' : undefined}
     />
   )
 }

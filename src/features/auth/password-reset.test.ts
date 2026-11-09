@@ -22,7 +22,7 @@ describe('requestPasswordReset', () => {
     expect(await requestPasswordReset(' ana@praza.es ')).toEqual({ ok: true })
 
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
-    expect(url).toBe('/api/v1/auth/password/forgot')
+    expect(url).toBe('/api/v1/staff/auth/password/forgot')
     expect(init.method).toBe('POST')
     expect(init.credentials).toBe('include')
     expect((init.headers as Record<string, string>)['X-CSRF-Token']).toBe('tok')

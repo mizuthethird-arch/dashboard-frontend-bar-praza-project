@@ -455,7 +455,9 @@ describe('LoginPage', () => {
         expect(screen.getByRole('heading', { level: 1, name: 'Revisa tu correo' })).toBeTruthy()
         expect(screen.getByText(/Te hemos enviado un código y un enlace/)).toBeTruthy()
         expect(screen.getByText(/Introduce el código o pulsa el enlace/)).toBeTruthy()
-        expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
+        await waitFor(() =>
+          expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 })),
+        )
       })
 
       it('offers Reenviar, held by its cooldown, or to use the password instead', async () => {
