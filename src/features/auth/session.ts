@@ -1,5 +1,5 @@
 import { redirect } from 'react-router'
-import { DASHBOARD_ROUTE, LOGIN_ROUTE } from './routes'
+import { DASHBOARD_ROUTE, LOGIN_ROUTE, PIN_NEW_ROUTE } from './routes'
 import { readDevice } from './device'
 import { send } from './http'
 import { toSession, type StaffSession } from './api'
@@ -28,10 +28,24 @@ export async function readSession(): Promise<StaffSession | null> {
 }
 
 // Route loader for every protected route. It runs on every navigation, including Back and
-// Forward, so a cached page is never shown to a signed-out visitor.
-export async function requireSession() {
-  if (!(await isSignedIn())) throw redirect(LOGIN_ROUTE)
+// Forward, so a cached page is never shown to a signed-out visitor. A visitor with no PIN yet
+// is sent to set one first; /me says so with has_pin. Any other answer lets them through.
+export async function requireSession(args?: { request?: Request }) {
+  const response = await send('/me')
+  if (response?.status !== 200) throw redirect(LOGIN_ROUTE)
+  const path = args?.request ? new URL(args.request.url).pathname : ''
+  if (path !== PIN_NEW_ROUTE && (await hasNoPin(response))) throw redirect(PIN_NEW_ROUTE)
   return null
+}
+
+// True only when /me says the visitor has no PIN. A body that does not say is not a no.
+async function hasNoPin(response: Response): Promise<boolean> {
+  try {
+    const body = (await response.json()) as { has_pin?: unknown }
+    return body?.has_pin === false
+  } catch {
+    return false
+  }
 }
 
 // Route loader for the login page: a signed-in visitor is sent on to the dashboard.

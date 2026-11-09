@@ -9,9 +9,11 @@ import {
   DASHBOARD_ROUTE,
   LOGIN_ROUTE,
   MAGIC_LINK_ROUTE,
+  PIN_NEW_ROUTE,
 } from '../features/auth/routes'
 import { loginEntry, requireSession } from '../features/auth/session'
 import { ConsolePage } from '../features/console/ConsolePage'
+import { PinNewRoute } from '../features/auth/PinNewRoute'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
@@ -51,6 +53,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: DASHBOARD_ROUTE, element: <DashboardPage /> },
       { path: CONSOLE_ROUTE, element: <ConsolePage /> },
+      { path: PIN_NEW_ROUTE, element: <PinNewRoute /> },
     ],
   },
   { path: '*', element: <Navigate to={LOGIN_ROUTE} replace /> },

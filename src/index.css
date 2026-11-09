@@ -16,6 +16,31 @@ button:not(:disabled) {
   mix-blend-mode: normal;
 }
 
+/* Sign-in: the form fades out to the left and the protected home arrives from the right.
+   Only while sign-in marks the page (see sign-in-transition.ts), so a reduced-motion
+   reader never sees it. */
+@keyframes sign-in-leave {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--panel-shift) * -1));
+  }
+}
+
+@keyframes sign-in-enter {
+  from {
+    opacity: 0;
+    transform: translateX(var(--panel-shift));
+  }
+}
+
+html[data-sign-in]::view-transition-old(root) {
+  animation: sign-in-leave var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+html[data-sign-in]::view-transition-new(root) {
+  animation: sign-in-enter var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
 /* A reduced-motion preference wins over every transition and animation in the app.
    The override is deliberate: motion is removed entirely, never merely slowed. */
 @media (prefers-reduced-motion: reduce) {

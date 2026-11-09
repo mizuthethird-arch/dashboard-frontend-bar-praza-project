@@ -28,6 +28,7 @@ import { homeFor } from './magic-route'
 import { requestPasswordReset, resetRefusalMessage } from './password-reset'
 import { readSession } from './session'
 import { LOADING_MS, LOCK_MS, TOAST_EXIT_MS, TOAST_MS } from './sign-in-timing'
+import { PIN_NEW_ROUTE } from './routes'
 import {
   MAX_EMAIL_LENGTH,
   MAX_PASSWORD_LENGTH,
@@ -63,6 +64,7 @@ type View =
   | 'options'
   | 'pin'
   | 'forget'
+  | 'forgot-pin'
   | 'email'
   | 'magic'
   | 'sent'
@@ -824,13 +826,19 @@ function LinkSent({
 
 // The forgot-password request: an email, and a link that sets a new password is sent if the
 // email belongs to the team. A refusal is told in the toast and the form stays as it is.
-function PasswordResetRequest({
+function EmailRequest({
   headingRef,
+  title,
+  body,
+  submitLabel,
   onBack,
   onRequest,
   pending,
 }: {
   headingRef: HeadingRef
+  title: string
+  body: string
+  submitLabel: string
   onBack: () => void
   onRequest: (email: string) => void
   pending: boolean
@@ -859,11 +867,9 @@ function PasswordResetRequest({
 
       <div className="flex flex-col gap-2">
         <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
-          Restablecer contraseña
+          {title}
         </h1>
-        <p className="[font:var(--text-body)] text-ink-muted">
-          Escribe tu correo del equipo y te enviaremos un enlace para crear una contraseña nueva.
-        </p>
+        <p className="[font:var(--text-body)] text-ink-muted">{body}</p>
       </div>
 
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -884,7 +890,7 @@ function PasswordResetRequest({
           disabled={pending}
           className={`${PRIMARY_BUTTON} disabled:pointer-events-none disabled:opacity-40`}
         >
-          Enviar enlace
+          {submitLabel}
         </button>
       </form>
     </>
@@ -1174,8 +1180,11 @@ export function LoginPage({
   const [codePending, setCodePending] = useState(false)
   const codeInFlight = useRef(false)
   const landing = useRef<string>(undefined)
+  // True when the code on screen was asked for by "¿Olvidaste tu PIN?": the visitor then sets a PIN.
+  const pinIntent = useRef(false)
 
   const requestLink = async (email: string, rememberDevice: boolean) => {
+    pinIntent.current = false
     setMagic({ email, rememberDevice })
     setCodeState('open')
     const id = ++attempt.current
@@ -1208,7 +1217,7 @@ export function LoginPage({
     setCodePending(false)
     if (id !== attempt.current) return
     if (outcome.ok) {
-      landing.current = homeFor(outcome.session.staff.role)
+      landing.current = pinIntent.current ? PIN_NEW_ROUTE : homeFor(outcome.session.staff.role)
       setToast(null)
       return changeView('lock')
     }
@@ -1228,7 +1237,7 @@ export function LoginPage({
       // The request may have gone through: /me says whether the sign-in took.
       const session = await readSession()
       if (session) {
-        landing.current = homeFor(session.staff.role)
+        landing.current = pinIntent.current ? PIN_NEW_ROUTE : homeFor(session.staff.role)
         return changeView('lock')
       }
       return showToast(UNAVAILABLE_MESSAGE)
@@ -1239,6 +1248,20 @@ export function LoginPage({
   // The forgot-password request. A second press while it is on its way sends nothing.
   const [resetPending, setResetPending] = useState(false)
   const resetInFlight = useRef(false)
+  // The forgot-PIN request: the same code and link as the magic sign-in, marked to set a PIN.
+  const requestPinLink = async (email: string) => {
+    if (resetInFlight.current) return
+    resetInFlight.current = true
+    setResetPending(true)
+    setMagic({ email, rememberDevice: false })
+    setCodeState('open')
+    const outcome = await requestMagicLink(email, false)
+    resetInFlight.current = false
+    setResetPending(false)
+    if (!outcome.ok) return showToast(requestRefusalMessage(outcome.kind))
+    pinIntent.current = true
+    changeView('sent')
+  }
   const resetEmail = useRef('')
   const requestReset = async (email: string) => {
     if (resetInFlight.current) return
@@ -1371,6 +1394,7 @@ export function LoginPage({
             onDeviceGone={() => setDeviceGone(true)}
             onNotify={showToast}
             onForget={() => changeView('forget')}
+            onForgotPin={() => changeView('forgot-pin')}
           />
         )}
         {view === 'forget' && pinDevice && (
@@ -1394,9 +1418,23 @@ export function LoginPage({
             onSignIn={startSignIn}
           />
         )}
-        {view === 'reset' && (
-          <PasswordResetRequest
+        {view === 'forgot-pin' && (
+          <EmailRequest
             headingRef={headingRef}
+            title="Restablecer PIN"
+            body="Escribe tu correo del equipo y te enviaremos un enlace para crear un PIN nuevo."
+            submitLabel="Enviar enlace"
+            onBack={() => leaveForm('pin')}
+            onRequest={requestPinLink}
+            pending={resetPending}
+          />
+        )}
+        {view === 'reset' && (
+          <EmailRequest
+            headingRef={headingRef}
+            title="Restablecer contraseña"
+            body="Escribe tu correo del equipo y te enviaremos un enlace para crear una contraseña nueva."
+            submitLabel="Enviar enlace"
             onBack={() => leaveForm('email')}
             onRequest={requestReset}
             pending={resetPending}

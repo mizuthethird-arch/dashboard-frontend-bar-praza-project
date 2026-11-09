@@ -26,6 +26,7 @@ async function openCodeScreen() {
   })
   fireEvent.click(button('Enviar enlace mágico'))
   await waitFor(() => expect(panel().dataset.panel).toBe('sent'), SLOW)
+  await waitFor(() => expect(document.activeElement?.tagName).toBe('H1'), SLOW)
 }
 
 const paste = (box: HTMLInputElement, text: string) =>

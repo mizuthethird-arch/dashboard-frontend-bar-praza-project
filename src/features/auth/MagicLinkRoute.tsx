@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLoaderData, useNavigate } from 'react-router'
+import { goSignedIn } from './sign-in-transition'
 import { UNAVAILABLE_MESSAGE } from './api'
 import { announceLogin } from './cross-tab'
 import { PRIMARY_BUTTON } from './controls'
@@ -54,7 +55,7 @@ export function MagicLinkRoute() {
     if (!token || started.current) return
     started.current = true
 
-    const goHome = (role: string) => navigate(homeFor(role), { replace: true })
+    const goHome = (role: string) => goSignedIn(navigate, homeFor(role))
     const settle = async (outcome: MagicVerifyOutcome) => {
       if (!outcome.ok) {
         if (outcome.kind === 'network') {
