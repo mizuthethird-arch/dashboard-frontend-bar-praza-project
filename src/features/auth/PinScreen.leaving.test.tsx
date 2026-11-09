@@ -43,7 +43,7 @@ describe('PinScreen once the visitor has chosen to leave', () => {
 
     expect(fetchMock).not.toHaveBeenCalled()
     expect(button('1').disabled).toBe(true)
-    for (const name of ['Volver', '¿Olvidaste el PIN?', 'Usar correo y contraseña']) {
+    for (const name of ['Volver', '¿Olvidaste tu PIN?', 'Usar correo y contraseña']) {
       expect(button(name).disabled).toBe(true)
     }
   })
@@ -54,7 +54,7 @@ describe('PinScreen once the visitor has chosen to leave', () => {
 
     fireEvent.click(button('Usar correo y contraseña'))
     fireEvent.click(button('Volver'))
-    fireEvent.click(button('¿Olvidaste el PIN?'))
+    fireEvent.click(button('¿Olvidaste tu PIN?'))
 
     expect(onEmail).toHaveBeenCalledTimes(1)
   })

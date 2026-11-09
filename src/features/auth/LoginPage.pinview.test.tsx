@@ -95,7 +95,7 @@ describe('the PIN is a view of the sign-in panel', () => {
 
     fireEvent.click(button('Usar correo y contraseña'))
 
-    expect(button('¿Olvidaste el PIN?').disabled).toBe(true)
+    expect(button('¿Olvidaste tu PIN?').disabled).toBe(true)
     expect(button('Volver').disabled).toBe(true)
     await waitFor(() => expect(panel().dataset.panel).toBe('email'), SLOW)
     expect(panel().dataset.motion).toBe('enter')

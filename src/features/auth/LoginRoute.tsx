@@ -21,7 +21,7 @@ async function authenticate(
 
 // What the page was sent here for. A finished password reset leaves its sessions closed, so the
 // remembered device is not offered: the email form opens, as a fresh sign-in needs.
-type Arrival = { passwordReset?: boolean; start?: 'reset' }
+type Arrival = { passwordReset?: boolean; start?: 'reset' | 'email' }
 
 // With a remembered device the page opens on its PIN view; a refused device falls back to the
 // email form inside the same page, with the reason in the toast.
@@ -40,7 +40,7 @@ export function LoginRoute() {
       onSignedIn={(home = DASHBOARD_ROUTE) => goTo(home)}
       notice={device.kind === 'revoked' ? REVOKED_NOTICE : undefined}
       pinDevice={!arrival.passwordReset && device.kind === 'remembered' ? device.device : undefined}
-      startView={arrival.start === 'reset' ? 'reset' : arrival.passwordReset ? 'email' : undefined}
+      startView={arrival.start ?? (arrival.passwordReset ? 'email' : undefined)}
     />
   )
 }

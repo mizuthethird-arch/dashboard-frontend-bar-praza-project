@@ -39,7 +39,7 @@ describe('PinScreen', () => {
     expect(screen.getByText('Introduce tu PIN de 4 dígitos.')).toBeTruthy()
     expect(screen.getByRole('group', { name: 'PIN' }).children).toHaveLength(4)
     expect(screen.getByRole('button', { name: '0' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: '¿Olvidaste el PIN?' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '¿Olvidaste tu PIN?' })).toBeTruthy()
   })
 
   it('sends the visitor to the email form from the links', () => {
@@ -235,13 +235,31 @@ describe('PinScreen', () => {
     expect(screen.queryByText(/Podrás volver a intentarlo/)).toBeNull()
   })
 
-  it.each(['Volver', '¿Olvidaste el PIN?'])('"%s" goes to the email form', (name) => {
+  it('"Volver" goes to the email form', () => {
     const onEmail = vi.fn()
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={onEmail} />)
 
-    fireEvent.click(screen.getByRole('button', { name }))
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
 
     expect(onEmail).toHaveBeenCalledTimes(1)
     expect(onEmail).toHaveBeenCalledWith()
+  })
+
+  it('"¿Olvidaste tu PIN?" asks the page for the forgot-PIN request, and sends nothing', () => {
+    const onForgotPin = vi.fn()
+    const onEmail = vi.fn()
+    render(
+      <PinScreen
+        device={DEVICE}
+        onSignedIn={vi.fn()}
+        onEmail={onEmail}
+        onForgotPin={onForgotPin}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '¿Olvidaste tu PIN?' }))
+
+    expect(onForgotPin).toHaveBeenCalledTimes(1)
+    expect(onEmail).not.toHaveBeenCalled()
   })
 })

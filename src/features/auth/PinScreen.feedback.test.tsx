@@ -163,7 +163,7 @@ describe('PinScreen marks a wrong PIN on the boxes', () => {
 describe('PinScreen links and buttons have hover and press', () => {
   const links = [
     'Volver',
-    '¿Olvidaste el PIN?',
+    '¿Olvidaste tu PIN?',
     'Usar correo y contraseña',
     'Olvidar este dispositivo',
   ]

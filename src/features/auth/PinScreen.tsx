@@ -72,6 +72,7 @@ export function PinScreen({
   onNotify,
   onLocked,
   onForget,
+  onForgotPin,
   initialLock,
   headingRef,
 }: {
@@ -89,6 +90,8 @@ export function PinScreen({
   onLocked?: (until: Date | null) => void
   // The visitor asks to forget this device: the page slides to its forget view.
   onForget?: () => void
+  // The visitor forgot the PIN: the page offers a link to set a new one.
+  onForgotPin?: () => void
   // The lock the page kept from an earlier visit to this view; it wins over the device's.
   initialLock?: { until: Date | null } | null
   // The heading the page focuses when this view arrives.
@@ -280,6 +283,13 @@ export function PinScreen({
           {status.until ? (
             <p>Podrás volver a intentarlo a las {timeFormat.format(status.until)}</p>
           ) : null}
+          <button
+            type="button"
+            onClick={() => onForgotPin?.()}
+            className={`${TEXT_ACTION} underline`}
+          >
+            ¿Olvidaste tu PIN?
+          </button>
         </div>
       ) : (
         <>
@@ -334,10 +344,10 @@ export function PinScreen({
                 key={key}
                 type="button"
                 disabled={leaving}
-                onClick={() => leave()}
+                onClick={() => onForgotPin?.()}
                 className={`${TEXT_ACTION} text-center leading-tight underline underline-offset-2`}
               >
-                ¿Olvidaste el PIN?
+                ¿Olvidaste tu PIN?
               </button>
             )
           }
