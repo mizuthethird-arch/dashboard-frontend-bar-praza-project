@@ -7,6 +7,7 @@ import { DASHBOARD_ROUTE, LOGIN_ROUTE, PIN_NEW_ROUTE } from './routes'
 import { TOAST_EXIT_MS, TOAST_MS } from './sign-in-timing'
 
 const UNAVAILABLE = 'No pudimos conectar con el servidor. Inténtalo de nuevo en unos minutos.'
+const GENERIC = 'El PIN no es válido.'
 
 function openPinNew() {
   const router = createMemoryRouter(
@@ -21,11 +22,16 @@ function openPinNew() {
   return router
 }
 
-const submitPins = (pin: string) => {
-  fireEvent.change(screen.getByLabelText('Nuevo PIN'), { target: { value: pin } })
-  fireEvent.change(screen.getByLabelText('Repite el PIN'), { target: { value: pin } })
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar PIN' }))
+const typeDigits = (digits: string) => {
+  for (const digit of digits) fireEvent.click(screen.getByRole('button', { name: digit }))
 }
+
+const setPin = (pin: string) => {
+  typeDigits(pin)
+  typeDigits(pin)
+}
+
+const pending = () => new Promise<Response>(() => {})
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
@@ -45,7 +51,7 @@ describe('the set-PIN screen, its other paths', () => {
     )
     openPinNew()
 
-    submitPins('4821')
+    setPin('4821')
 
     expect(await screen.findByText(UNAVAILABLE)).toBeTruthy()
   })
@@ -60,28 +66,38 @@ describe('the set-PIN screen, its other paths', () => {
     )
     openPinNew()
 
-    submitPins('4821')
+    setPin('4821')
 
-    expect(await screen.findByText('El PIN no es válido.')).toBeTruthy()
+    expect(await screen.findByText(GENERIC)).toBeTruthy()
   })
 
-  it('a form sent again while the first request is on its way sends nothing more', async () => {
-    const fetchMock = vi.fn(async () => new Promise<Response>(() => {}))
+  it('pressing keys while the PIN is on its way sends nothing more', async () => {
+    const fetchMock = vi.fn(async () => pending())
     vi.stubGlobal('fetch', fetchMock)
     openPinNew()
 
-    fireEvent.change(screen.getByLabelText('Nuevo PIN'), { target: { value: '4821' } })
-    fireEvent.change(screen.getByLabelText('Repite el PIN'), { target: { value: '4821' } })
-    const form = document.querySelector('form') as HTMLFormElement
-    fireEvent.submit(form)
-    fireEvent.submit(form)
-
+    setPin('4821')
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    typeDigits('4821')
+    fireEvent.keyDown(document, { key: '4' })
+
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  it('a saved PIN with no session left goes to the home of an unknown role, the dashboard', async () => {
+  it('a digit typed after the repeat is complete does not start a second request', async () => {
+    const fetchMock = vi.fn(async () => pending())
+    vi.stubGlobal('fetch', fetchMock)
+    openPinNew()
+
+    setPin('4821')
+    fireEvent.keyDown(document, { key: '9' })
+
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('a PIN saved with no session left goes to the dashboard', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) =>
@@ -92,33 +108,70 @@ describe('the set-PIN screen, its other paths', () => {
     )
     const router = openPinNew()
 
-    submitPins('4821')
+    setPin('4821')
 
     await waitFor(() => expect(router.state.location.pathname).toBe(DASHBOARD_ROUTE))
   })
 
-  it('the PIN saved toast leaves by itself after its time', async () => {
+  it('the saved toast leaves by itself after its time', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Promise<Response>(() => {})),
-    )
-    openPinNew()
-    vi.stubGlobal(
-      'fetch',
       vi.fn(async (input: RequestInfo | URL) =>
-        String(input).endsWith('/staff/me/pin')
-          ? new Response(null, { status: 204 })
-          : new Promise<Response>(() => {}),
+        String(input).endsWith('/staff/me/pin') ? new Response(null, { status: 204 }) : pending(),
       ),
     )
+    openPinNew()
 
-    submitPins('4821')
+    setPin('4821')
     expect(await screen.findByText('PIN actualizado')).toBeTruthy()
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(TOAST_MS + TOAST_EXIT_MS + 50)
     })
     expect(screen.queryByText('PIN actualizado')).toBeNull()
+  })
+
+  it('unmounting while the toast waits for its timer leaves no pending update', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 429 })),
+    )
+    openPinNew()
+
+    setPin('4821')
+    await screen.findByText('Demasiados intentos. Espera unos minutos.')
+    cleanup()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TOAST_MS + TOAST_EXIT_MS + 50)
+    })
+  })
+
+  it('Volver during entry sends nothing', async () => {
+    const fetchMock = vi.fn(async () => pending())
+    vi.stubGlobal('fetch', fetchMock)
+    const router = openPinNew()
+
+    typeDigits('4821')
+    fireEvent.click(screen.getByRole('button', { name: /Volver/ }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(LOGIN_ROUTE))
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('hostile text typed as keys never reaches the boxes', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => pending()),
+    )
+    openPinNew()
+
+    for (const text of ['<script>', "' OR 1=1", 'Enter']) {
+      fireEvent.keyDown(document, { key: text })
+    }
+
+    expect(screen.getByRole('group', { name: 'PIN' }).textContent).toBe('')
   })
 })

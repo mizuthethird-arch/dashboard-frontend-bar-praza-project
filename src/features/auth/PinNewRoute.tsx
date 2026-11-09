@@ -1,70 +1,47 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { AuthShell, Toast } from './LoginPage'
-import { PRIMARY_BUTTON } from './controls'
+import { ArrowLeftIcon, AuthShell, Toast } from './LoginPage'
+import { TEXT_ACTION } from './controls'
 import { homeFor } from './magic-route'
-import { goSignedIn } from './sign-in-transition'
 import { SERVER_ERROR_MESSAGE } from './magic-link'
 import { setPin, type SetPinOutcome } from './pin-set'
+import { BackspaceIcon, KEY_CLASS } from './pin-keys'
 import { readSession } from './session'
+import { goSignedIn } from './sign-in-transition'
 import { LOGIN_ROUTE } from './routes'
 import { UNAVAILABLE_MESSAGE } from './api'
 
 const PIN_LENGTH = 4
+const INTRO = 'Tu enlace es válido. Introduce un PIN de 4 dígitos para entrar en este dispositivo.'
+const REPEAT = 'Repite tu PIN para confirmarlo.'
+const MISMATCH_MESSAGE = 'Los PIN no coinciden. Empieza de nuevo.'
 const RATE_MESSAGE = 'Demasiados intentos. Espera unos minutos.'
-const LENGTH_MESSAGE = `El PIN debe tener ${PIN_LENGTH} dígitos.`
-const MISMATCH_MESSAGE = 'Los PIN no coinciden.'
 const GENERIC_REASON = 'El PIN no es válido.'
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'back']
 
-// Each reason code the API gives for a weak PIN has a fixed sentence. Unknown codes get the
-// generic one, never the server's own text.
+/** Each reason code the API gives for a weak PIN has a fixed sentence; unknown codes get the generic one. */
 const REASON_MESSAGES: Record<string, string> = {
   sequential: 'Evita los números seguidos.',
   repeated: 'Evita repetir el mismo número.',
   common: 'Ese PIN es demasiado común.',
 }
 
-// Sets the visitor's own PIN. The PIN is kept only in the two fields until the answer comes
-// back; the fields are cleared when the request is refused for a weak PIN.
+/**
+ * Sets the visitor's own PIN in two entries: the first is kept in memory only until the repeat
+ * is typed, and both are cleared once the answer comes back or a repeat differs.
+ */
 export function PinNewRoute() {
   const navigate = useNavigate()
+  const [digits, setDigits] = useState('')
+  const [first, setFirst] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string>()
   const [reasons, setReasons] = useState<string[]>([])
   const [toast, setToast] = useState<{ id: number; message: string }>()
   const toastSeq = useRef(0)
   const inFlight = useRef(false)
-  const formRef = useRef<HTMLFormElement>(null)
 
   const showToast = (message: string) => setToast({ id: ++toastSeq.current, message })
-
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (inFlight.current) return
-    const form = event.currentTarget
-    const pin = (form.elements.namedItem('pin') as HTMLInputElement).value
-    const repeat = (form.elements.namedItem('repeat') as HTMLInputElement).value
-
-    setError(undefined)
-    setReasons([])
-    if (!/^\d{4}$/.test(pin)) return setError(LENGTH_MESSAGE)
-    if (pin !== repeat) return setError(MISMATCH_MESSAGE)
-
-    inFlight.current = true
-    setPending(true)
-    const outcome = await setPin(pin)
-    inFlight.current = false
-    setPending(false)
-
-    if (outcome.ok) {
-      showToast('PIN actualizado')
-      const session = await readSession()
-      goSignedIn(navigate, homeFor(session?.staff.role ?? ''))
-      return
-    }
-    report(outcome)
-    if (outcome.kind === 'weak') form.reset()
-  }
 
   const report = (outcome: Exclude<SetPinOutcome, { ok: true }>) => {
     if (outcome.kind === 'weak') {
@@ -78,56 +55,136 @@ export function PinNewRoute() {
     showToast(UNAVAILABLE_MESSAGE)
   }
 
+  const submit = async (pin: string) => {
+    inFlight.current = true
+    setPending(true)
+    const outcome = await setPin(pin)
+    inFlight.current = false
+    setPending(false)
+
+    if (outcome.ok) {
+      showToast('PIN actualizado')
+      const session = await readSession()
+      goSignedIn(navigate, homeFor(session?.staff.role ?? ''))
+      return
+    }
+    setFirst(null)
+    setDigits('')
+    report(outcome)
+  }
+
+  const press = (key: string) => {
+    if (pending || inFlight.current) return
+    if (key === 'back') return setDigits(digits.slice(0, -1))
+    const next = digits + key
+    setError(undefined)
+    setReasons([])
+    setDigits(next)
+    if (next.length < PIN_LENGTH) return
+    if (first === null) {
+      setFirst(next)
+      setDigits('')
+      return
+    }
+    if (next !== first) {
+      setError(MISMATCH_MESSAGE)
+      setFirst(null)
+      setDigits('')
+      return
+    }
+    void submit(next)
+  }
+
+  useLayoutEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+      if (/^[0-9]$/.test(event.key)) press(event.key)
+      else if (event.key === 'Backspace') press('back')
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  })
+
+  const invalid = error !== undefined || reasons.length > 0
+
   return (
     <AuthShell>
-      <div className="flex flex-col gap-6">
+      <section className="flex flex-col gap-6" aria-labelledby="pin-new-title">
+        <button
+          type="button"
+          onClick={() => navigate(LOGIN_ROUTE, { replace: true })}
+          className={`${TEXT_ACTION} -ml-2 flex items-center gap-2 self-start`}
+        >
+          <ArrowLeftIcon />
+          Volver
+        </button>
+
         <div className="flex flex-col gap-2">
-          <h1 className="[font:var(--text-heading)]">Crear PIN</h1>
+          <h1 id="pin-new-title" className="[font:var(--text-heading)]">
+            Crea tu PIN
+          </h1>
           <p className="[font:var(--text-body)] text-ink-muted">
-            Elige un PIN de {PIN_LENGTH} dígitos para entrar más rápido en este dispositivo.
+            {first === null ? INTRO : REPEAT}
           </p>
         </div>
 
-        <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-4">
-          <label className="flex flex-col gap-2 [font:var(--text-small)]">
-            Nuevo PIN
-            <input
-              name="pin"
-              type="password"
-              inputMode="numeric"
-              autoComplete="new-password"
-              maxLength={PIN_LENGTH}
-              className="h-control border-[length:var(--line-hair)] border-ink bg-paper px-6 text-center text-ink [font:var(--text-heading)]"
-            />
-          </label>
-          <label className="flex flex-col gap-2 [font:var(--text-small)]">
-            Repite el PIN
-            <input
-              name="repeat"
-              type="password"
-              inputMode="numeric"
-              autoComplete="new-password"
-              maxLength={PIN_LENGTH}
-              className="h-control border-[length:var(--line-hair)] border-ink bg-paper px-6 text-center text-ink [font:var(--text-heading)]"
-            />
-          </label>
-          {error && <p className="[font:var(--text-small)] text-vino">{error}</p>}
-          {reasons.length > 0 && (
-            <ul className="flex flex-col gap-1 [font:var(--text-small)] text-vino">
-              {reasons.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
-          )}
-          <button
-            type="submit"
-            disabled={pending}
-            className={`${PRIMARY_BUTTON} disabled:pointer-events-none disabled:opacity-40`}
-          >
-            Guardar PIN
-          </button>
-        </form>
-      </div>
+        <div
+          role="group"
+          aria-label="PIN"
+          aria-busy={pending}
+          className="flex justify-center gap-3"
+        >
+          {Array.from({ length: PIN_LENGTH }, (_, index) => (
+            <span
+              key={index}
+              aria-hidden="true"
+              className={`flex size-16 items-center justify-center border-[length:var(--line-hair)] bg-paper ${invalid ? 'border-vino' : 'border-ink'}`}
+            >
+              {index < digits.length ? <span className="size-3 rounded-full bg-ink" /> : null}
+            </span>
+          ))}
+        </div>
+
+        {error ? <p className="text-center font-semibold text-vino">{error}</p> : null}
+        {reasons.length > 0 ? (
+          <ul className="flex flex-col gap-1 text-center font-semibold text-vino">
+            {reasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+        ) : null}
+
+        <div className="grid grid-cols-3 gap-3">
+          {KEYS.map((key, index) => {
+            if (key === '') return <span key={`gap-${index}`} aria-hidden="true" />
+            if (key === 'back') {
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-label="Borrar"
+                  disabled={pending}
+                  onClick={() => press('back')}
+                  className="flex h-22 items-center justify-center text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <BackspaceIcon />
+                </button>
+              )
+            }
+            return (
+              <button
+                key={key}
+                type="button"
+                disabled={pending}
+                onClick={() => press(key)}
+                className={KEY_CLASS}
+              >
+                {key}
+              </button>
+            )
+          })}
+        </div>
+      </section>
       {toast && (
         <Toast key={toast.id} message={toast.message} onClosed={() => setToast(undefined)} />
       )}
