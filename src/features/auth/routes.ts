@@ -9,3 +9,6 @@ export const MAGIC_LINK_ROUTE = '/auth/magic'
 
 // The bar's console, where the kitchen and the floor land.
 export const CONSOLE_ROUTE = '/console'
+
+// The address a password-reset link opens: the token is in its fragment, never in the path.
+export const RESET_ROUTE = '/auth/reset'

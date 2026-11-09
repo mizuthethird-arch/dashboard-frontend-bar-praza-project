@@ -15,7 +15,7 @@ const UNAVAILABLE = 'No pudimos conectar con el servidor. Inténtalo de nuevo en
 
 function answerReset(response: () => Promise<Response> | Response) {
   const fetchMock = vi.fn<typeof fetch>(async (input) =>
-    String(input).endsWith('/api/v1/auth/password/forgot') ? response() : json(404),
+    String(input).endsWith('/api/v1/staff/auth/password/forgot') ? response() : json(404),
   )
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock

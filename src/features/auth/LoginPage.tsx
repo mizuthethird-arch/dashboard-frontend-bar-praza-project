@@ -230,7 +230,7 @@ type TextFieldProps = {
   id: string
   name: string
   type: 'email' | 'password'
-  autoComplete: 'email' | 'current-password'
+  autoComplete: 'email' | 'current-password' | 'new-password'
   placeholder: string
   label: string
   maxLength: number
@@ -245,7 +245,7 @@ type TextFieldProps = {
 
 // One field with its label and its (generic) error: the error is announced and tied
 // to the input, and the typed value is never rendered anywhere else.
-function TextField({
+export function TextField({
   id,
   name,
   type,
@@ -312,7 +312,7 @@ function focusField(form: HTMLFormElement, name: string) {
   ;(form.elements.namedItem(name) as HTMLInputElement | null)?.focus()
 }
 
-function ArrowLeftIcon() {
+export function ArrowLeftIcon() {
   return (
     <svg
       aria-hidden="true"
@@ -892,7 +892,29 @@ function PasswordResetRequest({
 }
 
 // The same screen for every email the API accepts, known or not.
-function PasswordResetSent({ headingRef, onBack }: { headingRef: HeadingRef; onBack: () => void }) {
+function PasswordResetSent({
+  headingRef,
+  onBack,
+  onResend,
+}: {
+  headingRef: HeadingRef
+  onBack: () => void
+  onResend: () => void
+}) {
+  // Reenviar waits for the cooldown; the count starts when the request is sent and again on each press.
+  const [resendAt, setResendAt] = useState(() => Date.now() + RESEND_COOLDOWN_SECONDS * 1000)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const seconds = Math.max(0, Math.ceil((resendAt - now) / 1000))
+  const resend = () => {
+    setResendAt(Date.now() + RESEND_COOLDOWN_SECONDS * 1000)
+    setNow(Date.now())
+    onResend()
+  }
+
   return (
     <>
       <button
@@ -909,6 +931,17 @@ function PasswordResetSent({ headingRef, onBack }: { headingRef: HeadingRef; onB
           Revisa tu correo
         </h1>
         <p className="[font:var(--text-body)] text-ink-muted">{RESET_SENT_MESSAGE}</p>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <button
+          type="button"
+          disabled={seconds > 0}
+          onClick={resend}
+          className={`${PRIMARY_BUTTON} disabled:pointer-events-none disabled:opacity-40`}
+        >
+          {seconds > 0 ? `Reenviar en ${seconds} s` : 'Reenviar'}
+        </button>
       </div>
     </>
   )
@@ -1011,7 +1044,7 @@ function CloseIcon() {
 
 // A refusal is told in a toast over the page, never by swapping the view: the visitor
 // stays on the form and can try again. It closes by itself, or with its button.
-function Toast({ message, onClosed }: { message: string; onClosed: () => void }) {
+export function Toast({ message, onClosed }: { message: string; onClosed: () => void }) {
   const [leaving, setLeaving] = useState(false)
   const exitTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
@@ -1094,16 +1127,19 @@ export function LoginPage({
   onSignedIn,
   notice,
   pinDevice,
+  startView,
 }: {
   authenticate: (email: string, password: string, rememberDevice: boolean) => Promise<AuthOutcome>
   onSignedIn?: (home?: string) => void
+  // Where the page opens when it has no remembered device to offer: the email form, or the reset request.
+  startView?: 'email' | 'reset'
   // Shown once when the page opens, e.g. why the remembered device is no longer accepted.
   notice?: string
   // The device this browser remembers. With one, the PIN view opens first and the PIN
   // option is on; without, the options open and the PIN option stays off.
   pinDevice?: RememberedDevice
 }) {
-  const [view, setView] = useState<View>(pinDevice ? 'pin' : 'options')
+  const [view, setView] = useState<View>(startView ?? (pinDevice ? 'pin' : 'options'))
   // The API forgot or revoked the device, so the PIN is not offered again.
   const [deviceGone, setDeviceGone] = useState(false)
   // A lock the PIN view learned about stays, so coming back to the PIN starts locked.
@@ -1203,15 +1239,21 @@ export function LoginPage({
   // The forgot-password request. A second press while it is on its way sends nothing.
   const [resetPending, setResetPending] = useState(false)
   const resetInFlight = useRef(false)
+  const resetEmail = useRef('')
   const requestReset = async (email: string) => {
     if (resetInFlight.current) return
     resetInFlight.current = true
     setResetPending(true)
+    resetEmail.current = email
     const outcome = await requestPasswordReset(email)
     resetInFlight.current = false
     setResetPending(false)
     if (!outcome.ok) return showToast(resetRefusalMessage(outcome.kind))
     changeView('reset-sent')
+  }
+  const resendReset = async () => {
+    const outcome = await requestPasswordReset(resetEmail.current)
+    if (!outcome.ok) showToast(resetRefusalMessage(outcome.kind))
   }
 
   useEffect(
@@ -1361,7 +1403,11 @@ export function LoginPage({
           />
         )}
         {view === 'reset-sent' && (
-          <PasswordResetSent headingRef={headingRef} onBack={() => changeView('email')} />
+          <PasswordResetSent
+            headingRef={headingRef}
+            onBack={() => changeView('email')}
+            onResend={resendReset}
+          />
         )}
         {view === 'magic' && (
           <MagicLinkSignIn

@@ -32,9 +32,7 @@ export async function attempt(path: string, init: RequestInit = {}): Promise<Att
   const headers: Record<string, string> = { Accept: 'application/json' }
   try {
     if (method !== 'GET') headers[CSRF_HEADER] = await ensureCsrfToken()
-    // Paths under /api/ are used as they are; other paths are relative to the staff auth API.
-    const url = path.startsWith('/api/') ? path : `${AUTH_PATH}${path}`
-    return await fetch(url, {
+    return await fetch(`${AUTH_PATH}${path}`, {
       ...init,
       credentials: 'include',
       headers: { ...headers, ...(init.headers as Record<string, string> | undefined) },

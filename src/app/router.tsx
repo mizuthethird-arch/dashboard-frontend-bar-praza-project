@@ -1,9 +1,11 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { LoginRoute } from '../features/auth/LoginRoute'
 import { MagicLinkRoute } from '../features/auth/MagicLinkRoute'
+import { ResetRoute } from '../features/auth/ResetRoute'
 import { magicLinkLoader } from '../features/auth/magic-route'
 import {
   CONSOLE_ROUTE,
+  RESET_ROUTE,
   DASHBOARD_ROUTE,
   LOGIN_ROUTE,
   MAGIC_LINK_ROUTE,
@@ -27,6 +29,13 @@ export const routes: RouteObject[] = [
   {
     path: MAGIC_LINK_ROUTE,
     element: <MagicLinkRoute />,
+    loader: magicLinkLoader,
+    HydrateFallback: () => null,
+  },
+  // A password-reset link opens here: the token is taken from the fragment, as for a magic link.
+  {
+    path: RESET_ROUTE,
+    element: <ResetRoute />,
     loader: magicLinkLoader,
     HydrateFallback: () => null,
   },
