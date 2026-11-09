@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { AuthShell, Toast } from './LoginPage'
 import { PRIMARY_BUTTON } from './controls'
 import { homeFor } from './magic-route'
+import { goSignedIn } from './sign-in-transition'
 import { SERVER_ERROR_MESSAGE } from './magic-link'
 import { setPin, type SetPinOutcome } from './pin-set'
 import { readSession } from './session'
@@ -58,7 +59,7 @@ export function PinNewRoute() {
     if (outcome.ok) {
       showToast('PIN actualizado')
       const session = await readSession()
-      navigate(homeFor(session?.staff.role ?? ''), { replace: true })
+      goSignedIn(navigate, homeFor(session?.staff.role ?? ''))
       return
     }
     report(outcome)

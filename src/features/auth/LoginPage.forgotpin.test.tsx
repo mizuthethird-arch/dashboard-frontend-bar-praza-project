@@ -141,6 +141,18 @@ describe('the forgot-PIN flow', () => {
     await waitFor(() => expect(panel().dataset.panel).toBe('forgot-pin'), SLOW)
   }, 15_000)
 
+  it('the change to the request slides out, then in, like the other views', async () => {
+    api(() => json(200, profile('owner')))
+    render(<LoginPage authenticate={accept} onSignedIn={vi.fn()} pinDevice={DEVICE} />)
+    await waitFor(() => expect(panel().dataset.panel).toBe('pin'), SLOW)
+
+    fireEvent.click(button('¿Olvidaste tu PIN?'))
+
+    await waitFor(() => expect(panel().dataset.motion).toBe('leave'), SLOW)
+    await waitFor(() => expect(panel().dataset.panel).toBe('forgot-pin'), SLOW)
+    expect(panel().dataset.motion).toBe('enter')
+  })
+
   it('Volver on the request goes back to the PIN screen', async () => {
     api(() => json(200, profile('owner')))
     await openForgotPin()

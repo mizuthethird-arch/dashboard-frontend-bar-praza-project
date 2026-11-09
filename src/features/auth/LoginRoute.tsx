@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { useLocation, useLoaderData, useNavigate } from 'react-router'
+import { goSignedIn } from './sign-in-transition'
 import { login, type AuthOutcome } from './api'
 import { LoginPage } from './LoginPage'
 import { REVOKED_NOTICE } from './PinScreen'
@@ -30,7 +31,7 @@ export function LoginRoute() {
   const location = useLocation()
   const { device } = useLoaderData<typeof loginEntry>()
   const arrival = (location.state ?? {}) as Arrival
-  const goTo = useCallback((path: string) => navigate(path, { replace: true }), [navigate])
+  const goTo = useCallback((path: string) => goSignedIn(navigate, path), [navigate])
   // A sign-in that finished in another tab, or a visitor's home, both leave through goTo.
   useSignInElsewhere(goTo)
 
