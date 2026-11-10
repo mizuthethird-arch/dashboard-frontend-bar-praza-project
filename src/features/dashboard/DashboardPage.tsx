@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { PRIMARY_BUTTON } from '../auth/controls'
+import { announceAuthEvent } from '../auth/auth-sync'
 import { endSession } from '../auth/session'
 import { LOGIN_ROUTE } from '../auth/routes'
 
@@ -20,6 +21,7 @@ export function DashboardPage() {
     started.current = true
     setSigningOut(true)
     await endSession()
+    announceAuthEvent('logout')
     navigate(LOGIN_ROUTE, { replace: true })
   }
 

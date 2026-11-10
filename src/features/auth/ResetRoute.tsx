@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLoaderData, useNavigate } from 'react-router'
 import { UNAVAILABLE_MESSAGE } from './api'
+import { announceAuthEvent } from './auth-sync'
 import { AuthShell, ArrowLeftIcon, TextField, Toast } from './LoginPage'
 import { PRIMARY_BUTTON, TEXT_ACTION } from './controls'
 import { NO_ACCESS_MESSAGE, SERVER_ERROR_MESSAGE } from './magic-link'
@@ -77,6 +78,7 @@ export function ResetRoute() {
     setPending(false)
 
     if (outcome.ok) {
+      announceAuthEvent('password-reset')
       formRef.current?.reset()
       return setScreen('success')
     }

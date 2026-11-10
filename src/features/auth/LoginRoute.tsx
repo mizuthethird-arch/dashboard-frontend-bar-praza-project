@@ -1,9 +1,11 @@
 import { useCallback } from 'react'
 import { useLocation, useLoaderData, useNavigate } from 'react-router'
+import { announceAuthEvent } from './auth-sync'
 import { goSignedIn } from './sign-in-transition'
 import { login, type AuthOutcome } from './api'
 import { LoginPage } from './LoginPage'
 import { REVOKED_NOTICE } from './PinScreen'
+import { NO_ACCESS_MESSAGE } from './magic-link'
 import { DASHBOARD_ROUTE } from './routes'
 import type { loginEntry } from './session'
 import { useSignInElsewhere } from './useSignInElsewhere'
@@ -22,7 +24,7 @@ async function authenticate(
 
 // What the page was sent here for. A finished password reset leaves its sessions closed, so the
 // remembered device is not offered: the email form opens, as a fresh sign-in needs.
-type Arrival = { passwordReset?: boolean; start?: 'reset' | 'email' }
+type Arrival = { passwordReset?: boolean; start?: 'reset' | 'email'; noAccess?: boolean }
 
 // With a remembered device the page opens on its PIN view; a refused device falls back to the
 // email form inside the same page, with the reason in the toast.
@@ -37,9 +39,19 @@ export function LoginRoute() {
 
   return (
     <LoginPage
+      key={device.kind}
       authenticate={authenticate}
-      onSignedIn={(home = DASHBOARD_ROUTE) => goTo(home)}
-      notice={device.kind === 'revoked' ? REVOKED_NOTICE : undefined}
+      onSignedIn={(home = DASHBOARD_ROUTE) => {
+        announceAuthEvent('login')
+        goTo(home)
+      }}
+      notice={
+        arrival.noAccess
+          ? NO_ACCESS_MESSAGE
+          : device.kind === 'revoked'
+            ? REVOKED_NOTICE
+            : undefined
+      }
       pinDevice={!arrival.passwordReset && device.kind === 'remembered' ? device.device : undefined}
       startView={arrival.start ?? (arrival.passwordReset ? 'email' : undefined)}
     />
