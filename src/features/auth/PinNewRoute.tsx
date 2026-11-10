@@ -7,6 +7,7 @@ import { SERVER_ERROR_MESSAGE } from './magic-link'
 import { setPin, type SetPinOutcome } from './pin-set'
 import { BackspaceIcon, KEY_CLASS } from './pin-keys'
 import { readSession } from './session'
+import { announceAuthEvent } from './auth-sync'
 import { goSignedIn } from './sign-in-transition'
 import { LOGIN_ROUTE } from './routes'
 import { UNAVAILABLE_MESSAGE } from './api'
@@ -64,6 +65,7 @@ export function PinNewRoute() {
 
     if (outcome.ok) {
       showToast('PIN actualizado')
+      announceAuthEvent('pin-changed')
       const session = await readSession()
       goSignedIn(navigate, homeFor(session?.staff.role ?? ''))
       return

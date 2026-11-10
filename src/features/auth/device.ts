@@ -1,3 +1,4 @@
+import { announceAuthEvent } from './auth-sync'
 import { send } from './http'
 
 // The remembered device, as the PIN screen shows it. The token itself is an HttpOnly cookie
@@ -109,5 +110,7 @@ export async function pinSignIn(pin: string): Promise<PinOutcome> {
 export async function forgetDevice(): Promise<boolean> {
   const response = await send('/device', { method: 'DELETE' })
   // 401 and 404 mean the API no longer has this device, which is what was asked for.
-  return response !== null && [204, 401, 404].includes(response.status)
+  const forgotten = response !== null && [204, 401, 404].includes(response.status)
+  if (forgotten) announceAuthEvent('device-forgotten')
+  return forgotten
 }

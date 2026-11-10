@@ -54,6 +54,12 @@ describe('the login page after a password reset', () => {
     expect(await screen.findByRole('heading', { name: 'Restablecer contraseña' })).toBeTruthy()
   })
 
+  it('explains a 403 from another tab with the no-access notice', async () => {
+    arrive({ noAccess: true })
+
+    expect(await screen.findByText('Esta cuenta no tiene acceso al panel')).toBeTruthy()
+  })
+
   it('offers the PIN on an ordinary arrival with a remembered device', async () => {
     arrive(undefined)
 
