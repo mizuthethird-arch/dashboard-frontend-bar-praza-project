@@ -175,8 +175,19 @@ function openChannel(): BroadcastChannel | null {
   return typeof BroadcastChannel === 'function' ? new BroadcastChannel(AUTH_CHANNEL) : null
 }
 
+/**
+ * The channel this tab listens on, while it listens. A channel object never hears its own
+ * messages, but every other object of the same name in the same tab does, so a tab announces
+ * through the object it listens on and never reacts to its own event.
+ */
+let listening: BroadcastChannel | null = null
+
 /** Tells the other tabs that the session changed. Only the event name travels. */
 export function announceAuthEvent(type: AuthEvent): void {
+  if (listening) {
+    listening.postMessage({ type })
+    return
+  }
   const channel = openChannel()
   if (channel) {
     channel.postMessage({ type })
@@ -243,13 +254,16 @@ export function startAuthSync(router: SyncRouter): () => void {
     if (document.visibilityState === 'visible') void sync.handleReturn()
   }
 
-  if (channel) channel.onmessage = onMessage
-  else window.addEventListener('storage', onStorage)
+  if (channel) {
+    channel.onmessage = onMessage
+    listening = channel
+  } else window.addEventListener('storage', onStorage)
   window.addEventListener('focus', onFocus)
   document.addEventListener('visibilitychange', onVisible)
 
   return () => {
     sync.stop()
+    if (listening === channel) listening = null
     channel?.close()
     window.removeEventListener('storage', onStorage)
     window.removeEventListener('focus', onFocus)
