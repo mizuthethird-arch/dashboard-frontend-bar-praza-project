@@ -19,6 +19,7 @@ Add integration tests for flows across components and the API boundary. Never we
 skip or delete a test to go green. Never lower a coverage threshold.
 
 [STRICT] Sub-agent strategy. You are the orchestrator.
+
 - Decide how many workers to use, up to 5. If the task is one component and its test
   file, do it yourself.
 - Split by write set, never by effort. No two workers write the same file. Change shared
@@ -43,6 +44,7 @@ simulate a build, a test, an audit or a screenshot. Say what you ran and what it
 perfect. Every difference is fixed or listed under RISK LEFT.
 
 [STRICT] Long-context preservation.
+
 - Rules live in files, not in this conversation. At every checkpoint, re-read the rules
   file and the directives before continuing.
 - Keep context small: sub-agents return summaries, never raw dumps. Quote only the output
