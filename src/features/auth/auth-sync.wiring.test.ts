@@ -99,7 +99,7 @@ describe('a tab that hears another tab', () => {
     stop()
   })
 
-  it('announces to the other tabs from a tab that is listening', async () => {
+  it('announces to the other tabs from a tab that is listening', () => {
     const heard = vi.fn()
     const other = new FakeChannel('bp-auth')
     other.onmessage = (event) => heard(event.data)
