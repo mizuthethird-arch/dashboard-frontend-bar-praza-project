@@ -59,7 +59,7 @@ describe('routes', () => {
     const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
     render(<RouterProvider router={router} />)
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hoy en la praza' })).toBeTruthy()
   })
 
   it.each(['/', '/auth/login', '/api/v1/staff/auth/login', '/does-not-exist'])(
@@ -69,7 +69,7 @@ describe('routes', () => {
       const router = createMemoryRouter(routes, { initialEntries: [path] })
       render(<RouterProvider router={router} />)
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeTruthy()
+      expect(await screen.findByRole('heading', { level: 1, name: 'Hoy en la praza' })).toBeTruthy()
       expect(router.state.location.pathname).toBe('/dashboard')
     },
   )
@@ -79,7 +79,7 @@ describe('routes', () => {
     const router = createMemoryRouter(routes, { initialEntries: ['/api/v1/staff/auth/login'] })
     render(<RouterProvider router={router} />)
 
-    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
+    await screen.findByRole('heading', { level: 1, name: 'Hoy en la praza' })
     expect(screen.queryByLabelText('Correo electrónico')).toBeNull()
   })
 
@@ -160,7 +160,7 @@ describe('protected routes', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
     expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
-    expect(screen.queryByRole('heading', { level: 1, name: 'Dashboard' })).toBeNull()
+    expect(screen.queryByRole('heading', { level: 1, name: 'Hoy en la praza' })).toBeNull()
   })
 
   it('replaces the protected entry, so Back does not return to it', async () => {
@@ -181,7 +181,7 @@ describe('protected routes', () => {
     const staff = stubStaffApi({ signedIn: true })
     const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
     render(<RouterProvider router={router} />)
-    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
+    await screen.findByRole('heading', { level: 1, name: 'Hoy en la praza' })
 
     staff.setSignedIn(false)
     await act(async () => {
@@ -196,7 +196,7 @@ describe('protected routes', () => {
     const staff = stubStaffApi({ signedIn: true })
     const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
     render(<RouterProvider router={router} />)
-    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
+    await screen.findByRole('heading', { level: 1, name: 'Hoy en la praza' })
 
     staff.setSignedIn(false)
     await act(async () => {

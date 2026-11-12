@@ -45,10 +45,16 @@ function toDevice(body: unknown): RememberedDevice | undefined {
   if (!isRecord(body) || !isRecord(body.device) || !isRecord(body.staff)) return undefined
   const { device, staff } = body
   const fields = [staff.initials, staff.display_name, staff.email_masked]
-  if (!fields.every(isText)) return undefined
+  if (!fields.every(isText) || !isWithin(staff.initials, 4) || !isWithin(staff.display_name, 120))
+    return undefined
+  if (!isWithin(staff.email_masked, 254)) return undefined
   const [initials, displayName, emailMasked] = fields
-  const name = isText(device.name) ? device.name : UNNAMED_DEVICE
+  const name = isText(device.name) && isWithin(device.name, 120) ? device.name : UNNAMED_DEVICE
   return { name, initials, displayName, emailMasked, lockedUntil: parseDate(body.locked_until) }
+}
+
+function isWithin(value: unknown, max: number): boolean {
+  return typeof value === 'string' && value.length <= max
 }
 
 async function bodyOf(response: Response): Promise<unknown> {
@@ -100,7 +106,12 @@ export async function pinSignIn(pin: string): Promise<PinOutcome> {
   if (response.status === 401) {
     if (errorCode(body) === 'device_revoked') return { ok: false, kind: 'revoked' }
     const attemptsLeft =
-      isRecord(body) && typeof body.attempts_left === 'number' ? body.attempts_left : 0
+      isRecord(body) &&
+      typeof body.attempts_left === 'number' &&
+      Number.isInteger(body.attempts_left) &&
+      body.attempts_left >= 0
+        ? body.attempts_left
+        : 0
     return { ok: false, kind: 'wrong', attemptsLeft }
   }
   return { ok: false, kind: 'unreachable' }

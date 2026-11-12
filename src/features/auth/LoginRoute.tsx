@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { useLocation, useLoaderData, useNavigate } from 'react-router'
-import { announceAuthEvent } from './auth-sync'
+import { announceAuthEvent, dropHeldMove } from './auth-sync'
 import { goSignedIn } from './sign-in-transition'
 import { login, type AuthOutcome } from './api'
 import { LoginPage } from './LoginPage'
@@ -42,6 +42,7 @@ export function LoginRoute() {
       key={device.kind}
       authenticate={authenticate}
       onSignedIn={(home = DASHBOARD_ROUTE) => {
+        dropHeldMove()
         announceAuthEvent('login')
         goTo(home)
       }}

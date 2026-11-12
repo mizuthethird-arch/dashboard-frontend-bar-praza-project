@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { announceAuthEvent, AUTH_PING_KEY, heldMove, releaseHeld, startAuthSync } from './auth-sync'
+import {
+  announceAuthEvent,
+  AUTH_PING_KEY,
+  dropHeldMove,
+  heldMove,
+  startAuthSync,
+} from './auth-sync'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from './routes'
 
 class FakeChannel {
@@ -59,7 +65,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   localStorage.clear()
   document.body.replaceChildren()
-  releaseHeld()
+  dropHeldMove()
 })
 
 describe('a tab that hears another tab', () => {

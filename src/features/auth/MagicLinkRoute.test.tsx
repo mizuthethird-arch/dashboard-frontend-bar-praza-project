@@ -138,6 +138,36 @@ describe('MagicLinkRoute', () => {
     }
   })
 
+  it('does not show the session as open on an acknowledgement alone when /me says the visitor is signed out', async () => {
+    const stop = listenForLogin(() => acknowledgeLogin())
+    try {
+      answerByPath(async () => json(200, profile('kitchen')), 401)
+      const router = openLink('#token=abc123')
+
+      await waitFor(() => expect(router.state.location.pathname).toBe(CONSOLE_ROUTE), {
+        timeout: 3000,
+      })
+      expect(screen.queryByText('Sesión iniciada. Ya puedes cerrar esta pestaña.')).toBeNull()
+    } finally {
+      stop()
+    }
+  })
+
+  it('does not show the session as open when the acknowledgement comes but /me cannot be read', async () => {
+    const stop = listenForLogin(() => acknowledgeLogin())
+    try {
+      answerByPath(async () => json(200, profile('kitchen')), 500)
+      const router = openLink('#token=abc123')
+
+      await waitFor(() => expect(router.state.location.pathname).toBe(CONSOLE_ROUTE), {
+        timeout: 3000,
+      })
+      expect(screen.queryByText('Sesión iniciada. Ya puedes cerrar esta pestaña.')).toBeNull()
+    } finally {
+      stop()
+    }
+  })
+
   it('shows an expired or used link, with a button for a new one', async () => {
     answer(json(410))
     openLink('#token=abc123')

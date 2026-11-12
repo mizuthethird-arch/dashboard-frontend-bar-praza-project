@@ -83,7 +83,11 @@ export function ResetRoute() {
       return setScreen('success')
     }
     if (outcome.kind === 'weak') {
-      return setReasons(outcome.reasons.map((code) => REASON_MESSAGES[code] ?? GENERIC_REASON))
+      return setReasons(
+        outcome.reasons.map((code) =>
+          Object.hasOwn(REASON_MESSAGES, code) ? REASON_MESSAGES[code] : GENERIC_REASON,
+        ),
+      )
     }
     if (outcome.kind === 'invalid') return setScreen('invalid')
     if (outcome.kind === 'expired') return setScreen('expired')

@@ -63,6 +63,7 @@ export async function loginEntry() {
 
 // Ends the session on the API, which clears its cookies. The caller then leaves the
 // protected page with replace, so it is not in the history.
-export async function endSession(): Promise<void> {
-  await send('/logout', { method: 'POST' })
+export async function endSession(): Promise<boolean> {
+  const response = await send('/logout', { method: 'POST' })
+  return response !== null && response.ok
 }

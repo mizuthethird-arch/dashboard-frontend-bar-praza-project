@@ -29,7 +29,7 @@ describe('[SEC] REQ-ROUTE: protected content is never shown to a signed-out visi
 
       await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
       expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
-      expect(screen.queryByText('Dashboard')).toBeNull()
+      expect(screen.queryByText('Hoy en la praza')).toBeNull()
     },
   )
 
@@ -49,7 +49,7 @@ describe('[SEC] REQ-SESSION-2: a signed-in visitor cannot reach the login form a
     const router = createMemoryRouter(routes, { initialEntries: ['/api/v1/staff/auth/login'] })
     render(<RouterProvider router={router} />)
 
-    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
+    await screen.findByRole('heading', { level: 1, name: 'Hoy en la praza' })
     expect(screen.queryByLabelText('Contraseña')).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
   })
@@ -75,7 +75,7 @@ describe('[SEC] REQ-SESSION: the API is the only source of truth', () => {
     const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
     render(<RouterProvider router={router} />)
 
-    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
+    await screen.findByRole('heading', { level: 1, name: 'Hoy en la praza' })
     expect(localStorage.length).toBe(0)
     expect(sessionStorage.length).toBe(0)
   })
@@ -85,7 +85,7 @@ describe('[SEC] REQ-SESSION: the API is the only source of truth', () => {
     const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
     render(<RouterProvider router={router} />)
 
-    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
+    await screen.findByRole('heading', { level: 1, name: 'Hoy en la praza' })
     expect(document.body.innerHTML).not.toContain(SESSION.user.email)
     expect(document.body.innerHTML).not.toContain(SESSION.staff.venueId)
   })

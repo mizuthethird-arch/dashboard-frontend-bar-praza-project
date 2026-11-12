@@ -2,7 +2,7 @@ import { toSession } from './api'
 import { AUTH_CHANNEL } from './cross-tab'
 import { send } from './http'
 import { homeFor } from './magic-route'
-import { CONSOLE_ROUTE, DASHBOARD_ROUTE, LOGIN_ROUTE, PIN_NEW_ROUTE } from './routes'
+import { LOGIN_ROUTE, PROTECTED_ROUTES } from './routes'
 
 /**
  * Keeps the sign-in state the same in every tab of the browser. A tab that changes the session
@@ -39,15 +39,30 @@ export type SessionCheck =
 /** Where a tab goes, or that its login page must load again to pick the right view. */
 export type SyncAction = { to: string; state?: { noAccess: true } } | { revalidate: true }
 
-const PROTECTED_ROUTES: readonly string[] = [DASHBOARD_ROUTE, CONSOLE_ROUTE, PIN_NEW_ROUTE]
+/**
+ * The router matches a path without regard to case, a trailing slash or percent-encoding, so the
+ * routing rule does too. A path that is not valid encoding is read as it is.
+ */
+function normalisePath(path: string): string {
+  return decodePath(path).replace(/\/+$/, '').toLowerCase()
+}
+
+function decodePath(path: string): string {
+  try {
+    return decodeURIComponent(path)
+  } catch {
+    return path
+  }
+}
 
 /**
  * The routing rule. A signed-in visitor on a public page goes to their home. A signed-out visitor
  * on a protected page goes to the login, which picks the PIN screen or the email form itself.
  * A 403 opens the login with the no-access notice. Anything unknown changes nothing.
  */
-export function decide(check: SessionCheck, path: string): SyncAction | null {
-  const protectedPage = PROTECTED_ROUTES.includes(path)
+export function decide(check: SessionCheck, rawPath: string): SyncAction | null {
+  const path = normalisePath(rawPath)
+  const protectedPage = PROTECTED_ROUTES.some((route) => route === path)
   switch (check.kind) {
     case 'in':
       return protectedPage ? null : { to: homeFor(check.role) }
@@ -70,9 +85,6 @@ export function hasUnsavedInput(root: ParentNode = document): boolean {
   ).some((field) => !IGNORED_INPUTS.includes(field.type) && field.value !== '')
 }
 
-/** The check in flight, shared so that two events that arrive together get one answer. */
-let inFlight: Promise<SessionCheck> | undefined
-
 async function readSessionCheck(): Promise<SessionCheck> {
   const response = await send('/me')
   if (!response) return { kind: 'unknown' }
@@ -83,12 +95,24 @@ async function readSessionCheck(): Promise<SessionCheck> {
   return session ? { kind: 'in', role: session.staff.role } : { kind: 'unknown' }
 }
 
-/** Asks GET /me, sharing one request between callers that overlap. */
+/**
+ * Asks GET /me afresh for every check. A request sent before a check's trigger may predate the
+ * event that caused it, so no check reuses another check's request.
+ */
 export function fetchSessionCheck(): Promise<SessionCheck> {
-  inFlight ??= readSessionCheck().finally(() => {
-    inFlight = undefined
-  })
-  return inFlight
+  return readSessionCheck()
+}
+
+/**
+ * Starts the turns of one checker. A check's answer is applied only while its turn is the newest
+ * one, so an older answer that arrives late never overwrites a newer one.
+ */
+export function latestTurns(): () => () => boolean {
+  let latest = 0
+  return () => {
+    const turn = ++latest
+    return () => turn === latest
+  }
 }
 
 export type SyncDeps = {
@@ -101,39 +125,75 @@ export type SyncDeps = {
   now: () => number
 }
 
+export type ApplyDeps = {
+  unsaved: () => boolean
+  hold: (resume: () => void) => void
+  run: (action: SyncAction) => void
+}
+
+/**
+ * The one rule for a checked answer, used by the tab sync and by the login tab's watch. A sign-in
+ * waits behind the banner while the tab has unsaved input. Any other answer drops a held sign-in,
+ * and runs its move if it has one. An unknown answer changes nothing, and a non-sign-in answer
+ * that finds a session changes nothing either.
+ */
+export function applyAnswer(
+  answer: SessionCheck,
+  action: SyncAction | null,
+  signIn: boolean,
+  deps: ApplyDeps,
+): void {
+  if (answer.kind === 'unknown') return
+  if (answer.kind === 'in' && !signIn) return
+  if (action && answer.kind === 'in' && deps.unsaved()) {
+    deps.hold(() => deps.run(action))
+    return
+  }
+  dropHeldMove()
+  if (action) deps.run(action)
+}
+
 /**
  * The sync of one tab, without the browser's plumbing so it can be tested. An event checks the
- * session once; a focus or visibility change checks at most every RECHECK_MIN_MS. With unsaved
- * input the move waits behind the banner.
+ * session once; a focus or visibility change checks at most every RECHECK_MIN_MS. Only a login
+ * event or a return to the tab can announce a sign-in made elsewhere. A sign-in stays pending until
+ * an answer that is not unknown arrives, so a newer check for another event cannot cancel it.
  */
 export function createAuthSync(deps: SyncDeps) {
   let stopped = false
   let lastCheck = -Infinity
+  let awaitingSignIn = false
+  const startTurn = latestTurns()
 
   const run = (action: SyncAction) => {
     if ('revalidate' in action) return deps.revalidate()
     deps.navigate(action.to, { replace: true, state: action.state })
   }
 
-  const check = async () => {
+  const check = async (signIn: boolean) => {
+    if (signIn) awaitingSignIn = true
+    const isCurrent = startTurn()
     const answer = await deps.checkSession()
-    if (stopped) return
-    const action = decide(answer, deps.currentPath())
-    if (!action) return
-    if (deps.unsaved()) return deps.hold(() => run(action))
-    run(action)
+    if (stopped || !isCurrent()) return
+    const signedIn = awaitingSignIn
+    if (answer.kind !== 'unknown') awaitingSignIn = false
+    applyAnswer(answer, decide(answer, deps.currentPath()), signedIn, {
+      unsaved: deps.unsaved,
+      hold: deps.hold,
+      run,
+    })
   }
 
   return {
-    handleEvent: async () => {
-      if (!stopped) await check()
+    handleEvent: async (type: AuthEvent) => {
+      if (!stopped) await check(type === 'login')
     },
     handleReturn: async () => {
       if (stopped) return
       const now = deps.now()
       if (now - lastCheck < RECHECK_MIN_MS) return
       lastCheck = now
-      await check()
+      await check(true)
     },
     stop: () => {
       stopped = true
@@ -153,6 +213,13 @@ export function holdMove(resume: () => void) {
 
 export function heldMove(): (() => void) | null {
   return held
+}
+
+/** Forgets the held move without running it, when a later answer makes it out of date. */
+export function dropHeldMove(): void {
+  if (!held) return
+  held = null
+  listeners.forEach((listener) => listener())
 }
 
 /** Takes the held move, if any, so it runs once. */
@@ -244,10 +311,12 @@ export function startAuthSync(router: SyncRouter): () => void {
 
   const channel = openChannel()
   const onMessage = (event: MessageEvent) => {
-    if (isAuthEvent(typeOf(event.data))) void sync.handleEvent()
+    const type = typeOf(event.data)
+    if (isAuthEvent(type)) void sync.handleEvent(type)
   }
   const onStorage = (event: StorageEvent) => {
-    if (event.key === AUTH_PING_KEY && pingType(event.newValue)) void sync.handleEvent()
+    const type = pingType(event.newValue)
+    if (event.key === AUTH_PING_KEY && type) void sync.handleEvent(type)
   }
   const onFocus = () => void sync.handleReturn()
   const onVisible = () => {

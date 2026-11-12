@@ -88,7 +88,10 @@ describe('[SEC] REQ-SECRET: no secrets are committed', () => {
   })
 
   it('reads no environment secret in the client', () => {
-    expect(matches(shipped, /import\.meta\.env\.(?!BASE_URL|MODE|DEV|PROD|SSR)\w+/)).toEqual([])
+    expect(
+      matches(shipped, /import\.meta\.env\.(?!(?:BASE_URL|MODE|DEV|PROD|SSR|VITE_API_MOCK)\b)\w+/),
+    ).toEqual([])
+    expect(matches(shipped, /import\.meta\.env\s*\[/)).toEqual([])
   })
 })
 

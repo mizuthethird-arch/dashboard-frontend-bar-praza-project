@@ -3,6 +3,7 @@ import { LoginRoute } from '../features/auth/LoginRoute'
 import { MagicLinkRoute } from '../features/auth/MagicLinkRoute'
 import { ResetRoute } from '../features/auth/ResetRoute'
 import { magicLinkLoader } from '../features/auth/magic-route'
+import type { ReactNode } from 'react'
 import {
   CONSOLE_ROUTE,
   RESET_ROUTE,
@@ -10,12 +11,23 @@ import {
   LOGIN_ROUTE,
   MAGIC_LINK_ROUTE,
   PIN_NEW_ROUTE,
+  PROTECTED_ROUTES,
 } from '../features/auth/routes'
 import { loginEntry, requireSession } from '../features/auth/session'
 import { ConsolePage } from '../features/console/ConsolePage'
 import { PinNewRoute } from '../features/auth/PinNewRoute'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { ProtectedLayout } from './ProtectedLayout'
+
+/**
+ * The page for each protected route. The record is keyed by PROTECTED_ROUTES, so a route without a
+ * page, or a page without a route, does not compile.
+ */
+const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
+  [DASHBOARD_ROUTE]: <DashboardPage />,
+  [CONSOLE_ROUTE]: <ConsolePage />,
+  [PIN_NEW_ROUTE]: <PinNewRoute />,
+}
 
 export const routes: RouteObject[] = [
   { index: true, element: <Navigate to={LOGIN_ROUTE} replace /> },
@@ -43,18 +55,16 @@ export const routes: RouteObject[] = [
   },
   // The address the login used to have keeps working.
   { path: '/auth/login', element: <Navigate to={LOGIN_ROUTE} replace /> },
-  // Every page behind the sign-in goes under this route: a new protected page is a new
-  // child here, never a route of its own.
+  /**
+   * Every page behind the sign-in goes under this route: a new protected page is a new entry in
+   * PROTECTED_ROUTES and PROTECTED_PAGES, never a route of its own.
+   */
   {
     loader: requireSession,
     // The guard runs before the first paint: nothing is drawn while it decides.
     HydrateFallback: () => null,
     element: <ProtectedLayout />,
-    children: [
-      { path: DASHBOARD_ROUTE, element: <DashboardPage /> },
-      { path: CONSOLE_ROUTE, element: <ConsolePage /> },
-      { path: PIN_NEW_ROUTE, element: <PinNewRoute /> },
-    ],
+    children: PROTECTED_ROUTES.map((path) => ({ path, element: PROTECTED_PAGES[path] })),
   },
   { path: '*', element: <Navigate to={LOGIN_ROUTE} replace /> },
 ]

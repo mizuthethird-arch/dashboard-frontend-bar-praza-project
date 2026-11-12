@@ -6,6 +6,7 @@ import {
   AUTH_PING_KEY,
   createAuthSync,
   decide,
+  dropHeldMove,
   fetchSessionCheck,
   hasUnsavedInput,
   heldMove,
@@ -90,7 +91,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-describe('the events that cross tabs', () => {
+describe('[SEC] REQ-SYNC: the events that cross tabs', () => {
   it('names exactly the six events the sign-in flows send', () => {
     expect(AUTH_EVENTS).toEqual([
       'login',
@@ -121,7 +122,7 @@ describe('the events that cross tabs', () => {
   })
 })
 
-describe('what a tab sends', () => {
+describe('[SEC] REQ-SYNC: what a tab sends', () => {
   it('sends the event name and nothing else', () => {
     useFakeChannel()
 
@@ -142,7 +143,7 @@ describe('what a tab sends', () => {
   })
 })
 
-describe('deciding where a tab goes', () => {
+describe('[SEC] REQ-ROUTE: deciding where a tab goes', () => {
   it('sends a signed-in visitor on a public page to the home for their role', () => {
     const session: SessionCheck = { kind: 'in', role: 'encargado' }
     expect(decide(session, LOGIN_ROUTE)).toEqual({ to: DASHBOARD_ROUTE })
@@ -164,6 +165,21 @@ describe('deciding where a tab goes', () => {
     expect(decide({ kind: 'out' }, LOGIN_ROUTE)).toEqual({ revalidate: true })
   })
 
+  it('reads an encoded path the same way the router does', () => {
+    expect(decide({ kind: 'out' }, '/%64ashboard')).toEqual({ to: LOGIN_ROUTE })
+    expect(decide({ kind: 'out' }, '/dashboard%2F')).toEqual({ to: LOGIN_ROUTE })
+  })
+
+  it('does not fail on a path that is not valid encoding, and reads it as the path it is', () => {
+    expect(() => decide({ kind: 'out' }, '/%E0%A4%A')).not.toThrow()
+    expect(decide({ kind: 'out' }, '/%E0%A4%A')).toBeNull()
+  })
+
+  it('reads a path the router matches whatever its case or trailing slash', () => {
+    expect(decide({ kind: 'out' }, '/Dashboard/')).toEqual({ to: LOGIN_ROUTE })
+    expect(decide({ kind: 'in', role: 'encargado' }, '/CONSOLE/')).toBeNull()
+  })
+
   it('leaves a magic-link or reset page alone: reloading its loader would lose the token it took', () => {
     expect(decide({ kind: 'out' }, '/auth/magic')).toBeNull()
     expect(decide({ kind: 'out' }, '/auth/reset')).toBeNull()
@@ -181,14 +197,14 @@ describe('deciding where a tab goes', () => {
   })
 })
 
-describe('the auth sync of one tab', () => {
+describe('[SEC] REQ-SYNC: the auth sync of one tab', () => {
   it('checks the session once for an event and routes on the answer', async () => {
     const { built, navigate } = deps({
       checkSession: vi.fn(async () => ({ kind: 'in', role: 'encargado' }) as SessionCheck),
     })
     const sync = createAuthSync(built)
 
-    await sync.handleEvent()
+    await sync.handleEvent('login')
 
     expect(built.checkSession).toHaveBeenCalledTimes(1)
     expect(navigate).toHaveBeenCalledTimes(1)
@@ -201,8 +217,8 @@ describe('the auth sync of one tab', () => {
     })
     const sync = createAuthSync(built)
 
-    await sync.handleEvent()
-    await sync.handleEvent()
+    await sync.handleEvent('login')
+    await sync.handleEvent('login')
 
     expect(navigate).toHaveBeenCalledTimes(1)
   })
@@ -213,7 +229,7 @@ describe('the auth sync of one tab', () => {
     })
     setPath(DASHBOARD_ROUTE)
 
-    await createAuthSync(built).handleEvent()
+    await createAuthSync(built).handleEvent('login')
 
     expect(navigate).not.toHaveBeenCalled()
     expect(built.revalidate).not.toHaveBeenCalled()
@@ -224,7 +240,7 @@ describe('the auth sync of one tab', () => {
       checkSession: vi.fn(async () => ({ kind: 'unknown' }) as SessionCheck),
     })
 
-    await createAuthSync(built).handleEvent()
+    await createAuthSync(built).handleEvent('login')
 
     expect(navigate).not.toHaveBeenCalled()
     expect(built.revalidate).not.toHaveBeenCalled()
@@ -237,7 +253,7 @@ describe('the auth sync of one tab', () => {
     })
     const sync = createAuthSync(built)
 
-    const pending = sync.handleEvent()
+    const pending = sync.handleEvent('login')
     sync.stop()
     answer({ kind: 'in', role: 'encargado' })
     await pending
@@ -251,13 +267,146 @@ describe('the auth sync of one tab', () => {
       unsaved: () => true,
     })
 
-    await createAuthSync(built).handleEvent()
+    await createAuthSync(built).handleEvent('login')
 
     expect(navigate).not.toHaveBeenCalled()
     expect(built.hold).toHaveBeenCalledTimes(1)
     const resume = vi.mocked(built.hold).mock.calls[0][0]
     resume()
     expect(navigate).toHaveBeenCalledWith(DASHBOARD_ROUTE, { replace: true })
+  })
+
+  it('revalidates the login page at once, with no banner, when a signed-out check arrives with unsaved input', async () => {
+    const { built, navigate } = deps({ unsaved: () => true })
+
+    await createAuthSync(built).handleEvent('login')
+
+    expect(built.hold).not.toHaveBeenCalled()
+    expect(built.revalidate).toHaveBeenCalledTimes(1)
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('does not hold a signed-out answer on return, even with unsaved input', async () => {
+    const { built } = deps({ unsaved: () => true })
+
+    await createAuthSync(built).handleReturn()
+
+    expect(built.hold).not.toHaveBeenCalled()
+    expect(built.revalidate).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['a plain email', 'visitor@example.com'],
+    ['hostile markup', '"><img src=x onerror="alert(1)">'],
+  ])(
+    'keeps the login page without a banner when a failed sign-in left %s in the email field',
+    async (_label, typed) => {
+      const field = document.createElement('input')
+      field.type = 'email'
+      field.value = typed
+      document.body.append(field)
+      try {
+        const { built, navigate } = deps({ unsaved: () => hasUnsavedInput() })
+
+        await createAuthSync(built).handleEvent('login')
+
+        expect(built.hold).not.toHaveBeenCalled()
+        expect(built.revalidate).toHaveBeenCalledTimes(1)
+        expect(navigate).not.toHaveBeenCalled()
+      } finally {
+        field.remove()
+      }
+    },
+  )
+
+  it('runs a signed-out move at once on a protected page, even with unsaved input', async () => {
+    const { built, navigate, setPath } = deps({ unsaved: () => true })
+    setPath(DASHBOARD_ROUTE)
+
+    await createAuthSync(built).handleEvent('login')
+
+    expect(built.hold).not.toHaveBeenCalled()
+    expect(navigate).toHaveBeenCalledWith(LOGIN_ROUTE, { replace: true })
+  })
+
+  it('drops a held sign-in move when a later check finds the visitor signed out', async () => {
+    let answer: SessionCheck = { kind: 'in', role: 'encargado' }
+    const { built } = deps({
+      checkSession: vi.fn(async () => answer),
+      unsaved: () => true,
+      hold: holdMove,
+    })
+    const sync = createAuthSync(built)
+
+    try {
+      await sync.handleEvent('login')
+      expect(heldMove()).not.toBeNull()
+
+      answer = { kind: 'out' }
+      await sync.handleEvent('login')
+
+      expect(heldMove()).toBeNull()
+      expect(built.revalidate).toHaveBeenCalledTimes(1)
+    } finally {
+      releaseHeld()
+    }
+  })
+
+  it('does not hold or move for a PIN change made elsewhere while the visitor stays signed in', async () => {
+    const { built, navigate } = deps({
+      checkSession: vi.fn(async () => ({ kind: 'in', role: 'encargado' }) as SessionCheck),
+      unsaved: () => true,
+    })
+
+    await createAuthSync(built).handleEvent('pin-changed')
+
+    expect(built.hold).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('drops a held sign-in move when the visitor is signed out on a public page', async () => {
+    let answer: SessionCheck = { kind: 'in', role: 'encargado' }
+    const { built, setPath } = deps({
+      checkSession: vi.fn(async () => answer),
+      unsaved: () => true,
+      hold: holdMove,
+    })
+    const sync = createAuthSync(built)
+
+    try {
+      await sync.handleEvent('login')
+      expect(heldMove()).not.toBeNull()
+
+      setPath('/auth/magic')
+      answer = { kind: 'out' }
+      await sync.handleEvent('login')
+
+      expect(heldMove()).toBeNull()
+    } finally {
+      releaseHeld()
+    }
+  })
+
+  it('drops a held sign-in move when the visitor is already signed in on a protected page', async () => {
+    const { built, navigate, setPath } = deps({
+      checkSession: vi.fn(async () => ({ kind: 'in', role: 'encargado' }) as SessionCheck),
+      unsaved: () => true,
+      hold: holdMove,
+    })
+    const sync = createAuthSync(built)
+
+    try {
+      await sync.handleEvent('login')
+      expect(heldMove()).not.toBeNull()
+
+      setPath(DASHBOARD_ROUTE)
+      await sync.handleEvent('login')
+
+      expect(heldMove()).toBeNull()
+      expect(navigate).not.toHaveBeenCalled()
+    } finally {
+      releaseHeld()
+    }
   })
 
   it('re-checks on focus or visibility at most once every five seconds', async () => {
@@ -274,26 +423,102 @@ describe('the auth sync of one tab', () => {
     expect(built.checkSession).toHaveBeenCalledTimes(2)
   })
 
+  it('applies only the newest answer when an older check arrives late', async () => {
+    const answers: Array<(value: SessionCheck) => void> = []
+    const { built, navigate } = deps({
+      checkSession: vi.fn(() => new Promise<SessionCheck>((resolve) => answers.push(resolve))),
+    })
+    const sync = createAuthSync(built)
+
+    const older = sync.handleEvent('login')
+    const newer = sync.handleEvent('login')
+    answers[1]({ kind: 'out' })
+    answers[0]({ kind: 'in', role: 'encargado' })
+    await Promise.all([older, newer])
+
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('keeps a sign-in pending when a newer check, for a PIN change, supersedes it', async () => {
+    const answers: Array<(value: SessionCheck) => void> = []
+    const { built, navigate } = deps({
+      checkSession: vi.fn(() => new Promise<SessionCheck>((resolve) => answers.push(resolve))),
+    })
+    const sync = createAuthSync(built)
+
+    const login = sync.handleEvent('login')
+    const pinChange = sync.handleEvent('pin-changed')
+    answers[1]({ kind: 'in', role: 'encargado' })
+    answers[0]({ kind: 'in', role: 'encargado' })
+    await Promise.all([login, pinChange])
+
+    expect(navigate).toHaveBeenCalledWith(DASHBOARD_ROUTE, { replace: true })
+  })
+
+  it('keeps a held sign-in move when a later check cannot be completed', async () => {
+    let answer: SessionCheck = { kind: 'in', role: 'encargado' }
+    const { built } = deps({
+      checkSession: vi.fn(async () => answer),
+      unsaved: () => true,
+      hold: holdMove,
+    })
+    const sync = createAuthSync(built)
+
+    try {
+      await sync.handleEvent('login')
+      answer = { kind: 'unknown' }
+      await sync.handleEvent('login')
+
+      expect(heldMove()).not.toBeNull()
+    } finally {
+      releaseHeld()
+    }
+  })
+
+  it('drops a held sign-in move and opens the login with the no-access notice when a later check is a 403', async () => {
+    let answer: SessionCheck = { kind: 'in', role: 'encargado' }
+    const { built, navigate } = deps({
+      checkSession: vi.fn(async () => answer),
+      unsaved: () => true,
+      hold: holdMove,
+    })
+    const sync = createAuthSync(built)
+
+    try {
+      await sync.handleEvent('login')
+      answer = { kind: 'no-access' }
+      await sync.handleEvent('login')
+
+      expect(heldMove()).toBeNull()
+      expect(navigate).toHaveBeenCalledWith(LOGIN_ROUTE, {
+        replace: true,
+        state: { noAccess: true },
+      })
+    } finally {
+      releaseHeld()
+    }
+  })
+
   it('does not run a check after it was stopped', async () => {
     const { built } = deps()
     const sync = createAuthSync(built)
 
     sync.stop()
     await sync.handleReturn()
-    await sync.handleEvent()
+    await sync.handleEvent('login')
 
     expect(built.checkSession).not.toHaveBeenCalled()
   })
 })
 
-describe('the one shared session check', () => {
-  it('asks the API once for two checks that overlap', async () => {
+describe('[SEC] REQ-SESSION: each session check asks the API afresh', () => {
+  it('asks the API afresh for two checks that overlap, so neither reuses the other answer', async () => {
     const fetchMock = vi.fn(async () => jsonResponse(SESSION_BODY))
     vi.stubGlobal('fetch', fetchMock)
 
     const [first, second] = await Promise.all([fetchSessionCheck(), fetchSessionCheck()])
 
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(first).toEqual({ kind: 'in', role: 'encargado' })
     expect(second).toEqual(first)
   })
@@ -334,7 +559,7 @@ describe('the one shared session check', () => {
   })
 })
 
-describe('the unsaved input check', () => {
+describe('[SEC] REQ-INPUT: the unsaved input check', () => {
   function formWith(markup: string) {
     const root = document.createElement('form')
     root.innerHTML = markup
@@ -370,7 +595,18 @@ describe('the unsaved input check', () => {
   })
 })
 
-describe('the held move', () => {
+describe('[SEC] REQ-STORAGE: a browser that refuses storage', () => {
+  it('still sends nothing and does not fail when the ping cannot be written', () => {
+    vi.stubGlobal('BroadcastChannel', undefined)
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('quota', 'QuotaExceededError')
+    })
+
+    expect(() => announceAuthEvent('login')).not.toThrow()
+  })
+})
+
+describe('[SEC] REQ-SYNC: the held move', () => {
   it('tells subscribers when a move is held, and hands it over once', () => {
     const resume = vi.fn()
     const listener = vi.fn()
@@ -384,5 +620,15 @@ describe('the held move', () => {
     expect(releaseHeld()).toBeNull()
     expect(listener).toHaveBeenCalledTimes(2)
     unsubscribe()
+  })
+
+  it('drops a held move without running it', () => {
+    const resume = vi.fn()
+    holdMove(resume)
+
+    dropHeldMove()
+
+    expect(resume).not.toHaveBeenCalled()
+    expect(heldMove()).toBeNull()
   })
 })
