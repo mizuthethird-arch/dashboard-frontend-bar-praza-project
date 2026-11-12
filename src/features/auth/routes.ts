@@ -15,3 +15,6 @@ export const RESET_ROUTE = '/auth/reset'
 
 // The screen where a visitor sets their PIN: the first time, after a forgot-PIN link, or from the menu.
 export const PIN_NEW_ROUTE = '/staff/pin/new'
+
+/** Every page behind the sign-in. The router's guard route and the tab sync's routing rule both read this list. */
+export const PROTECTED_ROUTES = [DASHBOARD_ROUTE, CONSOLE_ROUTE, PIN_NEW_ROUTE] as const

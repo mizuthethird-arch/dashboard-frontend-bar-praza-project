@@ -769,7 +769,7 @@ test.describe('protected routes', () => {
 
     await expect(page).toHaveURL(/\/api\/v1\/staff\/auth\/login$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'Hoy en la praza' })).toHaveCount(0)
   })
 
   test('keeps the visitor signed in on a reload, because the API says so', async ({ page }) => {
@@ -784,7 +784,7 @@ test.describe('protected routes', () => {
     await page.reload()
 
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
-    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Hoy en la praza' })).toBeVisible()
   })
 
   test('sends a visitor whom the API no longer accepts from /dashboard to the sign-in', async ({
@@ -794,7 +794,7 @@ test.describe('protected routes', () => {
     await page.goto('/dashboard')
 
     await expect(page).toHaveURL(/\/api\/v1\/staff\/auth\/login$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'Hoy en la praza' })).toHaveCount(0)
   })
 
   test('a signed-in visitor who opens the login address is sent to /dashboard', async ({
@@ -1103,7 +1103,7 @@ test.describe('sign-in sequence', () => {
     await expect(page.getByText('Entrando...')).toBeVisible()
 
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
-    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Hoy en la praza' })).toBeVisible()
   })
 
   test('leaves the theme toggle working after the sequence views', async ({ page }) => {

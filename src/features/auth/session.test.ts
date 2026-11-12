@@ -123,9 +123,9 @@ describe('endSession', () => {
     expect(headerOf(calls[0], 'X-CSRF-Token')).toBe('tok')
   })
 
-  it('resolves even when the API cannot be reached, so the visitor can still leave', async () => {
+  it('reports false when the API cannot be reached, so the page does not treat the visitor as signed out', async () => {
     stubApi(() => new TypeError('Failed to fetch'))
 
-    await expect(endSession()).resolves.toBeUndefined()
+    await expect(endSession()).resolves.toBe(false)
   })
 })

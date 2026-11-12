@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest'
+import { NAV_ITEMS, roleLabel, visibleNav } from './nav'
+import { ALL_PERMISSIONS } from './api/permissions'
+
+describe('the navigation rules', () => {
+  it('shows only Resumen to someone with no permission', () => {
+    expect(visibleNav([]).map((item) => item.key)).toEqual(['dashboard'])
+  })
+
+  it('shows an item when any one of its permissions is held', () => {
+    expect(visibleNav(['stock.manage']).map((item) => item.key)).toEqual(['dashboard', 'stock'])
+  })
+
+  it('shows every item to a holder of every permission, in the design order', () => {
+    expect(visibleNav(ALL_PERMISSIONS).map((item) => item.key)).toEqual(
+      NAV_ITEMS.map((item) => item.key),
+    )
+  })
+
+  it('names the roles in Spanish and shows an unknown role as its own text', () => {
+    expect(roleLabel('owner')).toBe('Encargado')
+    expect(roleLabel('floor')).toBe('Sala y barra')
+    expect(roleLabel('kitchen')).toBe('Cocina')
+    expect(roleLabel('custom')).toBe('custom')
+  })
+})

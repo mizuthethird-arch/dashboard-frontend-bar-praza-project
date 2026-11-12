@@ -311,3 +311,49 @@ describe('touch press state', () => {
     expect(missing).toEqual([])
   })
 })
+
+describe('scrollbars', () => {
+  const css = sources['src/index.css']
+
+  it('declares the scrollbar as tokens', () => {
+    for (const token of ['--scrollbar-size', '--scrollbar-thumb', '--scrollbar-track']) {
+      expect(tokensCss).toContain(`${token}:`)
+    }
+  })
+
+  it('draws the scrollbar from the tokens: square, ink on sunken paper', () => {
+    expect(css).toMatch(/scrollbar-color:\s*var\(--scrollbar-thumb\)\s+var\(--scrollbar-track\)/)
+    expect(css).toMatch(/::-webkit-scrollbar\s*\{[^}]*width:\s*var\(--scrollbar-size\)/)
+    expect(css).toMatch(
+      /::-webkit-scrollbar-thumb\s*\{[^}]*background-color:\s*var\(--scrollbar-thumb\)/,
+    )
+    expect(css).toMatch(
+      /::-webkit-scrollbar-track\s*\{[^}]*background-color:\s*var\(--scrollbar-track\)/,
+    )
+    expect(css).not.toMatch(/::-webkit-scrollbar[^{]*\{[^}]*border-radius/)
+  })
+
+  it('follows the day and night themes through the colour tokens', () => {
+    expect(tokensCss).toMatch(/--scrollbar-thumb:\s*var\(--ink\)/)
+    expect(tokensCss).toMatch(/--scrollbar-track:\s*var\(--paper-deep\)/)
+  })
+})
+
+describe('sidebar height', () => {
+  const sidebar = sources['src/features/dashboard/Sidebar.tsx']
+
+  // The sidebar must fit the viewport on short screens: its vertical spacing follows the
+  // screen height between a floor and a ceiling, never a fixed size.
+  it('scales the vertical spacing with the screen height through one token', () => {
+    expect(tokensCss).toMatch(
+      /--sidebar-space:\s*clamp\(var\(--space-1\),\s*1dvh,\s*var\(--space-2\)\)/,
+    )
+    expect(sidebar).toContain('py-[var(--sidebar-space)]')
+    expect(sidebar).toContain('pt-[var(--sidebar-space)]')
+    expect(sidebar).toContain('mt-[var(--sidebar-space)]')
+  })
+
+  it('uses no fixed vertical gap of 12px or more inside the sidebar', () => {
+    expect(sidebar).not.toMatch(/\b(?:mt|pt|pb)-(?:3|4|6|8)\b/)
+  })
+})

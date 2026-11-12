@@ -189,7 +189,7 @@ test.describe('magic link: the route', () => {
     await page.goto('/auth/magic#token=abc123')
     await expect(page).toHaveURL(/\/dashboard$/)
 
-    await page.getByRole('button', { name: 'Cerrar sesión (prueba)' }).click()
+    await page.getByRole('button', { name: 'Cerrar sesión' }).click()
 
     await expect(page.getByRole('heading', { level: 1, name: 'Bienvenido de nuevo' })).toBeVisible()
   })

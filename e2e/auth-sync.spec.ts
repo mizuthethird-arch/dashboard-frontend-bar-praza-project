@@ -21,11 +21,18 @@ const DEVICE = {
   staff: { initials: 'EN', display_name: 'Encargado Test', email_masked: 'e***@example.com' },
 }
 
-type Api = { signedIn: boolean; device: boolean; meCalls: number }
+type Api = { signedIn: boolean; device: boolean; meCalls: number; refuseLogin?: boolean }
 
 async function wireApi(context: BrowserContext, api: Api) {
   await context.route(`${API}/login`, (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
+    if (api.refuseLogin) {
+      return route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: '{"error":{"code":"invalid_credentials"}}',
+      })
+    }
     api.signedIn = true
     return route.fulfill({
       status: 200,
@@ -118,9 +125,9 @@ test.describe('login state across tabs', () => {
     const second = await context.newPage()
     await first.goto('/dashboard')
     await second.goto('/dashboard')
-    await expect(second.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+    await expect(second.getByRole('heading', { name: 'Hoy en la praza' })).toBeVisible()
 
-    await first.getByRole('button', { name: 'Cerrar sesión (prueba)' }).click()
+    await first.getByRole('button', { name: 'Cerrar sesión' }).click()
 
     await expect(second.getByRole('button', { name: '¿Olvidaste tu PIN?' })).toBeVisible({
       timeout: 1000,
@@ -138,7 +145,7 @@ test.describe('login state across tabs', () => {
     await first.goto('/dashboard')
     await second.goto('/dashboard')
 
-    await first.getByRole('button', { name: 'Cerrar sesión (prueba)' }).click()
+    await first.getByRole('button', { name: 'Cerrar sesión' }).click()
 
     await expect(second.getByRole('button', { name: 'Continuar con correo' })).toBeVisible({
       timeout: 1000,
@@ -212,6 +219,33 @@ test.describe('login state across tabs', () => {
     await context.close()
   })
 
+  test('a failed sign-in in one tab shows no banner in another login tab with a typed email', async ({
+    browser,
+  }) => {
+    const api: Api = { signedIn: false, device: false, meCalls: 0, refuseLogin: true }
+    const context = await newContext(browser, api)
+    const first = await context.newPage()
+    const second = await context.newPage()
+    await openLogin(first)
+    await openLogin(second)
+    await second.getByRole('button', { name: 'Continuar con correo' }).click()
+    await second.getByLabel('Correo electrónico').fill('ana@praza.es')
+
+    await signInWithPassword(first)
+    await expect(first.getByRole('alert')).toBeVisible({ timeout: 10_000 })
+
+    const revalidated = second.waitForResponse((response) =>
+      response.url().endsWith('/api/v1/staff/auth/device'),
+    )
+    await second.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await revalidated
+
+    await expect(second.getByText('Sesión iniciada en otra pestaña')).toHaveCount(0)
+    await expect(second).toHaveURL(/\/api\/v1\/staff\/auth\/login$/)
+    await expect(second.getByLabel('Correo electrónico')).toHaveValue('ana@praza.es')
+    await context.close()
+  })
+
   test('no token or personal data travels between tabs', async ({ browser }) => {
     const api: Api = { signedIn: false, device: false, meCalls: 0 }
     const context = await newContext(browser, api)
@@ -242,7 +276,9 @@ test.describe('login state across tabs', () => {
     await context.close()
   })
 
-  test('one event checks the session once in the tab that hears it', async ({ browser }) => {
+  test('one event checks the session at most twice in the tab that hears it', async ({
+    browser,
+  }) => {
     const api: Api = { signedIn: false, device: false, meCalls: 0 }
     const context = await newContext(browser, api)
     const first = await context.newPage()

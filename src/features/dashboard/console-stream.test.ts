@@ -1,0 +1,210 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  connectConsoleStream,
+  defaultStreamUrl,
+  RECONNECT_MAX_MS,
+  reconnectDelay,
+  type StreamEvent,
+} from './console-stream'
+
+class FakeSocket {
+  static instances: FakeSocket[] = []
+  onmessage: ((event: { data: unknown }) => void) | null = null
+  onclose: (() => void) | null = null
+  closed = false
+  readonly url: string
+  constructor(url: string) {
+    this.url = url
+    FakeSocket.instances.push(this)
+  }
+  close() {
+    this.closed = true
+    this.onclose?.()
+  }
+  receive(data: unknown) {
+    this.onmessage?.({ data: typeof data === 'string' ? data : JSON.stringify(data) })
+  }
+  drop() {
+    this.onclose?.()
+  }
+}
+
+const SocketImpl = FakeSocket as unknown as typeof WebSocket
+
+afterEach(() => {
+  vi.useRealTimers()
+  FakeSocket.instances = []
+})
+
+describe('the console stream', () => {
+  it('passes the four known events on and nothing else', () => {
+    const received: StreamEvent[] = []
+    const stop = connectConsoleStream({
+      url: 'wss://example.test/api/v1/console/stream',
+      onEvent: (event) => received.push(event),
+      SocketImpl,
+    })
+    const socket = FakeSocket.instances[0]
+
+    socket.receive({ type: 'order.created', id: 'o-1' })
+    socket.receive({ type: 'order.status_changed' })
+    socket.receive({ type: 'menu.availability' })
+    socket.receive({ type: 'venue.status' })
+    socket.receive({ type: 'session.revoked' })
+    socket.receive({ type: '__proto__' })
+    socket.receive({ nothing: true })
+
+    expect(received).toEqual([
+      { type: 'order.created' },
+      { type: 'order.status_changed' },
+      { type: 'menu.availability' },
+      { type: 'venue.status' },
+    ])
+    stop()
+  })
+
+  it('ignores a message that is not JSON, and one that is hostile markup', () => {
+    const received: StreamEvent[] = []
+    const stop = connectConsoleStream({
+      url: 'wss://example.test/s',
+      onEvent: (event) => received.push(event),
+      SocketImpl,
+    })
+    const socket = FakeSocket.instances[0]
+
+    socket.receive('{not json')
+    socket.receive('<img src=x onerror=alert(1)>')
+    socket.receive({ type: '<img src=x onerror=alert(1)>' })
+    socket.receive(null)
+
+    expect(received).toEqual([])
+    stop()
+  })
+
+  it('does not hand the event payload to the page, only its name', () => {
+    const received: unknown[] = []
+    const stop = connectConsoleStream({
+      url: 'wss://example.test/s',
+      onEvent: (event) => received.push(event),
+      SocketImpl,
+    })
+
+    FakeSocket.instances[0].receive({ type: 'order.created', token: 'abc', customer: 'Marcos' })
+
+    expect(received).toEqual([{ type: 'order.created' }])
+    stop()
+  })
+
+  it('reconnects after a drop, waiting longer each time up to a cap', () => {
+    vi.useFakeTimers()
+    const stop = connectConsoleStream({
+      url: 'wss://example.test/s',
+      onEvent: () => {},
+      SocketImpl,
+    })
+
+    FakeSocket.instances[0].drop()
+    expect(FakeSocket.instances).toHaveLength(1)
+    vi.advanceTimersByTime(reconnectDelay(0))
+    expect(FakeSocket.instances).toHaveLength(2)
+
+    FakeSocket.instances[1].drop()
+    vi.advanceTimersByTime(reconnectDelay(1))
+    expect(FakeSocket.instances).toHaveLength(3)
+
+    expect(reconnectDelay(0)).toBeLessThan(reconnectDelay(1))
+    expect(reconnectDelay(50)).toBe(RECONNECT_MAX_MS)
+    stop()
+  })
+
+  it('starts the back-off again once a connection is open', () => {
+    vi.useFakeTimers()
+    const stop = connectConsoleStream({
+      url: 'wss://example.test/s',
+      onEvent: () => {},
+      SocketImpl,
+    })
+    FakeSocket.instances[0].drop()
+    vi.advanceTimersByTime(reconnectDelay(0))
+    FakeSocket.instances[1].receive({ type: 'venue.status' })
+
+    FakeSocket.instances[1].drop()
+    vi.advanceTimersByTime(reconnectDelay(0))
+
+    expect(FakeSocket.instances).toHaveLength(3)
+    stop()
+  })
+
+  it('stops for good when stopped during a wait, even if the timer fires later', () => {
+    vi.useFakeTimers()
+    const stop = connectConsoleStream({
+      url: 'wss://example.test/s',
+      onEvent: () => {},
+      SocketImpl,
+    })
+    FakeSocket.instances[0].drop()
+
+    stop()
+    vi.advanceTimersByTime(RECONNECT_MAX_MS * 2)
+
+    expect(FakeSocket.instances).toHaveLength(1)
+  })
+
+  it('a second stop does nothing and closes the socket once', () => {
+    const stop = connectConsoleStream({
+      url: 'wss://example.test/s',
+      onEvent: () => {},
+      SocketImpl,
+    })
+    const socket = FakeSocket.instances[0]
+
+    stop()
+    stop()
+
+    expect(socket.closed).toBe(true)
+  })
+
+  it('draws the wait from the same schedule every time', () => {
+    expect(reconnectDelay(0)).toBe(1000)
+    expect(reconnectDelay(1)).toBe(2000)
+    expect(reconnectDelay(2)).toBe(4000)
+  })
+})
+
+describe('the stream address', () => {
+  it('is the stream path on this page host, with the WebSocket scheme', () => {
+    expect(defaultStreamUrl()).toMatch(/^ws:\/\/[^/]+\/api\/v1\/console\/stream$/)
+  })
+
+  it('ignores a message that is valid JSON but not an object', () => {
+    const received: StreamEvent[] = []
+    const stop = connectConsoleStream({
+      url: 'wss://example.test/s',
+      onEvent: (event) => received.push(event),
+      SocketImpl,
+    })
+
+    FakeSocket.instances[0].receive('42')
+    FakeSocket.instances[0].receive('"order.created"')
+
+    expect(received).toEqual([])
+    stop()
+  })
+})
+
+describe('a message that is not text', () => {
+  it('is ignored, with no event', () => {
+    const received: StreamEvent[] = []
+    const stop = connectConsoleStream({
+      url: 'wss://example.test/s',
+      onEvent: (event) => received.push(event),
+      SocketImpl,
+    })
+
+    FakeSocket.instances[0].onmessage?.({ data: { type: 'order.created' } })
+
+    expect(received).toEqual([])
+    stop()
+  })
+})

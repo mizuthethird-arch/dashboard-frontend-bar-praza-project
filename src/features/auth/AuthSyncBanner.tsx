@@ -3,7 +3,7 @@ import { heldMove, releaseHeld, subscribeHeld } from './auth-sync'
 import { PRIMARY_BUTTON } from './controls'
 
 /**
- * Shown when another tab signed in or out while this one holds unsaved input. The move waits
+ * Shown when another tab signed in while this one holds unsaved input. The move waits
  * until the visitor continues, so nothing typed here is lost.
  */
 export function AuthSyncBanner() {

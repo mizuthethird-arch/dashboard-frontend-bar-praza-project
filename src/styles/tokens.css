@@ -119,6 +119,19 @@
   --band-width: 130px; /* the PRAZA bar on the desktop layout */
   --form-column-min: 392px; /* the form column keeps this width beside the artwork */
   --artwork-view-height: 45dvh; /* artwork view on the compact layout */
+  --sidebar-width: 166px; /* the dashboard sidebar beside the content, from the desktop breakpoint */
+  --side-column: 22rem; /* the dashboard's side column (carta and hours) on the wide layout */
+  --logo-width: 160px; /* the dashboard sidebar logo */
+  /* The sidebar logo shrinks on short screens so the whole sidebar fits the viewport. */
+  --sidebar-logo-size: min(var(--logo-width), 10dvh);
+  /* Sidebar vertical spacing: 8px on a tall screen, down to 4px on a short one. */
+  --sidebar-space: clamp(var(--space-1), 1dvh, var(--space-2));
+  --scrollbar-size: 14px; /* width of a vertical scrollbar, height of a horizontal one */
+  --scrollbar-thumb: var(--ink); /* the draggable bar, square like every block of the system */
+  --scrollbar-track: var(--paper-deep); /* the sunken rail behind it */
+  --z-raised: 10; /* a hint over its card */
+  --z-dialog: 20; /* the pause dialog, over the page */
+  --z-menu: 30; /* the phone menu, over the page and the dialog */
   /* The artwork column may never squeeze the form below its minimum width. */
   --artwork-column-max: calc(100vw - var(--band-width) - var(--form-column-min));
 
