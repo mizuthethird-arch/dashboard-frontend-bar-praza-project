@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { announceAuthEvent, AUTH_PING_KEY, startAuthSync } from './auth-sync'
+import { announceAuthEvent, AUTH_PING_KEY, heldMove, releaseHeld, startAuthSync } from './auth-sync'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from './routes'
 
 class FakeChannel {
@@ -58,6 +58,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   localStorage.clear()
+  document.body.replaceChildren()
+  releaseHeld()
 })
 
 describe('a tab that hears another tab', () => {
@@ -66,13 +68,52 @@ describe('a tab that hears another tab', () => {
     const fetchMock = answerMe(200)
     const stop = startAuthSync(router)
 
-    announceAuthEvent('login')
+    new FakeChannel('bp-auth').postMessage({ type: 'login' })
     await vi.waitFor(() =>
       expect(router.navigate).toHaveBeenCalledWith(DASHBOARD_ROUTE, { replace: true }),
     )
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     stop()
+  })
+
+  it('does not react to the events its own tab announces', async () => {
+    const router = fakeRouter()
+    const fetchMock = answerMe(200)
+    const stop = startAuthSync(router)
+    const field = document.body.appendChild(document.createElement('input'))
+    field.value = 'typed here'
+
+    announceAuthEvent('login')
+    await flush()
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(router.navigate).not.toHaveBeenCalled()
+    expect(heldMove()).toBeNull()
+    stop()
+  })
+
+  it('announces to the other tabs from a tab that is listening', () => {
+    const heard = vi.fn()
+    const other = new FakeChannel('bp-auth')
+    other.onmessage = (event) => heard(event.data)
+    const stop = startAuthSync(fakeRouter())
+
+    announceAuthEvent('logout')
+
+    expect(heard).toHaveBeenCalledWith({ type: 'logout' })
+    stop()
+  })
+
+  it('announces again after its own listening stopped', () => {
+    const heard = vi.fn()
+    const other = new FakeChannel('bp-auth')
+    other.onmessage = (event) => heard(event.data)
+    startAuthSync(fakeRouter())()
+
+    announceAuthEvent('logout')
+
+    expect(heard).toHaveBeenCalledWith({ type: 'logout' })
   })
 
   it('ignores the names it does not know, including the magic-link handshake', async () => {
