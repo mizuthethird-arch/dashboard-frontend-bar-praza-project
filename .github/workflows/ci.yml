@@ -192,6 +192,23 @@ jobs:
           MAILPIT_URL: http://127.0.0.1:8025
         run: pnpm test:e2e:real
 
+      # Written before the stack is stopped: the container log is gone afterwards.
+      - name: Save the api container log
+        if: failure()
+        working-directory: ${{ env.BACKEND_DIR }}
+        run: docker compose logs --no-color api db mailpit > ../api-container.log
+
+      - name: Upload the Playwright traces and the api container log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-api-failure
+          path: |
+            test-results
+            api-container.log
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: Stop the backend
         if: always()
         working-directory: ${{ env.BACKEND_DIR }}

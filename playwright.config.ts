@@ -29,7 +29,12 @@ export default defineConfig({
     {
       name: 'real-api',
       testMatch: 'real/**/*.spec.ts',
-      use: { ...devices['Desktop Chrome'], baseURL: REAL_BASE_URL },
+      // A sign-in, a mail and a redraw each wait for the real API.
+      timeout: 60_000,
+      // The API limits mails and PIN tries, so a retry would only burn the limit and hide the
+      // failure. The trace of the failed run is kept instead.
+      retries: 0,
+      use: { ...devices['Desktop Chrome'], baseURL: REAL_BASE_URL, trace: 'retain-on-failure' },
     },
   ],
   webServer: [

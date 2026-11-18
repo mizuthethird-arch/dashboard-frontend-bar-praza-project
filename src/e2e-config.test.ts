@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 const read = (path: string) =>
   readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), 'utf8')
 const config = read('playwright.config.ts')
+const workflow = read('.github/workflows/ci.yml')
 const scripts = (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts
 
 describe('the Playwright projects', () => {
@@ -47,5 +48,27 @@ describe('the end-to-end scripts', () => {
   it('runs the mock project and the real-API project separately', () => {
     expect(scripts['test:e2e']).toBe('playwright test --project=chromium')
     expect(scripts['test:e2e:real']).toBe('playwright test --project=real-api --workers=1')
+  })
+})
+
+describe('the real-API CI job', () => {
+  const job = workflow.slice(workflow.indexOf('e2e-real-api:'))
+
+  it('uploads the Playwright traces and the api container log when it fails', () => {
+    expect(job).toMatch(/name: Save the api container log\s+if: failure\(\)/)
+    expect(job).toMatch(/docker compose logs[^\n]*api/)
+    expect(job).toMatch(/uses: actions\/upload-artifact@v4\s+with:\s+name: real-api-failure/)
+    expect(job).toMatch(/path: \|\s+test-results\s+api-container\.log/)
+  })
+
+  it('saves the api log before the backend is stopped', () => {
+    expect(job.indexOf('docker compose logs')).toBeLessThan(job.indexOf('docker compose down'))
+  })
+
+  it('starts the stack, applies the migrations and seeds before the specs', () => {
+    const order = ['up --build --wait', 'migrate up', 'seed-reference.ts', 'pnpm test:e2e:real']
+    const positions = order.map((step) => job.indexOf(step))
+    expect(positions.every((position) => position > -1)).toBe(true)
+    expect(positions).toEqual([...positions].sort((a, b) => a - b))
   })
 })
