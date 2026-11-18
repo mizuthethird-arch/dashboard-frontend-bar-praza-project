@@ -1,7 +1,7 @@
 // The magic-link calls. Both go through the shared auth wrapper, so they send the cookies and,
 // on POST, the CSRF header. The link's token and the typed code are never stored: they live in
 // the request body and in the page's memory until the answer comes back.
-import { attempt } from './http'
+import { attempt, errorDetail } from './http'
 import { UNAVAILABLE_MESSAGE, toSession, type StaffSession } from './api'
 
 export const MAGIC_LINK_REQUEST = '/magic-link'
@@ -91,12 +91,8 @@ export async function verifyMagicCode(email: string, code: string): Promise<Magi
   if (response === 'network' || response === 'timeout') return { ok: false, kind: 'network' }
   if (response.status === 400) {
     const body = await response.json().catch(() => undefined)
-    const attemptsLeft =
-      typeof body === 'object' &&
-      body !== null &&
-      typeof (body as { attempts_left?: unknown }).attempts_left === 'number'
-        ? (body as { attempts_left: number }).attempts_left
-        : 0
+    const left = errorDetail(body, 'attempts_left')
+    const attemptsLeft = typeof left === 'number' ? left : 0
     return { ok: false, kind: 'invalid-code', attemptsLeft }
   }
   if (response.status === 410) return { ok: false, kind: 'expired' }

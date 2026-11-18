@@ -45,6 +45,15 @@ export async function attempt(path: string, init: RequestInit = {}): Promise<Att
   }
 }
 
+// A detail the API puts inside the error object of a refusal, such as attempts_left or
+// locked_until. Undefined when the body has no error object or no such detail.
+export function errorDetail(body: unknown, key: string): unknown {
+  const error = (body as { error?: unknown } | null | undefined)?.error
+  return typeof error === 'object' && error !== null
+    ? (error as Record<string, unknown>)[key]
+    : undefined
+}
+
 // Resolves with the response, or null when the API could not be reached.
 export async function send(path: string, init: RequestInit = {}): Promise<Response | null> {
   const result = await attempt(path, init)

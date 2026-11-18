@@ -82,7 +82,7 @@ test.describe('magic code', () => {
       return route.fulfill({
         status: 400,
         contentType: 'application/json',
-        body: JSON.stringify({ error: { code: 'invalid_code' }, attempts_left: attemptsLeft }),
+        body: JSON.stringify({ error: { code: 'invalid_code', attempts_left: attemptsLeft } }),
       })
     }
     await requestCode(page, 'ana@praza.es')

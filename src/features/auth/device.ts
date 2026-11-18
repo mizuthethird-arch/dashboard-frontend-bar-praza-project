@@ -1,5 +1,5 @@
 import { announceAuthEvent } from './auth-sync'
-import { send } from './http'
+import { errorDetail, send } from './http'
 
 // The remembered device, as the PIN screen shows it. The token itself is an HttpOnly cookie
 // (__Secure-bp_dev): the page never sees it, and nothing about it is kept in the browser.
@@ -94,7 +94,7 @@ export async function pinSignIn(pin: string): Promise<PinOutcome> {
     return {
       ok: false,
       kind: 'locked',
-      lockedUntil: parseDate(isRecord(body) ? body.locked_until : undefined),
+      lockedUntil: parseDate(errorDetail(body, 'locked_until')),
     }
   }
   if (response.status === 429) {
@@ -105,13 +105,8 @@ export async function pinSignIn(pin: string): Promise<PinOutcome> {
   }
   if (response.status === 401) {
     if (errorCode(body) === 'device_revoked') return { ok: false, kind: 'revoked' }
-    const attemptsLeft =
-      isRecord(body) &&
-      typeof body.attempts_left === 'number' &&
-      Number.isInteger(body.attempts_left) &&
-      body.attempts_left >= 0
-        ? body.attempts_left
-        : 0
+    const left = errorDetail(body, 'attempts_left')
+    const attemptsLeft = typeof left === 'number' && Number.isInteger(left) && left >= 0 ? left : 0
     return { ok: false, kind: 'wrong', attemptsLeft }
   }
   return { ok: false, kind: 'unreachable' }
