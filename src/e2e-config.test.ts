@@ -1,0 +1,38 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+
+const read = (path: string) =>
+  readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), 'utf8')
+const config = read('playwright.config.ts')
+const scripts = (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts
+
+describe('the Playwright projects', () => {
+  it('has a real-api project that runs only the specs under e2e/real', () => {
+    expect(config).toMatch(/name:\s*'real-api'/)
+    expect(config).toMatch(/testMatch:\s*'real\/\*\*\/\*\.spec\.ts'/)
+  })
+
+  it('keeps the mock project away from the real-API specs', () => {
+    expect(config).toMatch(/testIgnore:\s*'real\/\*\*'/)
+  })
+
+  it('serves the real-API build without VITE_API_MOCK, from its own folder and port', () => {
+    const realServer = config.slice(config.indexOf('REAL_PORT'))
+    expect(realServer).toContain('env -u VITE_API_MOCK')
+    expect(realServer).toContain('--outDir dist-real')
+    expect(realServer).not.toContain('VITE_API_MOCK=true')
+  })
+
+  it('proxies /api of the real-API build to the API of the compose stack', () => {
+    expect(config).toMatch(/API_URL/)
+  })
+})
+
+describe('the end-to-end scripts', () => {
+  it('runs the mock project and the real-API project separately', () => {
+    expect(scripts['test:e2e']).toBe('playwright test --project=chromium')
+    expect(scripts['test:e2e:real']).toBe('playwright test --project=real-api')
+  })
+})
