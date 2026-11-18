@@ -119,7 +119,7 @@ describe('each answer is shown as its own state', () => {
   })
 
   it('400 shows the attempts left, clears the boxes and focuses the first one', async () => {
-    api(() => json(400, { error: { code: 'invalid_code' }, attempts_left: 3 }))
+    api(() => json(400, { error: { code: 'invalid_code', attempts_left: 3 } }))
     await openCodeScreen()
 
     typeCode('000000')

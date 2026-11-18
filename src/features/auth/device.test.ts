@@ -145,7 +145,7 @@ describe('pinSignIn', () => {
   })
 
   it('reports the attempts left after a wrong PIN', async () => {
-    stubApi(() => json(401, { error: { code: 'wrong_pin' }, attempts_left: 3 }))
+    stubApi(() => json(401, { error: { code: 'wrong_pin', attempts_left: 3 } }))
 
     expect(await pinSignIn('0000')).toEqual({ ok: false, kind: 'wrong', attemptsLeft: 3 })
   })
@@ -157,7 +157,9 @@ describe('pinSignIn', () => {
   })
 
   it('reports the lock and the time it lifts', async () => {
-    stubApi(() => json(423, { locked_until: '2026-11-08T10:30:00.000Z' }))
+    stubApi(() =>
+      json(423, { error: { code: 'locked', locked_until: '2026-11-08T10:30:00.000Z' } }),
+    )
 
     const outcome = await pinSignIn('1234')
 
@@ -208,7 +210,7 @@ describe('pinSignIn', () => {
   })
 
   it('a 401 with an error code that is not text is a wrong PIN, not a revoked device', async () => {
-    stubApi(() => json(401, { error: { code: 7 }, attempts_left: 2 }))
+    stubApi(() => json(401, { error: { code: 7, attempts_left: 2 } }))
 
     expect(await pinSignIn('1234')).toEqual({ ok: false, kind: 'wrong', attemptsLeft: 2 })
   })

@@ -111,7 +111,7 @@ describe('PinScreen timed states', () => {
 
 describe('PinScreen messages and keys', () => {
   it('clears the last message as soon as the next digit is typed', async () => {
-    answer(json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }))
+    answer(json(401, { error: { code: 'wrong_pin', attempts_left: 2 } }))
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
     press('0', '0', '0', '0')
     const marked = () => screen.getByRole('group', { name: 'PIN' }).hasAttribute('data-shake')

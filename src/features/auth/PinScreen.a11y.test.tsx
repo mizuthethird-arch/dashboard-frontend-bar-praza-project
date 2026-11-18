@@ -74,7 +74,7 @@ describe('PinScreen focus', () => {
   })
 
   it('gives focus to the first key again after a wrong PIN', async () => {
-    answer(json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }))
+    answer(json(401, { error: { code: 'wrong_pin', attempts_left: 2 } }))
     renderPin()
 
     press('0', '0', '0', '0')

@@ -67,7 +67,7 @@ describe('PinScreen once the visitor has chosen to leave', () => {
     await waitFor(() => expect(held.fetchMock).toHaveBeenCalledTimes(1))
 
     fireEvent.click(button('Usar correo y contraseña'))
-    held.answer(json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }))
+    held.answer(json(401, { error: { code: 'wrong_pin', attempts_left: 2 } }))
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 50))
     })
@@ -114,7 +114,9 @@ describe('PinScreen keeps what the page needs to remember', () => {
   it('tells the page the lock time, so a return to the PIN is still locked', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn<typeof fetch>(async () => json(423, { locked_until: '2030-01-01T10:00:00.000Z' })),
+      vi.fn<typeof fetch>(async () =>
+        json(423, { error: { code: 'locked', locked_until: '2030-01-01T10:00:00.000Z' } }),
+      ),
     )
     const onLocked = vi.fn()
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} onLocked={onLocked} />)
@@ -142,7 +144,7 @@ describe('PinScreen keeps what the page needs to remember', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn<typeof fetch>(async () =>
-        json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }),
+        json(401, { error: { code: 'wrong_pin', attempts_left: 2 } }),
       ),
     )
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)

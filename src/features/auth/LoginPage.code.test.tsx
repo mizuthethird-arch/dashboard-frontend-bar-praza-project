@@ -103,7 +103,7 @@ describe('the code screen after the request', () => {
 
   it('takes a pasted code, keeps only the digits, and sends it once', async () => {
     const fetchMock = answerApi(() =>
-      json(400, { error: { code: 'invalid_code' }, attempts_left: 4 }),
+      json(400, { error: { code: 'invalid_code', attempts_left: 4 } }),
     )
     await openCodeScreen()
 
@@ -117,7 +117,7 @@ describe('the code screen after the request', () => {
   })
 
   it('says how many attempts are left on a wrong code, and clears the field', async () => {
-    answerApi(() => json(400, { error: { code: 'invalid_code' }, attempts_left: 2 }))
+    answerApi(() => json(400, { error: { code: 'invalid_code', attempts_left: 2 } }))
     await openCodeScreen()
 
     typeCode('000000')
@@ -130,7 +130,7 @@ describe('the code screen after the request', () => {
   })
 
   it('uses the singular for the last attempt', async () => {
-    answerApi(() => json(400, { error: { code: 'invalid_code' }, attempts_left: 1 }))
+    answerApi(() => json(400, { error: { code: 'invalid_code', attempts_left: 1 } }))
     await openCodeScreen()
 
     typeCode('000000')
@@ -139,7 +139,7 @@ describe('the code screen after the request', () => {
   })
 
   it('shows the expired state after the fifth wrong code, with a button for a new one', async () => {
-    answerApi(() => json(400, { error: { code: 'invalid_code' }, attempts_left: 0 }))
+    answerApi(() => json(400, { error: { code: 'invalid_code', attempts_left: 0 } }))
     await openCodeScreen()
 
     typeCode('000000')

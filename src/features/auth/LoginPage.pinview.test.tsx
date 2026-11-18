@@ -106,7 +106,7 @@ describe('the PIN view writes a wrong PIN under the boxes, not in the toast', ()
   it('shows a wrong PIN under the boxes, with no toast, and the view stays put', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 })),
+      vi.fn(async () => json(401, { error: { code: 'wrong_pin', attempts_left: 2 } })),
     )
     render(<LoginPage authenticate={accept} pinDevice={DEVICE} />)
 
@@ -120,7 +120,7 @@ describe('the PIN view writes a wrong PIN under the boxes, not in the toast', ()
   it('shows the same message again for a second wrong PIN', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 })),
+      vi.fn(async () => json(401, { error: { code: 'wrong_pin', attempts_left: 2 } })),
     )
     render(<LoginPage authenticate={accept} pinDevice={DEVICE} />)
     press('0', '0', '0', '0')
@@ -148,7 +148,9 @@ describe('the PIN view writes a wrong PIN under the boxes, not in the toast', ()
   it('keeps a lock the PIN view learned about, so coming back to the PIN is still locked', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => json(423, { locked_until: '2030-01-01T10:00:00.000Z' })),
+      vi.fn(async () =>
+        json(423, { error: { code: 'locked', locked_until: '2030-01-01T10:00:00.000Z' } }),
+      ),
     )
     render(<LoginPage authenticate={accept} pinDevice={DEVICE} />)
     press('1', '2', '3', '4')

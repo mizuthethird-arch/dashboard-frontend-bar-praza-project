@@ -103,7 +103,7 @@ describe('the code screen refuses what it must', () => {
       target: { value: 'ana@praza.es' },
     })
     fireEvent.click(button('Enviar enlace mágico'))
-    answerLater(json(400, { error: { code: 'invalid_code' }, attempts_left: 1 }))
+    answerLater(json(400, { error: { code: 'invalid_code', attempts_left: 1 } }))
 
     await new Promise((resolve) => setTimeout(resolve, 100))
     expect(screen.queryByText('Código incorrecto. Te queda 1 intento.')).toBeNull()
