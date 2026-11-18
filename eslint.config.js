@@ -7,7 +7,9 @@ import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   // Build output and dependencies are never linted.
-  { ignores: ['dist', 'coverage', 'node_modules', 'playwright-report', 'test-results'] },
+  {
+    ignores: ['dist', 'dist-real', 'coverage', 'node_modules', 'playwright-report', 'test-results'],
+  },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended, prettier],

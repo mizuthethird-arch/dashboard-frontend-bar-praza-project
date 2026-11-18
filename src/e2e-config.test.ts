@@ -19,10 +19,10 @@ describe('the Playwright projects', () => {
   })
 
   it('serves the real-API build without VITE_API_MOCK, from its own folder and port', () => {
-    const realServer = config.slice(config.indexOf('REAL_PORT'))
-    expect(realServer).toContain('env -u VITE_API_MOCK')
-    expect(realServer).toContain('--outDir dist-real')
-    expect(realServer).not.toContain('VITE_API_MOCK=true')
+    const command = config.split('\n').find((line) => line.includes('--outDir dist-real')) ?? ''
+    expect(command).toContain('env -u VITE_API_MOCK')
+    expect(command).toContain('--port ${REAL_PORT}')
+    expect(command).not.toContain('VITE_API_MOCK=true')
   })
 
   it('proxies /api of the real-API build to the API of the compose stack', () => {

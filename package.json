@@ -19,7 +19,8 @@
     "test": "vitest run --passWithNoTests",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test --project=chromium",
+    "test:e2e:real": "playwright test --project=real-api"
   },
   "dependencies": {
     "react": "19.3.1",
