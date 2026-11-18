@@ -10,11 +10,11 @@ interface MailpitMessage {
   Text: string
 }
 
-async function mailpit<T>(path: string, init?: RequestInit): Promise<T> {
+async function mailpit(path: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(`${MAILPIT_URL}/api/v1${path}`, init)
   if (!response.ok)
     throw new Error(`Mailpit ${init?.method ?? 'GET'} ${path} answered ${response.status}`)
-  return (await response.json()) as T
+  return response
 }
 
 /** Deletes every message, so the next one read is the one the test is about to cause. */
@@ -29,11 +29,11 @@ export async function clearMailbox(): Promise<void> {
 export async function latestMailTo(address: string): Promise<string> {
   const deadline = Date.now() + POLL_TIMEOUT_MS
   while (Date.now() < deadline) {
-    const found = await mailpit<MailpitSearch>(
-      `/search?query=${encodeURIComponent(`to:${address}`)}`,
-    )
+    const search = await mailpit(`/search?query=${encodeURIComponent(`to:${address}`)}`)
+    const found = (await search.json()) as MailpitSearch
     const newest = found.messages[0]
-    if (newest) return (await mailpit<MailpitMessage>(`/message/${newest.ID}`)).Text
+    if (newest)
+      return ((await (await mailpit(`/message/${newest.ID}`)).json()) as MailpitMessage).Text
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
   }
   throw new Error(`No mail to ${address} reached Mailpit within ${POLL_TIMEOUT_MS} ms`)

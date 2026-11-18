@@ -20,7 +20,7 @@
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test --project=chromium",
-    "test:e2e:real": "playwright test --project=real-api"
+    "test:e2e:real": "playwright test --project=real-api --workers=1"
   },
   "dependencies": {
     "react": "19.3.1",
