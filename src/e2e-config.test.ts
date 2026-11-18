@@ -25,6 +25,19 @@ describe('the Playwright projects', () => {
     expect(command).not.toContain('VITE_API_MOCK=true')
   })
 
+  it('gives the real-API specs room to wait for the API', () => {
+    expect(config).toMatch(/testMatch:[^}]*timeout:\s*60_000/s)
+  })
+
+  it('never retries a real-API spec, and keeps its trace when it fails', () => {
+    const realProject = config.slice(
+      config.indexOf("name: 'real-api'"),
+      config.indexOf('webServer'),
+    )
+    expect(realProject).toMatch(/retries:\s*0/)
+    expect(realProject).toMatch(/trace:\s*'retain-on-failure'/)
+  })
+
   it('proxies /api of the real-API build to the API of the compose stack', () => {
     expect(config).toMatch(/API_URL/)
   })
@@ -33,6 +46,6 @@ describe('the Playwright projects', () => {
 describe('the end-to-end scripts', () => {
   it('runs the mock project and the real-API project separately', () => {
     expect(scripts['test:e2e']).toBe('playwright test --project=chromium')
-    expect(scripts['test:e2e:real']).toBe('playwright test --project=real-api')
+    expect(scripts['test:e2e:real']).toBe('playwright test --project=real-api --workers=1')
   })
 })
