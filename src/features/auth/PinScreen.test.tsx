@@ -64,7 +64,7 @@ describe('PinScreen', () => {
   })
 
   it('says how many attempts are left after a wrong PIN, singular for one', async () => {
-    answerPin(json(401, { error: { code: 'wrong_pin' }, attempts_left: 1 }))
+    answerPin(json(401, { error: { code: 'wrong_pin', attempts_left: 1 } }))
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
 
     typePin('0000')
@@ -73,7 +73,7 @@ describe('PinScreen', () => {
   })
 
   it('locks the keypad and shows the time in Madrid after a lock', async () => {
-    answerPin(json(423, { locked_until: '2026-11-08T09:30:00.000Z' }))
+    answerPin(json(423, { error: { code: 'locked', locked_until: '2026-11-08T09:30:00.000Z' } }))
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
 
     typePin('0000')
@@ -105,7 +105,7 @@ describe('PinScreen', () => {
   })
 
   it('shows the attempts left in the plural while several tries remain', async () => {
-    answerPin(json(401, { error: { code: 'wrong_pin' }, attempts_left: 3 }))
+    answerPin(json(401, { error: { code: 'wrong_pin', attempts_left: 3 } }))
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
 
     typePin('0000')
@@ -116,7 +116,7 @@ describe('PinScreen', () => {
   it('starts the next attempt from empty after a wrong PIN', async () => {
     const fetchMock = vi.fn<typeof fetch>()
     fetchMock
-      .mockResolvedValueOnce(json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }))
+      .mockResolvedValueOnce(json(401, { error: { code: 'wrong_pin', attempts_left: 2 } }))
       .mockResolvedValueOnce(json(200, {}))
     vi.stubGlobal('fetch', fetchMock)
     const onSignedIn = vi.fn()

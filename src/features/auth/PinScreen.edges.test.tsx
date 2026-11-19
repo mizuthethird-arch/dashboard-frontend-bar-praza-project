@@ -163,7 +163,7 @@ describe('PinScreen after a wrong PIN', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn<typeof fetch>(async () =>
-        json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }),
+        json(401, { error: { code: 'wrong_pin', attempts_left: 2 } }),
       ),
     )
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)

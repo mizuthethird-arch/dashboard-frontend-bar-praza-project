@@ -33,7 +33,7 @@ afterEach(() => {
 
 describe('PinScreen tells a refusal in the toast', () => {
   it('writes the wrong-PIN message under the boxes and sends nothing to the toast', async () => {
-    answer(json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }))
+    answer(json(401, { error: { code: 'wrong_pin', attempts_left: 2 } }))
     const onNotify = vi.fn()
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} onNotify={onNotify} />)
 
@@ -44,7 +44,7 @@ describe('PinScreen tells a refusal in the toast', () => {
   })
 
   it('keeps the four digits on the boxes after a wrong PIN', async () => {
-    answer(json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }))
+    answer(json(401, { error: { code: 'wrong_pin', attempts_left: 2 } }))
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
 
     press('0', '0', '0', '0')
@@ -54,7 +54,7 @@ describe('PinScreen tells a refusal in the toast', () => {
   })
 
   it('the next digit clears the boxes and starts a new PIN, with the message gone', async () => {
-    answer(json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }))
+    answer(json(401, { error: { code: 'wrong_pin', attempts_left: 2 } }))
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
     press('0', '0', '0', '0')
     await screen.findByText('PIN incorrecto. Te quedan 2 intentos.')
@@ -66,7 +66,7 @@ describe('PinScreen tells a refusal in the toast', () => {
   })
 
   it('Backspace after a wrong PIN clears the boxes and the message', async () => {
-    answer(json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }))
+    answer(json(401, { error: { code: 'wrong_pin', attempts_left: 2 } }))
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
     press('0', '0', '0', '0')
     await screen.findByText('PIN incorrecto. Te quedan 2 intentos.')
@@ -109,7 +109,7 @@ describe('PinScreen tells a refusal in the toast', () => {
 
 describe('PinScreen marks a wrong PIN on the boxes', () => {
   it('outlines the four boxes in the error colour and shakes them', async () => {
-    answer(json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }))
+    answer(json(401, { error: { code: 'wrong_pin', attempts_left: 2 } }))
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
     expect(group().hasAttribute('data-shake')).toBe(false)
     expect(boxes().every((box) => box.className.includes('border-ink'))).toBe(true)
@@ -135,7 +135,7 @@ describe('PinScreen marks a wrong PIN on the boxes', () => {
   })
 
   it('takes the outline and the shake away when the next digit is typed', async () => {
-    answer(json(401, { error: { code: 'wrong_pin' }, attempts_left: 2 }))
+    answer(json(401, { error: { code: 'wrong_pin', attempts_left: 2 } }))
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
     press('0', '0', '0', '0')
     await waitFor(() => expect(group().hasAttribute('data-shake')).toBe(true))
@@ -147,7 +147,7 @@ describe('PinScreen marks a wrong PIN on the boxes', () => {
   })
 
   it('shakes again on a second wrong PIN, because the group is drawn anew', async () => {
-    answer(json(401, { error: { code: 'wrong_pin' }, attempts_left: 1 }))
+    answer(json(401, { error: { code: 'wrong_pin', attempts_left: 1 } }))
     render(<PinScreen device={DEVICE} onSignedIn={vi.fn()} onEmail={vi.fn()} />)
     press('0', '0', '0', '0')
     await waitFor(() => expect(group().hasAttribute('data-shake')).toBe(true))

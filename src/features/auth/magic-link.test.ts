@@ -149,7 +149,7 @@ describe('verifyMagicCode', () => {
   })
 
   it('reports the attempts left on a wrong code', async () => {
-    answer(json(400, { error: { code: 'invalid_code' }, attempts_left: 2 }))
+    answer(json(400, { error: { code: 'invalid_code', attempts_left: 2 } }))
 
     expect(await verifyMagicCode('ana@praza.es', '000000')).toEqual({
       ok: false,
@@ -186,7 +186,7 @@ describe('verifyMagicCode', () => {
   })
 
   it('never stores the code in browser storage', async () => {
-    answer(json(400, { error: { code: 'invalid_code' }, attempts_left: 1 }))
+    answer(json(400, { error: { code: 'invalid_code', attempts_left: 1 } }))
 
     await verifyMagicCode('ana@praza.es', '123456')
 

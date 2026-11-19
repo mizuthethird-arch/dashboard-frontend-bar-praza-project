@@ -6,6 +6,7 @@ import {
   REJECTED_MESSAGE,
   UNAVAILABLE_MESSAGE,
   login,
+  toSession,
 } from './api'
 
 const SESSION = {
@@ -217,5 +218,35 @@ describe('login failure', () => {
     for (const message of messages) {
       expect(message).not.toMatch(/existe|registrad|stack|trace|error:|status|\d{3}/i)
     }
+  })
+})
+
+describe('the session GET /me answers with', () => {
+  const ME = {
+    user: SESSION.user,
+    staff_member: { id: 's-1', venueId: 'v-1' },
+    role: 'owner',
+    role_name: 'Encargado',
+    display_name: 'Encargado Test',
+    permissions: ['orders.view'],
+    has_pin: true,
+  }
+
+  it('reads into the same session a login gives', () => {
+    expect(toSession(ME)).toEqual({
+      user: SESSION.user,
+      staff: { id: 's-1', venueId: 'v-1', role: 'owner' },
+    })
+  })
+
+  it('is refused when the role is missing, not text, or too long', () => {
+    expect(toSession({ ...ME, role: undefined })).toBeUndefined()
+    expect(toSession({ ...ME, role: 7 })).toBeUndefined()
+    expect(toSession({ ...ME, role: 'x'.repeat(33) })).toBeUndefined()
+  })
+
+  it('is refused when the staff member has a field that is not text', () => {
+    expect(toSession({ ...ME, staff_member: { id: 's-1', venueId: 4 } })).toBeUndefined()
+    expect(toSession({ ...ME, staff_member: 'not an object' })).toBeUndefined()
   })
 })

@@ -1,4 +1,5 @@
 # pnpm owns the lockfile format; Prettier must not rewrite it.
 pnpm-lock.yaml
 dist
+dist-real
 coverage
