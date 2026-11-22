@@ -1,6 +1,6 @@
 # HTML prototypes
 
-One `.dc.html` file per exported screen, grouped by area. Each file loads `./support.js` and, for the sign-in screens, `login.dc.html` (in `auth/`).
+One `.dc.html` file per exported screen, grouped by area. Each file loads `./support.js` (a copy sits in each folder) and, for the sign-in screens, `login.dc.html` (in `auth/`).
 
 To view them, serve this folder and open a file:
 

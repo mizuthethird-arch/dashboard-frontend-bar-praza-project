@@ -13,7 +13,7 @@ Every exported screen, mapped to its app, route and task key. Source of truth fo
 
 ## Not matching the v1 scope (scope.md v1.0)
 
-Some exported screens show features the scope parks (online payment, Bizum, delivery aggregators such as Glovo, table service and `Mesa` orders, reservations, WhatsApp orders, loyalty). They are exported because they are in the approved design, but an agent must not build them in v1. The old overview screens (`dashboard-desktop`, `dashboard-mobile`) still show a 20-minute preparation time and `[HORARIO]` placeholders; scope.md says 25 minutes and the hours in section 3.
+Some exported screens show features the scope parks (online payment, Bizum, delivery aggregators such as Glovo, table service and `Mesa` orders, reservations, WhatsApp orders, loyalty). They are exported because they are in the approved design, but an agent must not build them in v1. The old overview screens (`dashboard-desktop`, `dashboard-mobile`) still show a 20-minute preparation time and `[HORARIO]` placeholders; scope.md says 25 minutes and the hours in section 3. The `dash-horario` screens show Monday open and Tuesday closed with a 20-minute preparation time; scope.md says Monday closed, Tuesday to Sunday open, 25 minutes. The data in the screens is demo data, so the screen layout is the reference, not the values.
 
 ## Ordering PWA (public)
 
