@@ -25,26 +25,26 @@ The console prototypes follow the design file (`#0F0E0C`, `#262320`).
 
 ## Colours in the prototypes with no token
 
-| Colour | Uses | Where it appears |
-| --- | --- | --- |
-| `#f4d9b8` | 1145 | tint on dark surfaces |
-| `#0f0e0c` | 614 | night band (see table above) |
-| `#262320` | 249 | night paper-deep (see table above) |
-| `#2f4a5a` | 218 | blue-grey state colour |
-| `#e4daca` | 190 | light surface tint |
-| `#211e1b` | 83 | console surface |
-| `#3a3127` | 28 | console border |
-| `#c9b79b` | 26 | muted tan |
-| `#f2d7d2` | 25 | error tint |
-| `#161412` | 15 | console background |
-| `#f2d3cc` | 14 | error tint |
-| `#dce3bf` | 14 | success tint |
-| `#f5f0e6` | 14 | light surface |
-| `#3a352f` | 10 | border |
-| `#7e241b` | 10 | dark error |
-| `#ea4335`, `#4285f4`, `#fbbc05`, `#34a853` | 7 each | Google sign-in logo (brand colours, not tokens) |
-| `#ffffff` | 2 | white |
-| `#b8ae9c` | 1 | muted text on dark |
-| `#f7f3ea`, `#f4f1ec` | 1 each | light surfaces |
+| Colour | Uses |
+| --- | --- |
+| `#f4d9b8` | 1145 |
+| `#0f0e0c` | 614 |
+| `#262320` | 249 |
+| `#2f4a5a` | 218 |
+| `#e4daca` | 190 |
+| `#211e1b` | 83 |
+| `#3a3127` | 28 |
+| `#c9b79b` | 26 |
+| `#f2d7d2` | 25 |
+| `#161412` | 15 |
+| `#f2d3cc` | 14 |
+| `#dce3bf` | 14 |
+| `#f5f0e6` | 14 |
+| `#3a352f` | 10 |
+| `#7e241b` | 10 |
+| `#ea4335`, `#4285f4`, `#fbbc05`, `#34a853` | 7 each |
+| `#ffffff` | 2 |
+| `#b8ae9c` | 1 |
+| `#f7f3ea`, `#f4f1ec` | 1 each |
 
 Open decision for the engineer or the design owner: add the repeated ones as tokens (the first ten cover almost every use) or change the design to use existing tokens. Until then, frontend agents should not invent token names for them.
