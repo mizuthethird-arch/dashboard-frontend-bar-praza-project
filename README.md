@@ -62,3 +62,5 @@ git config merge.ff only
 ```
 
 Replace `<path-to-key>` with the path to your key, for example `~/.ssh/id_ed25519`. Commits then show as **Verified** on GitHub.
+
+Scope: read [docs/scope.md](docs/scope.md) before any task.
