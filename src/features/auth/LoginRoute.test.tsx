@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { routes } from '../../app/router'
 import { REVOKED_NOTICE } from './PinScreen'
 
-const SIGN_IN_PATH = '/api/v1/staff/auth/login'
+const SIGN_IN_PATH = '/login'
 
 const DEVICE_BODY = {
   device: { name: 'Tablet barra · consola' },

@@ -23,19 +23,19 @@ afterEach(() => {
 })
 
 describe('routes', () => {
-  it('renders the login page at /auth/login', async () => {
-    const router = createMemoryRouter(routes, { initialEntries: ['/api/v1/staff/auth/login'] })
+  it('renders the login page at /login', async () => {
+    const router = createMemoryRouter(routes, { initialEntries: ['/login'] })
     render(<RouterProvider router={router} />)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeTruthy()
   })
 
-  it('redirects the root path to /auth/login', async () => {
+  it('redirects the root path to /login', async () => {
     const router = createMemoryRouter(routes, { initialEntries: ['/'] })
     render(<RouterProvider router={router} />)
 
     await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
-    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
+    expect(router.state.location.pathname).toBe('/login')
   })
 
   it('keeps the old /auth/login address working by sending it to the new one', async () => {
@@ -43,7 +43,15 @@ describe('routes', () => {
     render(<RouterProvider router={router} />)
 
     await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
-    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
+    expect(router.state.location.pathname).toBe('/login')
+  })
+
+  it('sends the old API address of the page to /login', async () => {
+    const router = createMemoryRouter(routes, { initialEntries: ['/api/v1/staff/auth/login'] })
+    render(<RouterProvider router={router} />)
+
+    await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
+    expect(router.state.location.pathname).toBe('/login')
   })
 
   it('sends an unknown path to the login page', async () => {
@@ -51,7 +59,7 @@ describe('routes', () => {
     render(<RouterProvider router={router} />)
 
     await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
-    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
+    expect(router.state.location.pathname).toBe('/login')
   })
 
   it('renders the dashboard at /dashboard for a signed-in visitor', async () => {
@@ -62,7 +70,7 @@ describe('routes', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Hoy en la praza' })).toBeTruthy()
   })
 
-  it.each(['/', '/auth/login', '/api/v1/staff/auth/login', '/does-not-exist'])(
+  it.each(['/', '/auth/login', '/api/v1/staff/auth/login', '/login', '/does-not-exist'])(
     'sends a signed-in visitor from %s on to /dashboard',
     async (path) => {
       stubStaffApi({ signedIn: true })
@@ -76,7 +84,7 @@ describe('routes', () => {
 
   it('does not show the login form to a signed-in visitor', async () => {
     stubStaffApi({ signedIn: true })
-    const router = createMemoryRouter(routes, { initialEntries: ['/api/v1/staff/auth/login'] })
+    const router = createMemoryRouter(routes, { initialEntries: ['/login'] })
     render(<RouterProvider router={router} />)
 
     await screen.findByRole('heading', { level: 1, name: 'Hoy en la praza' })
@@ -89,7 +97,7 @@ describe('routes', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('prefers-reduced-motion'),
     }))
-    const router = createMemoryRouter(routes, { initialEntries: ['/api/v1/staff/auth/login'] })
+    const router = createMemoryRouter(routes, { initialEntries: ['/login'] })
     render(<RouterProvider router={router} />)
     // The login route has a loader, so the form appears once it has run.
     await act(async () => {
@@ -126,7 +134,7 @@ describe('routes', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('prefers-reduced-motion'),
     }))
-    const router = createMemoryRouter(routes, { initialEntries: ['/api/v1/staff/auth/login'] })
+    const router = createMemoryRouter(routes, { initialEntries: ['/login'] })
     render(<RouterProvider router={router} />)
     // The login route has a loader, so the form appears once it has run.
     await act(async () => {
@@ -148,7 +156,7 @@ describe('routes', () => {
       await vi.advanceTimersByTimeAsync(LOCK_MS + LOADING_MS)
     })
 
-    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
+    expect(router.state.location.pathname).toBe('/login')
     expect(screen.getByRole('alert').textContent).toBe(INVALID_CREDENTIALS_MESSAGE)
   })
 })
@@ -159,13 +167,13 @@ describe('protected routes', () => {
     render(<RouterProvider router={router} />)
 
     await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
-    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
+    expect(router.state.location.pathname).toBe('/login')
     expect(screen.queryByRole('heading', { level: 1, name: 'Hoy en la praza' })).toBeNull()
   })
 
   it('replaces the protected entry, so Back does not return to it', async () => {
     const router = createMemoryRouter(routes, {
-      initialEntries: ['/api/v1/staff/auth/login', '/dashboard'],
+      initialEntries: ['/login', '/dashboard'],
     })
     render(<RouterProvider router={router} />)
 
@@ -174,7 +182,7 @@ describe('protected routes', () => {
       await router.navigate(-1)
     })
 
-    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
+    expect(router.state.location.pathname).toBe('/login')
   })
 
   it('lets a signed-in visitor through, and locks the route again once the API ends the session', async () => {
@@ -185,11 +193,11 @@ describe('protected routes', () => {
 
     staff.setSignedIn(false)
     await act(async () => {
-      await router.navigate('/api/v1/staff/auth/login')
+      await router.navigate('/login')
       await router.navigate('/dashboard')
     })
 
-    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
+    expect(router.state.location.pathname).toBe('/login')
   })
 
   it('re-checks with the API on every visit, so Back cannot show a dashboard the API no longer accepts', async () => {
@@ -200,13 +208,13 @@ describe('protected routes', () => {
 
     staff.setSignedIn(false)
     await act(async () => {
-      await router.navigate('/api/v1/staff/auth/login')
+      await router.navigate('/login')
     })
     await act(async () => {
       await router.navigate(-1)
     })
 
-    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
+    expect(router.state.location.pathname).toBe('/login')
   })
 
   it('protects every route behind the guard, not only /dashboard', () => {

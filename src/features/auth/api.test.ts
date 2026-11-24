@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   INVALID_CREDENTIALS_MESSAGE,
   LOGIN_PATH,
@@ -14,8 +15,13 @@ const SESSION = {
   staff: { id: 's-1', venueId: 'v-1', role: 'encargado' },
 }
 
+beforeEach(() => {
+  document.cookie = 'bp_csrf=login-token; path=/'
+})
+
 afterEach(() => {
   vi.unstubAllGlobals()
+  document.cookie = 'bp_csrf=; Max-Age=0; path=/'
 })
 
 function reply(status: number, body?: unknown, raw?: string) {
@@ -39,6 +45,26 @@ const initOf = (fetchMock: ReturnType<typeof stubFetch>) =>
   (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1]
 
 describe('login request', () => {
+  it('asks GET /csrf first when bp_csrf is missing and sends the new token', async () => {
+    document.cookie = 'bp_csrf=; Max-Age=0; path=/'
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.endsWith('/csrf')) {
+        document.cookie = 'bp_csrf=fresh-token; path=/'
+        return reply(204)
+      }
+      return reply(200, SESSION)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await login('ana@praza.es', 'una-clave-larga-1')
+
+    expect(result.ok).toBe(true)
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0][0]).toBe('/api/v1/staff/auth/csrf')
+    expect(calls[1][0]).toBe(LOGIN_PATH)
+    expect((calls[1][1].headers as Record<string, string>)['X-CSRF-Token']).toBe('fresh-token')
+  })
+
   it('posts the credentials as JSON to the staff login endpoint, with cookies', async () => {
     const fetchMock = stubFetch(reply(200, SESSION))
 
@@ -49,7 +75,11 @@ describe('login request', () => {
     const init = initOf(fetchMock)
     expect(init.method).toBe('POST')
     expect(init.credentials).toBe('include')
-    expect(init.headers).toEqual({ 'Content-Type': 'application/json', Accept: 'application/json' })
+    expect(init.headers).toEqual({
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-CSRF-Token': 'login-token',
+    })
     expect(JSON.parse(init.body as string)).toEqual({
       email: 'ana@praza.es',
       password: 'una-clave-larga-1',
