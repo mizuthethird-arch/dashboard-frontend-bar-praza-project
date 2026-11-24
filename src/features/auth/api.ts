@@ -1,5 +1,6 @@
-// The staff sign-in call. The browser talks to the dev server, which forwards /api to the
-// API (the API sends no CORS headers). Whatever the server says, the page only ever
+import { AUTH_PATH, attempt } from '../../shared/api/http'
+
+// The staff sign-in call, through the shared client: cookies, X-CSRF-Token and a timeout. Whatever the server says, the page only ever
 // shows one of the fixed messages below: no account hints, no server internals.
 
 // Who signed in, as the login answered. The session itself is the httpOnly cookies.
@@ -8,8 +9,7 @@ export type StaffSession = {
   staff: { id: string; venueId: string; role: string }
 }
 
-export const LOGIN_PATH = '/api/v1/staff/auth/login'
-const TIMEOUT_MS = 10_000
+export const LOGIN_PATH = `${AUTH_PATH}/login`
 
 export const INVALID_CREDENTIALS_MESSAGE = 'Correo o contraseña incorrectos.'
 export const RATE_LIMIT_MESSAGE = 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.'
@@ -65,20 +65,14 @@ export async function login(
   password: string,
   rememberDevice = false,
 ): Promise<LoginResult> {
-  try {
-    const response = await fetch(LOGIN_PATH, {
-      method: 'POST',
-      // The `sid` cookie that remembers the device is set by the API and kept by the browser.
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ email: email.trim(), password, remember_device: rememberDevice }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-    if (!response.ok) return refusal(response.status)
+  const response = await attempt(LOGIN_PATH, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email.trim(), password, remember_device: rememberDevice }),
+  })
+  if (!(response instanceof Response)) return { ok: false, message: UNAVAILABLE_MESSAGE }
+  if (!response.ok) return refusal(response.status)
 
-    const session = toSession(await response.json())
-    return session ? { ok: true, session } : { ok: false, message: UNAVAILABLE_MESSAGE }
-  } catch {
-    return { ok: false, message: UNAVAILABLE_MESSAGE }
-  }
+  const session = toSession(await response.json().catch(() => undefined))
+  return session ? { ok: true, session } : { ok: false, message: UNAVAILABLE_MESSAGE }
 }

@@ -1,6 +1,6 @@
 // Sets the visitor's own PIN. The new PIN goes in the request body only: it is not kept by the
 // page, not stored, and cleared from the form once the answer comes back.
-import { attempt } from './http'
+import { attempt } from '../../shared/api/http'
 
 export const SET_PIN_PATH = '/api/v1/staff/me/pin'
 

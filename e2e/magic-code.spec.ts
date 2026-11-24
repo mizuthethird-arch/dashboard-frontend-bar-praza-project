@@ -52,7 +52,7 @@ async function typeCode(page: Page, code: string) {
 }
 
 async function requestCode(page: import('@playwright/test').Page, email: string) {
-  await page.goto('/api/v1/staff/auth/login')
+  await page.goto('/login')
   await page.getByRole('button', { name: 'Continuar con correo' }).click()
   await page.getByRole('button', { name: 'Entrar con un enlace por email' }).click()
   await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
@@ -107,7 +107,7 @@ test.describe('magic code', () => {
     await mockApi(context, 'owner')
 
     // The waiting tab: the login page, which listens for the sign-in.
-    await page.goto('/api/v1/staff/auth/login')
+    await page.goto('/login')
     await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
 
     // The link, in a second tab.

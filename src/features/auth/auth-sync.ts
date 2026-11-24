@@ -1,6 +1,6 @@
 import { toSession } from './api'
 import { AUTH_CHANNEL } from './cross-tab'
-import { send } from './http'
+import { send } from '../../shared/api/http'
 import { homeFor } from './magic-route'
 import { LOGIN_ROUTE, PROTECTED_ROUTES } from './routes'
 

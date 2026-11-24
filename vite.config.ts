@@ -54,10 +54,6 @@ export default defineConfig({
       '/api': {
         target: apiTarget(),
         changeOrigin: true,
-        // The login page lives at /api/v1/staff/auth/login too: a page load (it asks for
-        // HTML) is served by the app, only the calls go to the API.
-        bypass: (request) =>
-          request.headers.accept?.includes('text/html') ? '/index.html' : undefined,
       },
     },
     watch: {

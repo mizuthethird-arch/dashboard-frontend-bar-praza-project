@@ -51,7 +51,7 @@ const transitions = (page: Page) =>
   page.evaluate(() => (window as unknown as { transitions: string[] }).transitions)
 
 async function signInWithPin(page: Page) {
-  await page.goto('/api/v1/staff/auth/login')
+  await page.goto('/login')
   await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'pin')
   for (const digit of '1234') await page.getByRole('button', { name: digit }).click()
 }

@@ -66,7 +66,7 @@ async function mockApi(page: Page, { verify, role = 'kitchen' }: Answers = {}) {
 }
 
 async function requestLink(page: Page, email: string, remember = false) {
-  await page.goto('/api/v1/staff/auth/login')
+  await page.goto('/login')
   await page.getByRole('button', { name: 'Continuar con correo' }).click()
   await page.getByRole('button', { name: 'Entrar con un enlace por email' }).click()
   await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
@@ -82,7 +82,7 @@ test.describe('magic link: the request', () => {
     await requestLink(page, 'ana@praza.es')
     const known = await page.getByText(SENT).textContent()
 
-    await page.goto('/api/v1/staff/auth/login')
+    await page.goto('/login')
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
     await page.getByRole('button', { name: 'Entrar con un enlace por email' }).click()
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
@@ -97,7 +97,7 @@ test.describe('magic link: the request', () => {
     await page.route(REQUEST, (route) =>
       route.request().method() === 'POST' ? route.fulfill({ status: 429 }) : route.fallback(),
     )
-    await page.goto('/api/v1/staff/auth/login')
+    await page.goto('/login')
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
     await page.getByRole('button', { name: 'Entrar con un enlace por email' }).click()
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
@@ -165,7 +165,7 @@ test.describe('magic link: the route', () => {
       page.getByRole('heading', { level: 1, name: 'Este enlace ha caducado o ya se usó.' }),
     ).toBeVisible()
     await page.getByRole('button', { name: 'Pedir un enlace nuevo' }).click()
-    await expect(page).toHaveURL(/\/api\/v1\/staff\/auth\/login$/)
+    await expect(page).toHaveURL(/\/login$/)
   })
 
   test('an invalid link says so, with a button back to the sign-in', async ({ page }) => {
@@ -178,7 +178,7 @@ test.describe('magic link: the route', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Enlace no válido.' })).toBeVisible()
     await page.getByRole('button', { name: 'Volver al inicio de sesión' }).click()
-    await expect(page).toHaveURL(/\/api\/v1\/staff\/auth\/login$/)
+    await expect(page).toHaveURL(/\/login$/)
   })
 
   test('with "Recordar este dispositivo" ticked, the PIN screen appears after logout', async ({

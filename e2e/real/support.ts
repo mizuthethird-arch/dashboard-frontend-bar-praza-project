@@ -18,7 +18,7 @@ export const PASSWORD_HOME = DASHBOARD
 /** The password of every development account. */
 export const DEV_PASSWORD = 'Str0ng!Pass#1'
 
-export const LOGIN_PATH = '/api/v1/staff/auth/login'
+export const LOGIN_PATH = '/login'
 
 export async function openLogin(page: Page) {
   await page.goto(LOGIN_PATH)
