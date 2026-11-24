@@ -8,13 +8,13 @@ Bar Praza (responsable do tratamento). Contacto de privacidade: [correo do bar],
 
 ## Que datos tratamos e por que
 
-| Datos | Para que | Base legal | Canto tempo |
-| --- | --- | --- | --- |
-| Correo, nome, teléfono e contrasinal cifrado da túa conta | Crear a túa conta e iniciar sesión | Contrato | Mentres teñas conta |
-| Nome, teléfono e notas do pedido | Preparar e entregarche o pedido | Contrato | O nome e as notas bórranse aos 30 días; o teléfono queda reducido ás súas 3 últimas cifras |
-| Importe e referencia do pagamento | Cobrar e devolver | Obriga legal | 6 anos (contabilidade) |
-| IP cifrada e navegador | Seguridade da túa sesión e límites de intentos | Interese lexítimo | Ata 12 meses |
-| Correo ou teléfono para avisos | Avisarte do estado do pedido | Contrato | Rexistro de envíos 90 días |
+| Datos                                                     | Para que                                       | Base legal        | Canto tempo                                                                                |
+| --------------------------------------------------------- | ---------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------ |
+| Correo, nome, teléfono e contrasinal cifrado da túa conta | Crear a túa conta e iniciar sesión             | Contrato          | Mentres teñas conta                                                                        |
+| Nome, teléfono e notas do pedido                          | Preparar e entregarche o pedido                | Contrato          | O nome e as notas bórranse aos 30 días; o teléfono queda reducido ás súas 3 últimas cifras |
+| Importe e referencia do pagamento                         | Cobrar e devolver                              | Obriga legal      | 6 anos (contabilidade)                                                                     |
+| IP cifrada e navegador                                    | Seguridade da túa sesión e límites de intentos | Interese lexítimo | Ata 12 meses                                                                               |
+| Correo ou teléfono para avisos                            | Avisarte do estado do pedido                   | Contrato          | Rexistro de envíos 90 días                                                                 |
 
 Non vendemos os teus datos nin os usamos para publicidade. Os provedores que aloxan o servizo só os tratan por conta do bar.
 

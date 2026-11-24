@@ -8,13 +8,13 @@ Bar Praza (responsable del tratamiento). Contacto de privacidad: [correo del bar
 
 ## Qué datos tratamos y por qué
 
-| Datos | Para qué | Base legal | Cuánto tiempo |
-| --- | --- | --- | --- |
-| Correo, nombre, teléfono y contraseña cifrada de tu cuenta | Crear tu cuenta e iniciar sesión | Contrato | Mientras tengas cuenta |
-| Nombre, teléfono y notas del pedido | Preparar y entregarte el pedido | Contrato | El nombre y las notas se borran a los 30 días; el teléfono queda reducido a sus 3 últimas cifras |
-| Importe y referencia del pago | Cobrar y devolver | Obligación legal | 6 años (contabilidad) |
-| IP cifrada y navegador | Seguridad de tu sesión y límites de intentos | Interés legítimo | Hasta 12 meses |
-| Correo o teléfono para avisos | Avisarte del estado del pedido | Contrato | Registro de envíos 90 días |
+| Datos                                                      | Para qué                                     | Base legal       | Cuánto tiempo                                                                                    |
+| ---------------------------------------------------------- | -------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------ |
+| Correo, nombre, teléfono y contraseña cifrada de tu cuenta | Crear tu cuenta e iniciar sesión             | Contrato         | Mientras tengas cuenta                                                                           |
+| Nombre, teléfono y notas del pedido                        | Preparar y entregarte el pedido              | Contrato         | El nombre y las notas se borran a los 30 días; el teléfono queda reducido a sus 3 últimas cifras |
+| Importe y referencia del pago                              | Cobrar y devolver                            | Obligación legal | 6 años (contabilidad)                                                                            |
+| IP cifrada y navegador                                     | Seguridad de tu sesión y límites de intentos | Interés legítimo | Hasta 12 meses                                                                                   |
+| Correo o teléfono para avisos                              | Avisarte del estado del pedido               | Contrato         | Registro de envíos 90 días                                                                       |
 
 No vendemos tus datos ni los usamos para publicidad. Los proveedores que alojan el servicio solo los tratan por cuenta del bar.
 
