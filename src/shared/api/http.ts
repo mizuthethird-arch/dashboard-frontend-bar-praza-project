@@ -9,7 +9,7 @@ const CSRF_HEADER = 'X-CSRF-Token'
 const TIMEOUT_MS = 10_000
 
 export function csrfToken(): string {
-  const match = document.cookie.match(new RegExp(`(?:^|; )${CSRF_COOKIE}=([^;]*)`))
+  const match = document.cookie.match(new RegExp(`(?:^|; )(?:__Host-)?${CSRF_COOKIE}=([^;]*)`))
   return match ? decodeURIComponent(match[1]) : ''
 }
 
