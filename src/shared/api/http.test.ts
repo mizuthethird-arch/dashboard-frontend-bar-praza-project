@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { attempt } from './http'
+import { attempt, csrfToken } from './http'
 
 // The CSRF cookie is set by GET /csrf. A POST must never go out without the header.
 function clearCookies(): void {
@@ -78,5 +78,21 @@ describe('attempt: CSRF for POST', () => {
     )
 
     await expect(attempt('/magic-link', { method: 'POST' })).resolves.toBe('network')
+  })
+})
+
+describe('csrfToken', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('reads the __Host-bp_csrf cookie the API sets over https', () => {
+    vi.spyOn(document, 'cookie', 'get').mockReturnValue('theme=dark; __Host-bp_csrf=host-token')
+    expect(csrfToken()).toBe('host-token')
+  })
+
+  it('reads the plain bp_csrf cookie the API sets over http', () => {
+    vi.spyOn(document, 'cookie', 'get').mockReturnValue('bp_csrf=plain-token')
+    expect(csrfToken()).toBe('plain-token')
   })
 })
