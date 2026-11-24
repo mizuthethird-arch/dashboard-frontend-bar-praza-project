@@ -1,7 +1,7 @@
 // The magic-link calls. Both go through the shared auth wrapper, so they send the cookies and,
 // on POST, the CSRF header. The link's token and the typed code are never stored: they live in
 // the request body and in the page's memory until the answer comes back.
-import { attempt, errorDetail } from './http'
+import { attempt, errorDetail } from '../../shared/api/http'
 import { UNAVAILABLE_MESSAGE, toSession, type StaffSession } from './api'
 
 export const MAGIC_LINK_REQUEST = '/magic-link'

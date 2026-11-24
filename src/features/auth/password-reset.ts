@@ -2,7 +2,7 @@
 // belongs to the team, so the page shows the same screen for every answer that is not a refusal.
 import { UNAVAILABLE_MESSAGE } from './api'
 import { SERVER_ERROR_MESSAGE } from './magic-link'
-import { attempt } from './http'
+import { attempt } from '../../shared/api/http'
 
 export const FORGOT_PATH = '/password/forgot'
 

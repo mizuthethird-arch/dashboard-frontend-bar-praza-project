@@ -1,7 +1,7 @@
 import { redirect } from 'react-router'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE, PIN_NEW_ROUTE } from './routes'
 import { readDevice } from './device'
-import { send } from './http'
+import { send } from '../../shared/api/http'
 import { toSession, type StaffSession } from './api'
 
 // The staff session is the httpOnly cookies the API sets. The page cannot read them, so it

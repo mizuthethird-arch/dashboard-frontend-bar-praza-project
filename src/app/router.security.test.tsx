@@ -28,7 +28,7 @@ describe('[SEC] REQ-ROUTE: protected content is never shown to a signed-out visi
       render(<RouterProvider router={router} />)
 
       await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
-      expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
+      expect(router.state.location.pathname).toBe('/login')
       expect(screen.queryByText('Hoy en la praza')).toBeNull()
     },
   )
@@ -39,14 +39,14 @@ describe('[SEC] REQ-ROUTE: protected content is never shown to a signed-out visi
     render(<RouterProvider router={router} />)
 
     await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
-    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
+    expect(router.state.location.pathname).toBe('/login')
   })
 })
 
 describe('[SEC] REQ-SESSION-2: a signed-in visitor cannot reach the login form again', () => {
   it('shows the dashboard, and no sign-in fields, at the login address', async () => {
     stubStaffApi({ signedIn: true })
-    const router = createMemoryRouter(routes, { initialEntries: ['/api/v1/staff/auth/login'] })
+    const router = createMemoryRouter(routes, { initialEntries: ['/login'] })
     render(<RouterProvider router={router} />)
 
     await screen.findByRole('heading', { level: 1, name: 'Hoy en la praza' })
@@ -56,7 +56,7 @@ describe('[SEC] REQ-SESSION-2: a signed-in visitor cannot reach the login form a
 })
 
 describe('[SEC] REQ-SESSION-3: a session the API has ended opens no protected route', () => {
-  it.each(['/dashboard', '/api/v1/staff/auth/login'])(
+  it.each(['/dashboard', '/login'])(
     'sends a visitor whose session the API has ended from %s to the login form',
     async (path) => {
       stubStaffApi({ signedIn: false })
@@ -64,7 +64,7 @@ describe('[SEC] REQ-SESSION-3: a session the API has ended opens no protected ro
       render(<RouterProvider router={router} />)
 
       await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
-      expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
+      expect(router.state.location.pathname).toBe('/login')
     },
   )
 })
@@ -99,6 +99,6 @@ describe('[SEC] REQ-SESSION: the API is the only source of truth', () => {
     render(<RouterProvider router={router} />)
 
     await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
-    expect(router.state.location.pathname).toBe('/api/v1/staff/auth/login')
+    expect(router.state.location.pathname).toBe('/login')
   })
 })

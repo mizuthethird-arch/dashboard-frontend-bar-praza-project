@@ -1,5 +1,5 @@
 import { announceAuthEvent } from './auth-sync'
-import { errorDetail, send } from './http'
+import { errorDetail, send } from '../../shared/api/http'
 
 // The remembered device, as the PIN screen shows it. The token itself is an HttpOnly cookie
 // (__Secure-bp_dev): the page never sees it, and nothing about it is kept in the browser.

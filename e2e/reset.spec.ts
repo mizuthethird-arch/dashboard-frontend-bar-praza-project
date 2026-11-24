@@ -58,7 +58,7 @@ async function mockApi(
 }
 
 async function openForgot(page: Page) {
-  await page.goto('/api/v1/staff/auth/login')
+  await page.goto('/login')
   await page.getByRole('button', { name: 'Continuar con correo' }).click()
   await page.getByRole('button', { name: '¿Olvidaste la contraseña?' }).click()
   await expect(page.getByRole('heading', { name: 'Restablecer contraseña' })).toBeVisible()
@@ -101,7 +101,7 @@ test.describe('reset password', () => {
     await page.getByLabel('Repite la contraseña').fill(NEW_PASSWORD)
     await page.getByRole('button', { name: 'Guardar contraseña' }).click()
 
-    await expect(page).toHaveURL(/\/api\/v1\/staff\/auth\/login$/, { timeout: 10_000 })
+    await expect(page).toHaveURL(/\/login$/, { timeout: 10_000 })
     await expect(page.getByRole('heading', { name: 'Bienvenido de nuevo' })).toHaveCount(0)
     await expect(page.getByLabel('Correo electrónico')).toBeVisible()
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')

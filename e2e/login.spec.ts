@@ -52,7 +52,7 @@ const COMPACT_WIDTHS = [320, 390, 768, 1024, 1279]
 const DESKTOP_WIDTHS = [1280, 1440]
 
 async function openLogin(page: Page) {
-  await page.goto('/api/v1/staff/auth/login')
+  await page.goto('/login')
   await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
 }
 
@@ -748,15 +748,15 @@ test.describe('link sent view', () => {
 })
 
 test.describe('login address', () => {
-  test('is /api/v1/staff/auth/login, and the old address leads there', async ({ page }) => {
+  test('is /login, and the old address leads there', async ({ page }) => {
     await page.goto('/auth/login')
 
-    await expect(page).toHaveURL(/\/api\/v1\/staff\/auth\/login$/)
+    await expect(page).toHaveURL(/\/login$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
   })
 
   test('opens straight on the address, also after a reload', async ({ page }) => {
-    await page.goto('/api/v1/staff/auth/login')
+    await page.goto('/login')
     await page.reload()
 
     await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
@@ -767,13 +767,13 @@ test.describe('protected routes', () => {
   test('sends a signed-out visitor from /dashboard to the login page', async ({ page }) => {
     await page.goto('/dashboard')
 
-    await expect(page).toHaveURL(/\/api\/v1\/staff\/auth\/login$/)
+    await expect(page).toHaveURL(/\/login$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
     await expect(page.getByRole('heading', { level: 1, name: 'Hoy en la praza' })).toHaveCount(0)
   })
 
   test('keeps the visitor signed in on a reload, because the API says so', async ({ page }) => {
-    await page.goto('/api/v1/staff/auth/login')
+    await page.goto('/login')
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
     await page.getByLabel('Contraseña', { exact: true }).fill('una-clave-larga-1')
@@ -793,21 +793,21 @@ test.describe('protected routes', () => {
     apiSignedIn = false
     await page.goto('/dashboard')
 
-    await expect(page).toHaveURL(/\/api\/v1\/staff\/auth\/login$/)
+    await expect(page).toHaveURL(/\/login$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Hoy en la praza' })).toHaveCount(0)
   })
 
   test('a signed-in visitor who opens the login address is sent to /dashboard', async ({
     page,
   }) => {
-    await page.goto('/api/v1/staff/auth/login')
+    await page.goto('/login')
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
     await page.getByLabel('Contraseña', { exact: true }).fill('una-clave-larga-1')
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
 
-    await page.goto('/api/v1/staff/auth/login')
+    await page.goto('/login')
 
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
     await expect(page.getByLabel('Correo electrónico')).toHaveCount(0)
@@ -816,7 +816,7 @@ test.describe('protected routes', () => {
 
 test.describe('login API', () => {
   async function fillAndSubmit(page: Page, email = 'ana@praza.es', password = 'una-clave-larga-1') {
-    await page.goto('/api/v1/staff/auth/login')
+    await page.goto('/login')
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
     await page.getByLabel('Correo electrónico').fill(email)
     await page.getByLabel('Contraseña', { exact: true }).fill(password)
@@ -853,7 +853,7 @@ test.describe('login API', () => {
         }),
       }),
     )
-    await page.goto('/api/v1/staff/auth/login')
+    await page.goto('/login')
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
     await page.getByLabel('Contraseña', { exact: true }).fill('una-clave-larga-1')
@@ -893,7 +893,7 @@ test.describe('login API', () => {
       'aria-invalid',
       'true',
     )
-    await expect(page).toHaveURL(/\/api\/v1\/staff\/auth\/login$/)
+    await expect(page).toHaveURL(/\/login$/)
     await expect(page.locator('body')).not.toContainText('INVALID_CREDENTIALS')
   })
 
@@ -1029,7 +1029,7 @@ test.describe('login API', () => {
     await fillAndSubmit(page)
 
     await expect(page.getByRole('alert')).toContainText('No pudimos conectar')
-    await expect(page).toHaveURL(/\/api\/v1\/staff\/auth\/login$/)
+    await expect(page).toHaveURL(/\/login$/)
   })
 
   test('keeps the form busy while the API is slow, then plays the lock and lands', async ({

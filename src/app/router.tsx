@@ -10,6 +10,7 @@ import {
   DASHBOARD_ROUTE,
   LOGIN_ROUTE,
   MAGIC_LINK_ROUTE,
+  OLD_LOGIN_ROUTES,
   PIN_NEW_ROUTE,
   PROTECTED_ROUTES,
 } from '../features/auth/routes'
@@ -53,8 +54,8 @@ export const routes: RouteObject[] = [
     loader: magicLinkLoader,
     HydrateFallback: () => null,
   },
-  // The address the login used to have keeps working.
-  { path: '/auth/login', element: <Navigate to={LOGIN_ROUTE} replace /> },
+  // The addresses the login used to have keep working.
+  ...OLD_LOGIN_ROUTES.map((path) => ({ path, element: <Navigate to={LOGIN_ROUTE} replace /> })),
   /**
    * Every page behind the sign-in goes under this route: a new protected page is a new entry in
    * PROTECTED_ROUTES and PROTECTED_PAGES, never a route of its own.

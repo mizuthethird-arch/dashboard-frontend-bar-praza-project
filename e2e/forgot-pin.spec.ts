@@ -36,7 +36,7 @@ const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: s
 test.describe('forgot PIN view changes', () => {
   test('moving to the request slides the panel out, then in', async ({ page }) => {
     await mockDevice(page)
-    await page.goto('/api/v1/staff/auth/login')
+    await page.goto('/login')
     const panel = page.locator('[data-panel]')
     await expect(panel).toHaveAttribute('data-panel', 'pin')
     await recordPanel(page)
@@ -54,7 +54,7 @@ test.describe('forgot PIN view changes', () => {
     await page.route(MAGIC_LINK, (route) =>
       route.request().method() === 'POST' ? route.fulfill({ status: 202 }) : route.fallback(),
     )
-    await page.goto('/api/v1/staff/auth/login')
+    await page.goto('/login')
     await page.getByRole('button', { name: '¿Olvidaste tu PIN?' }).click()
     await expect(page.getByRole('heading', { name: 'Restablecer PIN' })).toBeVisible()
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
@@ -81,7 +81,7 @@ test.describe('forgot PIN view changes', () => {
         }),
       }),
     )
-    await page.goto('/api/v1/staff/auth/login')
+    await page.goto('/login')
     const alert = page.getByRole('alert')
     await expect(alert.getByRole('button', { name: '¿Olvidaste tu PIN?' })).toBeVisible()
     await recordPanel(page)
@@ -96,7 +96,7 @@ test.describe('forgot PIN view changes', () => {
 
   test('going back from the request slides the panel out, then in', async ({ page }) => {
     await mockDevice(page)
-    await page.goto('/api/v1/staff/auth/login')
+    await page.goto('/login')
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'pin')
     await page.getByRole('button', { name: '¿Olvidaste tu PIN?' }).click()
     await expect(page.getByRole('heading', { name: 'Restablecer PIN' })).toBeVisible()

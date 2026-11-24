@@ -81,7 +81,7 @@ async function newContext(browser: import('@playwright/test').Browser, api: Api)
 }
 
 async function openLogin(page: Page) {
-  await page.goto('/api/v1/staff/auth/login')
+  await page.goto('/login')
   await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
 }
 
@@ -160,8 +160,8 @@ test.describe('login state across tabs', () => {
     const context = await newContext(browser, api)
     const first = await context.newPage()
     const second = await context.newPage()
-    await first.goto('/api/v1/staff/auth/login')
-    await second.goto('/api/v1/staff/auth/login')
+    await first.goto('/login')
+    await second.goto('/login')
     await expect(second.getByRole('button', { name: '¿Olvidaste tu PIN?' })).toBeVisible()
 
     await first.getByRole('button', { name: 'Olvidar este dispositivo' }).click()
@@ -241,7 +241,7 @@ test.describe('login state across tabs', () => {
     await revalidated
 
     await expect(second.getByText('Sesión iniciada en otra pestaña')).toHaveCount(0)
-    await expect(second).toHaveURL(/\/api\/v1\/staff\/auth\/login$/)
+    await expect(second).toHaveURL(/\/login$/)
     await expect(second.getByLabel('Correo electrónico')).toHaveValue('ana@praza.es')
     await context.close()
   })

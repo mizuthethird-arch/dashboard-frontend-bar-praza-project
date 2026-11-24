@@ -27,6 +27,31 @@ export default tseslint.config(
     },
   },
   {
+    // Features share HTTP code only through src/shared/api, never through another feature.
+    files: ['src/features/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '../*/api',
+                '../*/api/*',
+                '../../*/api',
+                '../../*/api/*',
+                '**/auth/http',
+                '!**/shared/api',
+                '!**/shared/api/*',
+              ],
+              message: 'Import HTTP code from src/shared/api, not from another feature.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['vite.config.ts', 'playwright.config.ts', 'e2e/**/*.ts'],
     languageOptions: {
       globals: globals.node,

@@ -1,7 +1,9 @@
 // The one place the staff app calls /api/v1/staff/auth. Every call sends the visitor's
 // cookies. The page never reads a token: the access, refresh and device cookies are
 // HttpOnly, so JavaScript cannot see them, and only the CSRF cookie is readable.
-export const AUTH_PATH = '/api/v1/staff/auth'
+/** Every API path starts here; Caddy and the dev server send it to the API, never to the page. */
+export const API_BASE = '/api/v1'
+export const AUTH_PATH = `${API_BASE}/staff/auth`
 const CSRF_COOKIE = 'bp_csrf'
 const CSRF_HEADER = 'X-CSRF-Token'
 const TIMEOUT_MS = 10_000
@@ -32,8 +34,8 @@ export async function attempt(path: string, init: RequestInit = {}): Promise<Att
   const headers: Record<string, string> = { Accept: 'application/json' }
   try {
     if (method !== 'GET') headers[CSRF_HEADER] = await ensureCsrfToken()
-    // Paths under /api/ are used as they are; other paths are relative to the staff auth API.
-    const url = path.startsWith('/api/') ? path : `${AUTH_PATH}${path}`
+    // Paths under API_BASE are used as they are; other paths are relative to the staff auth API.
+    const url = path.startsWith(`${API_BASE}/`) ? path : `${AUTH_PATH}${path}`
     return await fetch(url, {
       ...init,
       credentials: 'include',
