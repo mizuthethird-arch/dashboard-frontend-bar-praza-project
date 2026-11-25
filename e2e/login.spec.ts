@@ -1,11 +1,58 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test'
 
 const PHONE = { width: 390, height: 844 }
+const SESSION = {
+  user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Encargado Test' },
+  staff: { id: 's-1', venueId: 'v-1', role: 'encargado' },
+}
+// The API call and the login page share one address; the call is the POST. Only it is
+// answered here: a GET (the page itself) goes on to the server.
+const LOGIN_API = '**/api/v1/staff/auth/login'
+const ME_API = '**/api/v1/staff/auth/me'
+const LOGOUT_API = '**/api/v1/staff/auth/logout'
+const SESSION_EXPIRED = JSON.stringify({
+  error: { code: 'session_expired', message: 'Session expired' },
+})
+async function mockLogin(page: Page, answer: (route: Route) => Promise<void> | void) {
+  await page.route(LOGIN_API, (route) =>
+    route.request().method() === 'POST' ? answer(route) : route.fallback(),
+  )
+}
+
+// The API's session is the cookies it sets. The tests keep it as one flag: a successful login
+// sets it, and /me and logout answer from it the way the API does.
+let apiSignedIn = false
+
+// The staff API is never reached from these tests: every call is answered here.
+test.beforeEach(async ({ page }) => {
+  apiSignedIn = false
+  await mockLogin(page, (route) => {
+    apiSignedIn = true
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(SESSION),
+    })
+  })
+  await page.route(ME_API, (route) =>
+    apiSignedIn
+      ? route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(SESSION),
+        })
+      : route.fulfill({ status: 401, contentType: 'application/json', body: SESSION_EXPIRED }),
+  )
+  await page.route(LOGOUT_API, (route) => {
+    apiSignedIn = false
+    return route.fulfill({ status: 204 })
+  })
+})
 const COMPACT_WIDTHS = [320, 390, 768, 1024, 1279]
 const DESKTOP_WIDTHS = [1280, 1440]
 
 async function openLogin(page: Page) {
-  await page.goto('/auth/login')
+  await page.goto('/login')
   await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
 }
 
@@ -170,6 +217,81 @@ test.describe('theme', () => {
     expect(shadowColour(toggleRest.shadow), 'toggle shadow is brand orange').toBe(
       'rgb(232, 137, 43)',
     )
+  })
+})
+
+test.describe('theme preference', () => {
+  /** One frame of the page, so a change the browser made to the system has reached the page. */
+  const nextFrame = (page: Page) =>
+    page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+
+  test('follows a light system on the first visit', async ({ page }) => {
+    await openLogin(page)
+
+    await expect(page.getByRole('button', { name: 'Activar modo noche' })).toBeVisible()
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme')
+  })
+
+  test('follows a live system change while no choice is saved', async ({ page }) => {
+    await openLogin(page)
+
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+    await expect(page.getByRole('button', { name: 'Activar modo día' })).toBeVisible()
+
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme')
+  })
+
+  test('keeps a saved choice when the system changes', async ({ page }) => {
+    await openLogin(page)
+    await page.getByRole('button', { name: 'Activar modo noche' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+    expect(await page.evaluate(() => localStorage.getItem('praza-theme'))).toBe('night')
+
+    for (const colorScheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme })
+      // Guard the guard: the emulated system really changed, and the page has had a frame.
+      expect(await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)).toBe(
+        colorScheme === 'dark',
+      )
+      await nextFrame(page)
+      await expect(page.locator('html'), `after the system turns ${colorScheme}`).toHaveAttribute(
+        'data-theme',
+        'night',
+      )
+    }
+  })
+
+  test.describe('with a dark system', () => {
+    test.use({ colorScheme: 'dark' })
+
+    test('follows a dark system on the first visit', async ({ page }) => {
+      await openLogin(page)
+
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+      await expect(page.getByRole('button', { name: 'Activar modo día' })).toBeVisible()
+    })
+
+    test("remembers the visitor's choice across a reload", async ({ page }) => {
+      await openLogin(page)
+      await page.getByRole('button', { name: 'Activar modo día' }).click()
+      await expect(page.locator('html')).not.toHaveAttribute('data-theme')
+      expect(await page.evaluate(() => localStorage.getItem('praza-theme'))).toBe('day')
+
+      await page.reload()
+
+      // The label shows that the page has drawn again before the attribute is checked.
+      await expect(page.getByRole('button', { name: 'Activar modo noche' })).toBeVisible()
+      await expect(page.locator('html')).not.toHaveAttribute('data-theme')
+    })
+
+    test('ignores a stored value that is not a theme', async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('praza-theme', 'blue'))
+      await openLogin(page)
+
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+    })
   })
 })
 
@@ -368,7 +490,7 @@ test.describe('pointer affordance', () => {
     })
   }
 
-  for (const name of ['Iniciar sesión', 'Enviarme un enlace mágico']) {
+  for (const name of ['Iniciar sesión', 'Entrar con un enlace por email']) {
     test(`inverts "${name}" on hover in the email view`, async ({ page }) => {
       await openLogin(page)
       await page.getByRole('button', { name: 'Continuar con correo' }).click()
@@ -460,11 +582,23 @@ test.describe('view change', () => {
     await openLogin(page)
     const panel = page.locator('[data-panel]')
 
+    // Record the animation each motion state plays, so the check cannot race the 240 ms slide
+    // on a busy machine.
+    await panel.evaluate((el) => {
+      const names: string[] = []
+      ;(window as unknown as { __slide: string[] }).__slide = names
+      new MutationObserver(() => names.push(getComputedStyle(el).animationName)).observe(el, {
+        attributes: true,
+        attributeFilter: ['data-motion'],
+      })
+    })
+
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
-    expect(await panel.evaluate((el) => getComputedStyle(el).animationName)).toBe('panel-leave')
 
     await expect(page.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeVisible()
-    expect(await panel.evaluate((el) => getComputedStyle(el).animationName)).toBe('panel-enter')
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __slide: string[] }).__slide))
+      .toEqual(['panel-leave', 'panel-enter'])
 
     // Once it has arrived the panel sits still, fully opaque, with no sideways scroll.
     await expect.poll(() => panel.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
@@ -477,14 +611,14 @@ test.describe('view change', () => {
   test('slides to the magic link view and back to the password view', async ({ page }) => {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
-    await page.getByRole('button', { name: 'Enviarme un enlace mágico' }).click()
+    await page.getByRole('button', { name: 'Entrar con un enlace por email' }).click()
 
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
     await expect(page.getByRole('button', { name: 'Enviar enlace mágico' })).toBeVisible()
-    await expect(page.getByLabel('Contraseña')).toHaveCount(0)
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Volver' }).click()
-    await expect(page.getByLabel('Contraseña')).toBeVisible()
+    await expect(page.getByLabel('Contraseña', { exact: true })).toBeVisible()
   })
 
   test('uses the same slide to come back', async ({ page }) => {
@@ -544,7 +678,7 @@ test.describe('touch press', () => {
   test('inverts the email view buttons while they are pressed', async ({ page }) => {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
-    for (const name of ['Iniciar sesión', 'Enviarme un enlace mágico', 'Volver']) {
+    for (const name of ['Iniciar sesión', 'Entrar con un enlace por email', 'Volver']) {
       const control = page.getByRole('button', { name, exact: true })
       await expect(control).toBeVisible()
       await page.waitForTimeout(400)
@@ -559,10 +693,17 @@ test.describe('touch press', () => {
 })
 
 test.describe('link sent view', () => {
+  // The request endpoint answers 202 for any email, as the blueprint says.
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/api/v1/staff/auth/magic-link', (route) =>
+      route.request().method() === 'POST' ? route.fulfill({ status: 202 }) : route.fallback(),
+    )
+  })
+
   test('follows the magic link form with the sent view and its actions', async ({ page }) => {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
-    await page.getByRole('button', { name: 'Enviarme un enlace mágico' }).click()
+    await page.getByRole('button', { name: 'Entrar con un enlace por email' }).click()
     // The password view's email field is still on screen while it leaves.
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
@@ -570,21 +711,27 @@ test.describe('link sent view', () => {
 
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'sent')
     await expect(page.getByRole('heading', { level: 1, name: 'Revisa tu correo' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Reenviar enlace' })).toBeVisible()
+    await expect(
+      page.getByText(
+        'Te hemos enviado un código y un enlace. Introduce el código o pulsa el enlace.',
+      ),
+    ).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Reenviar en 60 s' })).toBeDisabled()
     await page.getByRole('button', { name: 'Usar contraseña' }).click()
-    await expect(page.getByLabel('Contraseña')).toBeVisible()
+    await expect(page.getByLabel('Contraseña', { exact: true })).toBeVisible()
   })
 
-  test('"Reenviar enlace" goes back to the magic link view', async ({ page }) => {
+  test('Reenviar is held by its cooldown after the link is sent', async ({ page }) => {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
-    await page.getByRole('button', { name: 'Enviarme un enlace mágico' }).click()
+    await page.getByRole('button', { name: 'Entrar con un enlace por email' }).click()
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
     await page.getByRole('button', { name: 'Enviar enlace mágico' }).click()
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'sent')
 
-    await page.getByRole('button', { name: 'Reenviar enlace' }).click()
+    await expect(page.getByRole('button', { name: 'Reenviar en 60 s' })).toBeDisabled()
+    await page.getByRole('button', { name: 'Volver' }).click()
 
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
     await expect(page.getByRole('button', { name: 'Enviar enlace mágico' })).toBeVisible()
@@ -593,10 +740,335 @@ test.describe('link sent view', () => {
   test('does not leave the magic link view with an empty email', async ({ page }) => {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
-    await page.getByRole('button', { name: 'Enviarme un enlace mágico' }).click()
+    await page.getByRole('button', { name: 'Entrar con un enlace por email' }).click()
     await page.getByRole('button', { name: 'Enviar enlace mágico' }).click()
 
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'magic')
+  })
+})
+
+test.describe('login address', () => {
+  test('is /login, and the old address leads there', async ({ page }) => {
+    await page.goto('/auth/login')
+
+    await expect(page).toHaveURL(/\/login$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
+  })
+
+  test('opens straight on the address, also after a reload', async ({ page }) => {
+    await page.goto('/login')
+    await page.reload()
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
+  })
+})
+
+test.describe('protected routes', () => {
+  test('sends a signed-out visitor from /dashboard to the login page', async ({ page }) => {
+    await page.goto('/dashboard')
+
+    await expect(page).toHaveURL(/\/login$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Acceso del equipo' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Hoy en la praza' })).toHaveCount(0)
+  })
+
+  test('keeps the visitor signed in on a reload, because the API says so', async ({ page }) => {
+    await page.goto('/login')
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    await page.getByLabel('Correo electrónico').fill('ana@praza.es')
+    await page.getByLabel('Contraseña', { exact: true }).fill('una-clave-larga-1')
+    await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
+
+    expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0)
+    await page.reload()
+
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
+    await expect(page.getByRole('heading', { level: 1, name: 'Hoy en la praza' })).toBeVisible()
+  })
+
+  test('sends a visitor whom the API no longer accepts from /dashboard to the sign-in', async ({
+    page,
+  }) => {
+    apiSignedIn = false
+    await page.goto('/dashboard')
+
+    await expect(page).toHaveURL(/\/login$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Hoy en la praza' })).toHaveCount(0)
+  })
+
+  test('a signed-in visitor who opens the login address is sent to /dashboard', async ({
+    page,
+  }) => {
+    await page.goto('/login')
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    await page.getByLabel('Correo electrónico').fill('ana@praza.es')
+    await page.getByLabel('Contraseña', { exact: true }).fill('una-clave-larga-1')
+    await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
+
+    await page.goto('/login')
+
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
+    await expect(page.getByLabel('Correo electrónico')).toHaveCount(0)
+  })
+})
+
+test.describe('login API', () => {
+  async function fillAndSubmit(page: Page, email = 'ana@praza.es', password = 'una-clave-larga-1') {
+    await page.goto('/login')
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    await page.getByLabel('Correo electrónico').fill(email)
+    await page.getByLabel('Contraseña', { exact: true }).fill(password)
+    await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
+  }
+
+  test('posts the credentials as JSON to /v1/staff/auth/login', async ({ page }) => {
+    const request = page.waitForRequest(
+      (request) =>
+        request.method() === 'POST' &&
+        new URL(request.url()).pathname === '/api/v1/staff/auth/login',
+    )
+
+    await fillAndSubmit(page, '  ana@praza.es  ')
+
+    const sent = await request
+    expect(sent.method()).toBe('POST')
+    expect(sent.headers()['content-type']).toContain('application/json')
+    expect(sent.postDataJSON()).toEqual({
+      email: 'ana@praza.es',
+      password: 'una-clave-larga-1',
+      remember_device: false,
+    })
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
+  })
+
+  test('tells a wrong password in a toast, with no view swap and no slide', async ({ page }) => {
+    await mockLogin(page, (route) =>
+      route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          error: { code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' },
+        }),
+      }),
+    )
+    await page.goto('/login')
+    await page.getByRole('button', { name: 'Continuar con correo' }).click()
+    await page.getByLabel('Correo electrónico').fill('ana@praza.es')
+    await page.getByLabel('Contraseña', { exact: true }).fill('una-clave-larga-1')
+    const panel = page.locator('[data-panel]')
+    await expect(panel).toHaveAttribute('data-panel', 'email')
+    await expect(panel).not.toHaveAttribute('data-motion', 'leave')
+    // Record every panel or motion change from here on: a refusal must cause none.
+    await page.evaluate(() => {
+      const seen: string[] = []
+      ;(window as unknown as { seen: string[] }).seen = seen
+      const target = document.querySelector('[data-panel]') as Element
+      new MutationObserver(() =>
+        seen.push(`${target.getAttribute('data-panel')}/${target.getAttribute('data-motion')}`),
+      ).observe(target, { attributes: true, attributeFilter: ['data-panel', 'data-motion'] })
+    })
+
+    await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
+
+    const toast = page.getByRole('alert')
+    await expect(toast).toHaveText(/Correo o contraseña incorrectos\./)
+    await expect(toast).toBeVisible()
+    await expect(panel).toHaveAttribute('data-panel', 'email')
+    expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([])
+    await expect(page.getByLabel('Correo electrónico')).toHaveValue('ana@praza.es')
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveValue('')
+    await expect(page.getByLabel('Contraseña', { exact: true })).toBeFocused()
+    // Both fields are outlined in the error colour until the next try.
+    for (const label of ['Correo electrónico', 'Contraseña']) {
+      const field = page.getByLabel(label, { exact: true })
+      await expect(field).toHaveAttribute('aria-invalid', 'true')
+      expect(await field.evaluate((element) => getComputedStyle(element).borderColor)).toBe(
+        'rgb(156, 47, 36)',
+      )
+    }
+    await page.getByLabel('Contraseña', { exact: true }).fill('otra-clave-larga-2')
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    await expect(page).toHaveURL(/\/login$/)
+    await expect(page.locator('body')).not.toContainText('INVALID_CREDENTIALS')
+  })
+
+  test('leaves the fields alone when the refusal is only the rate limit', async ({ page }) => {
+    await mockLogin(page, (route) => route.fulfill({ status: 429, body: '{}' }))
+    await fillAndSubmit(page)
+    await expect(page.getByRole('alert')).toBeVisible()
+
+    await expect(page.getByLabel('Correo electrónico')).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByLabel('Contraseña', { exact: true })).not.toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+  })
+
+  test('clears the red when the visitor tries again', async ({ page }) => {
+    await mockLogin(page, (route) => route.fulfill({ status: 401, body: '{}' }))
+    await fillAndSubmit(page)
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    let answer!: () => void
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await mockLogin(page, async (route) => {
+      await gate
+      await route.fulfill({ status: 401, body: '{}' })
+    })
+
+    await page.getByLabel('Contraseña', { exact: true }).fill('otra-clave-larga-2')
+    await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
+
+    await expect(page.getByLabel('Contraseña', { exact: true })).not.toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    await expect(page.getByLabel('Correo electrónico')).not.toHaveAttribute('aria-invalid', 'true')
+    answer()
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+  })
+
+  test('animates the toast in and out', async ({ page }) => {
+    await mockLogin(page, (route) => route.fulfill({ status: 401, body: '{}' }))
+    await fillAndSubmit(page)
+    const toast = page.locator('[data-toast]')
+    await expect(toast).toBeVisible()
+
+    expect(await toast.evaluate((element) => getComputedStyle(element).animationName)).toBe(
+      'toast-in',
+    )
+    await page.getByRole('button', { name: 'Cerrar aviso' }).click()
+    await expect(toast).toHaveAttribute('data-leaving', '')
+    expect(await toast.evaluate((element) => getComputedStyle(element).animationName)).toBe(
+      'toast-out',
+    )
+    await expect(toast).toHaveCount(0)
+  })
+
+  test('removes the toast at once when the visitor prefers reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await mockLogin(page, (route) => route.fulfill({ status: 401, body: '{}' }))
+    await fillAndSubmit(page)
+    await expect(page.locator('[data-toast]')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Cerrar aviso' }).click()
+
+    await expect(page.locator('[data-toast]')).toHaveCount(0, { timeout: 300 })
+  })
+
+  test('closes the toast with its button', async ({ page }) => {
+    await mockLogin(page, (route) => route.fulfill({ status: 401, body: '{}' }))
+    await fillAndSubmit(page)
+    await expect(page.getByRole('alert')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Cerrar aviso' }).click()
+
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+
+  test('keeps the toast inside the screen with the page gutter on a phone', async ({ page }) => {
+    await page.setViewportSize(PHONE)
+    await mockLogin(page, (route) => route.fulfill({ status: 401, body: '{}' }))
+    await fillAndSubmit(page)
+
+    // Measure it once it has risen into place.
+    await page
+      .locator('[data-toast]')
+      .evaluate((element) => Promise.all(element.getAnimations().map((a) => a.finished)))
+    const box = await page.locator('[data-toast]').boundingBox()
+
+    expect(box).not.toBeNull()
+    expect(box!.x).toBeGreaterThanOrEqual(16)
+    expect(box!.x + box!.width).toBeLessThanOrEqual(PHONE.width - 16)
+    expect(box!.y + box!.height).toBeLessThanOrEqual(PHONE.height)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true)
+  })
+
+  test('uses the error colour on the toast in the day and the night theme', async ({ page }) => {
+    await mockLogin(page, (route) => route.fulfill({ status: 401, body: '{}' }))
+    await fillAndSubmit(page)
+
+    const dayBorder = await page
+      .locator('[data-toast]')
+      .evaluate((element) => getComputedStyle(element).borderColor)
+    await page.getByRole('button', { name: 'Activar modo noche' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+    const nightBorder = await page
+      .locator('[data-toast]')
+      .evaluate((element) => getComputedStyle(element).borderColor)
+
+    expect(dayBorder).toBe('rgb(156, 47, 36)')
+    expect(nightBorder).toBe('rgb(229, 130, 114)')
+  })
+
+  test('shows the rate limit message on a 429', async ({ page }) => {
+    await mockLogin(page, (route) => route.fulfill({ status: 429, body: '{}' }))
+
+    await fillAndSubmit(page)
+
+    await expect(page.getByRole('alert')).toContainText('Demasiados intentos')
+  })
+
+  test('shows the unavailable message when the API cannot be reached', async ({ page }) => {
+    await mockLogin(page, (route) => route.abort('connectionrefused'))
+
+    await fillAndSubmit(page)
+
+    await expect(page.getByRole('alert')).toContainText('No pudimos conectar')
+    await expect(page).toHaveURL(/\/login$/)
+  })
+
+  test('keeps the form busy while the API is slow, then plays the lock and lands', async ({
+    page,
+  }) => {
+    let answer!: () => void
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await mockLogin(page, async (route) => {
+      await gate
+      apiSignedIn = true
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(SESSION),
+      })
+    })
+
+    await fillAndSubmit(page)
+    const busy = page.getByRole('button', { name: 'Iniciando sesión...' })
+    await expect(busy).toBeDisabled()
+    await expect(busy).toHaveAttribute('aria-busy', 'true')
+    await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'email')
+    await expect(page.locator('[data-lock]')).toHaveCount(0)
+
+    answer()
+
+    await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'lock')
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
+  })
+
+  test('never leaves the session data in the page or in the browser storage', async ({ page }) => {
+    await fillAndSubmit(page)
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
+
+    expect(await page.content()).not.toContain(SESSION.user.email)
+    expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0)
+    expect(await page.evaluate(() => document.cookie)).toBe('')
   })
 })
 
@@ -605,7 +1077,7 @@ test.describe('sign-in sequence', () => {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
-    await page.getByLabel('Contraseña').fill('una-clave-larga-1')
+    await page.getByLabel('Contraseña', { exact: true }).fill('una-clave-larga-1')
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
   }
 
@@ -630,8 +1102,8 @@ test.describe('sign-in sequence', () => {
     await expect(page.locator('[data-spinner]')).toBeVisible()
     await expect(page.getByText('Entrando...')).toBeVisible()
 
-    await expect(page).toHaveURL(/\/dashboard$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
+    await expect(page.getByRole('heading', { level: 1, name: 'Hoy en la praza' })).toBeVisible()
   })
 
   test('leaves the theme toggle working after the sequence views', async ({ page }) => {
@@ -641,7 +1113,7 @@ test.describe('sign-in sequence', () => {
 
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
     await page.getByLabel('Correo electrónico').fill('ana@praza.es')
-    await page.getByLabel('Contraseña').fill('una-clave-larga-1')
+    await page.getByLabel('Contraseña', { exact: true }).fill('una-clave-larga-1')
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
 
     await expect(page.locator('[data-panel]')).toHaveAttribute('data-panel', 'lock')
@@ -666,7 +1138,7 @@ test.describe('input validation', () => {
   async function openPasswordForm(page: Page) {
     await openLogin(page)
     await page.getByRole('button', { name: 'Continuar con correo' }).click()
-    await expect(page.getByLabel('Contraseña')).toBeVisible()
+    await expect(page.getByLabel('Contraseña', { exact: true })).toBeVisible()
   }
 
   test('shows generic errors and stays put for a bad email and a short password', async ({
@@ -674,7 +1146,7 @@ test.describe('input validation', () => {
   }) => {
     await openPasswordForm(page)
     await page.getByLabel('Correo electrónico').fill('test@<script>')
-    await page.getByLabel('Contraseña').fill('corta')
+    await page.getByLabel('Contraseña', { exact: true }).fill('corta')
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
 
     await expect(page.getByRole('alert')).toHaveCount(2)
@@ -689,7 +1161,7 @@ test.describe('input validation', () => {
   test('does not turn a script in the email field into markup', async ({ page }) => {
     await openPasswordForm(page)
     await page.getByLabel('Correo electrónico').fill('<script>window.__xss = 1</script>')
-    await page.getByLabel('Contraseña').fill('una-clave-larga-1')
+    await page.getByLabel('Contraseña', { exact: true }).fill('una-clave-larga-1')
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
 
     await expect(page.getByRole('alert')).toBeVisible()

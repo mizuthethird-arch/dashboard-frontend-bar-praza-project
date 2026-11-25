@@ -7,6 +7,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: dev
     image: bar-praza-frontend-dev:local
     working_dir: /app
     ports:
@@ -21,6 +22,12 @@ services:
     environment:
       # The source arrives over a Windows bind mount, where file-change events are unreliable.
       CHOKIDAR_USEPOLLING: 'true'
+      # The staff API runs on the host. API_URL comes from .env (see .env.example); inside
+      # the container its loopback address is reached through host.docker.internal.
+      API_URL: ${API_URL:-http://127.0.0.1:3000/}
+      API_HOST_ALIAS: host.docker.internal
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     # First start installs from the lockfile into the volume; later starts are a no-op.
     command: sh -lc "pnpm install --frozen-lockfile && pnpm dev"
     healthcheck:

@@ -4,6 +4,7 @@ agents-brain/
 # Dependencies and build output
 node_modules
 dist
+dist-real
 dist-ssr
 coverage
 *.tsbuildinfo

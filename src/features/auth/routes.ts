@@ -1,0 +1,23 @@
+// The login page's address in the browser. Redirects to it and the router both use this one name.
+export const LOGIN_ROUTE = '/login'
+
+// Addresses the login page had before: each one redirects to LOGIN_ROUTE.
+export const OLD_LOGIN_ROUTES = ['/auth/login', '/api/v1/staff/auth/login'] as const
+
+// The first protected page, where a signed-in visitor lands.
+export const DASHBOARD_ROUTE = '/dashboard'
+
+// The address a magic link opens: the token is in its fragment, never in the path.
+export const MAGIC_LINK_ROUTE = '/auth/magic'
+
+// The bar's console, where the kitchen and the floor land.
+export const CONSOLE_ROUTE = '/console'
+
+// The address a password-reset link opens: the token is in its fragment, never in the path.
+export const RESET_ROUTE = '/auth/reset'
+
+// The screen where a visitor sets their PIN: the first time, after a forgot-PIN link, or from the menu.
+export const PIN_NEW_ROUTE = '/staff/pin/new'
+
+/** Every page behind the sign-in. The router's guard route and the tab sync's routing rule both read this list. */
+export const PROTECTED_ROUTES = [DASHBOARD_ROUTE, CONSOLE_ROUTE, PIN_NEW_ROUTE] as const

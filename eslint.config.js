@@ -8,14 +8,7 @@ import tseslint from 'typescript-eslint'
 export default tseslint.config(
   // Build output and dependencies are never linted.
   {
-    ignores: [
-      'dist',
-      'coverage',
-      'node_modules',
-      'playwright-report',
-      'test-results',
-      'docs/design/prototypes',
-    ],
+    ignores: ['dist', 'dist-real', 'coverage', 'node_modules', 'playwright-report', 'test-results'],
   },
   {
     files: ['**/*.{ts,tsx}'],
@@ -31,6 +24,31 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+    },
+  },
+  {
+    // Features share HTTP code only through src/shared/api, never through another feature.
+    files: ['src/features/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '../*/api',
+                '../*/api/*',
+                '../../*/api',
+                '../../*/api/*',
+                '**/auth/http',
+                '!**/shared/api',
+                '!**/shared/api/*',
+              ],
+              message: 'Import HTTP code from src/shared/api, not from another feature.',
+            },
+          ],
+        },
+      ],
     },
   },
   {

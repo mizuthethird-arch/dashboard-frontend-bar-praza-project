@@ -2,6 +2,16 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { configDefaults, defineConfig } from 'vitest/config'
 
+// The API sends no CORS headers, so the browser only ever talks to this dev server and
+// the dev server forwards /api to API_URL. Inside the container the host's loopback is
+// not 127.0.0.1, so compose sets API_HOST_ALIAS to the name that reaches the host.
+function apiTarget() {
+  const url = new URL(process.env.API_URL ?? 'http://127.0.0.1:3000/')
+  const alias = process.env.API_HOST_ALIAS
+  if (alias && ['127.0.0.1', 'localhost'].includes(url.hostname)) url.hostname = alias
+  return url.origin
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // GitHub Pages serves the repo under /<repo>/, so CI sets VITE_BASE=/<repo>/.
@@ -11,11 +21,12 @@ export default defineConfig({
   test: {
     // Vitest owns the unit tests in src. The Playwright suite runs a real browser.
     exclude: [...configDefaults.exclude, 'e2e/**'],
+    setupFiles: ['src/test-setup.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       // Tests, type declarations and the browser entry point (it only mounts the app).
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/main.tsx'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/main.tsx', 'src/test-setup.ts'],
       reporter: ['text', 'html'],
       // The project floor: a drop below 98% fails `pnpm test:coverage` and CI.
       thresholds: {
@@ -39,6 +50,12 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
+    proxy: {
+      '/api': {
+        target: apiTarget(),
+        changeOrigin: true,
+      },
+    },
     watch: {
       // Source is bind-mounted from a Windows drive, where inotify events are unreliable.
       usePolling: true,

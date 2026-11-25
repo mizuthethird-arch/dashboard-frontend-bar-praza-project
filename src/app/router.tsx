@@ -1,12 +1,73 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { LoginRoute } from '../features/auth/LoginRoute'
+import { MagicLinkRoute } from '../features/auth/MagicLinkRoute'
+import { ResetRoute } from '../features/auth/ResetRoute'
+import { magicLinkLoader } from '../features/auth/magic-route'
+import type { ReactNode } from 'react'
+import {
+  CONSOLE_ROUTE,
+  RESET_ROUTE,
+  DASHBOARD_ROUTE,
+  LOGIN_ROUTE,
+  MAGIC_LINK_ROUTE,
+  OLD_LOGIN_ROUTES,
+  PIN_NEW_ROUTE,
+  PROTECTED_ROUTES,
+} from '../features/auth/routes'
+import { loginEntry, requireSession } from '../features/auth/session'
+import { ConsolePage } from '../features/console/ConsolePage'
+import { PinNewRoute } from '../features/auth/PinNewRoute'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
+import { ProtectedLayout } from './ProtectedLayout'
+
+/**
+ * The page for each protected route. The record is keyed by PROTECTED_ROUTES, so a route without a
+ * page, or a page without a route, does not compile.
+ */
+const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
+  [DASHBOARD_ROUTE]: <DashboardPage />,
+  [CONSOLE_ROUTE]: <ConsolePage />,
+  [PIN_NEW_ROUTE]: <PinNewRoute />,
+}
 
 export const routes: RouteObject[] = [
-  { index: true, element: <Navigate to="/auth/login" replace /> },
-  { path: '/auth/login', element: <LoginRoute /> },
-  { path: '/dashboard', element: <DashboardPage /> },
-  { path: '*', element: <Navigate to="/auth/login" replace /> },
+  { index: true, element: <Navigate to={LOGIN_ROUTE} replace /> },
+  // A signed-in visitor never sees the login form again: they are sent to the dashboard.
+  // The guard asks the API first: nothing is drawn while it decides.
+  {
+    path: LOGIN_ROUTE,
+    element: <LoginRoute />,
+    loader: loginEntry,
+    HydrateFallback: () => null,
+  },
+  // A magic link opens here: the token is taken from the fragment and the address is cleaned.
+  {
+    path: MAGIC_LINK_ROUTE,
+    element: <MagicLinkRoute />,
+    loader: magicLinkLoader,
+    HydrateFallback: () => null,
+  },
+  // A password-reset link opens here: the token is taken from the fragment, as for a magic link.
+  {
+    path: RESET_ROUTE,
+    element: <ResetRoute />,
+    loader: magicLinkLoader,
+    HydrateFallback: () => null,
+  },
+  // The addresses the login used to have keep working.
+  ...OLD_LOGIN_ROUTES.map((path) => ({ path, element: <Navigate to={LOGIN_ROUTE} replace /> })),
+  /**
+   * Every page behind the sign-in goes under this route: a new protected page is a new entry in
+   * PROTECTED_ROUTES and PROTECTED_PAGES, never a route of its own.
+   */
+  {
+    loader: requireSession,
+    // The guard runs before the first paint: nothing is drawn while it decides.
+    HydrateFallback: () => null,
+    element: <ProtectedLayout />,
+    children: PROTECTED_ROUTES.map((path) => ({ path, element: PROTECTED_PAGES[path] })),
+  },
+  { path: '*', element: <Navigate to={LOGIN_ROUTE} replace /> },
 ]
 
 // Vite serves the app under BASE_URL: "/" locally, "/<repo>/" on GitHub Pages.

@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './styles/fonts.css';
 @import './styles/tokens.css';
 
 /* Every interactive control is clickable by pointer, links included. A disabled
@@ -8,12 +9,73 @@ button:not(:disabled) {
   cursor: pointer;
 }
 
+/* Scrollbars: a square ink bar on a sunken paper rail, framed by a ruled line, with no
+   rounded corners, as the design system draws its blocks. Chromium and Safari take the
+   pseudo-elements; where those are not supported (Firefox) the standard colours apply. */
+::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+
+::-webkit-scrollbar-track {
+  background-color: var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-track:vertical {
+  border-left: var(--line-hair) solid var(--scrollbar-thumb);
+}
+
+::-webkit-scrollbar-track:horizontal {
+  border-top: var(--line-hair) solid var(--scrollbar-thumb);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border: var(--line-ui) solid var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-corner {
+  background-color: var(--scrollbar-track);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: auto;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+}
+
 /* Theme reveal: the old theme holds still while the new one grows out of the
    control. The circular clip itself is animated from JS on the new snapshot. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
+}
+
+/* Sign-in: the form fades out to the left and the protected home arrives from the right.
+   Only while sign-in marks the page (see sign-in-transition.ts), so a reduced-motion
+   reader never sees it. */
+@keyframes sign-in-leave {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--panel-shift) * -1));
+  }
+}
+
+@keyframes sign-in-enter {
+  from {
+    opacity: 0;
+    transform: translateX(var(--panel-shift));
+  }
+}
+
+html[data-sign-in]::view-transition-old(root) {
+  animation: sign-in-leave var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+html[data-sign-in]::view-transition-new(root) {
+  animation: sign-in-enter var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
 /* A reduced-motion preference wins over every transition and animation in the app.
@@ -51,6 +113,46 @@ button:not(:disabled) {
 
 [data-motion='enter'] {
   animation: panel-enter var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* A wrong PIN shakes the boxes side to side. Reduced motion shortens it to nothing above. */
+@keyframes pin-shake {
+  20%,
+  60% {
+    transform: translateX(calc(var(--shake-shift) * -1));
+  }
+
+  40%,
+  80% {
+    transform: translateX(var(--shake-shift));
+  }
+}
+
+[data-shake] {
+  animation: pin-shake var(--shake-duration) cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* A refusal toast rises into place; it is not a view change, so it never uses the slide. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--panel-shift));
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(var(--panel-shift));
+  }
+}
+
+[data-toast] {
+  animation: toast-in var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+[data-toast][data-leaving] {
+  animation: toast-out var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 
 /* Sign-in sequence: the lock rests closed, then the shackle lifts and swings open

@@ -32,7 +32,9 @@ const sources = readSourceTree(SRC_DIR)
 const TOKENS_FILE = 'src/styles/tokens.css'
 const tokensCss = sources[TOKENS_FILE]
 
-const isTokenFile = (file: string) => file === TOKENS_FILE
+const FONTS_FILE = 'src/styles/fonts.css'
+
+const isTokenFile = (file: string) => file === TOKENS_FILE || file === FONTS_FILE
 const isExempt = (file: string) => isTokenFile(file)
 
 const RAW_COLOR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla)\(/
@@ -262,6 +264,22 @@ describe('view changes', () => {
     expect(loginPage.replace(changeView, '')).not.toMatch(/setView\(/)
   })
 
+  // A refusal is a toast over the form, not a view change, so it never slides the panel.
+  it('tells a refusal in a toast that is not a view', () => {
+    expect(loginPage).toContain('data-toast')
+    expect(loginPage).toMatch(/role="alert"\s+data-toast/)
+    expect(sources['src/index.css']).toContain('@keyframes toast-in')
+    expect(sources['src/index.css']).toContain('@keyframes toast-out')
+  })
+
+  // A refusal is a toast over the form, not a view change, so it never slides the panel.
+  it('tells a refusal in a toast that is not a view', () => {
+    expect(loginPage).toContain('data-toast')
+    expect(loginPage).toMatch(/role="alert"\s+data-toast/)
+    expect(sources['src/index.css']).toContain('@keyframes toast-in')
+    expect(sources['src/index.css']).toContain('@keyframes toast-out')
+  })
+
   it('renders every view inside the one panel that carries the slide', () => {
     expect(loginPage).toMatch(/data-panel=\{view\}\s+data-motion=\{motion\}/)
     expect(loginPage.match(/data-panel=/g)).toHaveLength(1)
@@ -282,7 +300,8 @@ describe('touch press state', () => {
   it('gives every hover colour utility an active twin in the same class list', () => {
     const missing: string[] = []
     for (const [file, content] of Object.entries(sources)) {
-      if (!file.endsWith('.tsx')) continue
+      // The shared control classes live in controls.ts: they need their twins too.
+      if (!file.endsWith('.tsx') && !file.endsWith('controls.ts')) continue
       content.split('\n').forEach((line, index) => {
         for (const [, utility] of line.matchAll(/\bhover:((?:bg|text|border)-[a-z-]+)/g)) {
           if (!line.includes(`active:${utility}`)) {
@@ -292,5 +311,51 @@ describe('touch press state', () => {
       })
     }
     expect(missing).toEqual([])
+  })
+})
+
+describe('scrollbars', () => {
+  const css = sources['src/index.css']
+
+  it('declares the scrollbar as tokens', () => {
+    for (const token of ['--scrollbar-size', '--scrollbar-thumb', '--scrollbar-track']) {
+      expect(tokensCss).toContain(`${token}:`)
+    }
+  })
+
+  it('draws the scrollbar from the tokens: square, ink on sunken paper', () => {
+    expect(css).toMatch(/scrollbar-color:\s*var\(--scrollbar-thumb\)\s+var\(--scrollbar-track\)/)
+    expect(css).toMatch(/::-webkit-scrollbar\s*\{[^}]*width:\s*var\(--scrollbar-size\)/)
+    expect(css).toMatch(
+      /::-webkit-scrollbar-thumb\s*\{[^}]*background-color:\s*var\(--scrollbar-thumb\)/,
+    )
+    expect(css).toMatch(
+      /::-webkit-scrollbar-track\s*\{[^}]*background-color:\s*var\(--scrollbar-track\)/,
+    )
+    expect(css).not.toMatch(/::-webkit-scrollbar[^{]*\{[^}]*border-radius/)
+  })
+
+  it('follows the day and night themes through the colour tokens', () => {
+    expect(tokensCss).toMatch(/--scrollbar-thumb:\s*var\(--ink\)/)
+    expect(tokensCss).toMatch(/--scrollbar-track:\s*var\(--paper-deep\)/)
+  })
+})
+
+describe('sidebar height', () => {
+  const sidebar = sources['src/features/dashboard/Sidebar.tsx']
+
+  // The sidebar must fit the viewport on short screens: its vertical spacing follows the
+  // screen height between a floor and a ceiling, never a fixed size.
+  it('scales the vertical spacing with the screen height through one token', () => {
+    expect(tokensCss).toMatch(
+      /--sidebar-space:\s*clamp\(var\(--space-1\),\s*1dvh,\s*var\(--space-2\)\)/,
+    )
+    expect(sidebar).toContain('py-[var(--sidebar-space)]')
+    expect(sidebar).toContain('pt-[var(--sidebar-space)]')
+    expect(sidebar).toContain('mt-[var(--sidebar-space)]')
+  })
+
+  it('uses no fixed vertical gap of 12px or more inside the sidebar', () => {
+    expect(sidebar).not.toMatch(/\b(?:mt|pt|pb)-(?:3|4|6|8)\b/)
   })
 })

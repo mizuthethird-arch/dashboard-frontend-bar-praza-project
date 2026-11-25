@@ -1,0 +1,295 @@
+import { describe, expect, it } from 'vitest'
+import {
+  ContractError,
+  parseHours,
+  parseMe,
+  parseOrders,
+  parseProducts,
+  parseReportsToday,
+  parseSettings,
+  parseVenueStatus,
+} from './contracts'
+
+const REPORT = {
+  business_date: '2026-10-19',
+  is_demo: true,
+  orders: { total: 5, new: 2, in_progress: 2 },
+  app_sales_cents: 7150,
+  payment_note: 'at_pickup',
+  avg_ticket_cents: 1430,
+  avg_ticket_orders: 5,
+  app_vs_whatsapp: { status: 'pending', days_counted: 3, days_required: 7, app_pct: null },
+}
+
+describe('[SEC] REQ-contracts: the API answers are checked at the boundary', () => {
+  it('reads the reports answer into typed fields', () => {
+    expect(parseReportsToday(REPORT)).toEqual({
+      businessDate: '2026-10-19',
+      isDemo: true,
+      orders: { total: 5, new: 2, inProgress: 2 },
+      appSalesCents: 7150,
+      paymentNote: 'at_pickup',
+      avgTicketCents: 1430,
+      avgTicketOrders: 5,
+      appVsWhatsapp: { status: 'pending', daysCounted: 3, daysRequired: 7, appPct: null },
+    })
+  })
+
+  it('drops fields the page does not know', () => {
+    const parsed = parseReportsToday({ ...REPORT, secret_token: 'abc', extra: { a: 1 } })
+
+    expect(Object.keys(parsed)).not.toContain('secret_token')
+    expect(Object.keys(parsed)).not.toContain('extra')
+  })
+
+  it('refuses a reports answer with a missing or wrongly typed field', () => {
+    expect(() => parseReportsToday({ ...REPORT, orders: undefined })).toThrow(ContractError)
+    expect(() => parseReportsToday({ ...REPORT, app_sales_cents: '71,50' })).toThrow(ContractError)
+    expect(() => parseReportsToday({ ...REPORT, app_sales_cents: -1 })).toThrow(ContractError)
+    expect(() => parseReportsToday({ ...REPORT, business_date: '2026-10-1' })).toThrow(
+      ContractError,
+    )
+    expect(() => parseReportsToday({ ...REPORT, app_sales_cents: 1.5 })).toThrow(ContractError)
+    expect(() => parseReportsToday(null)).toThrow(ContractError)
+    expect(() => parseReportsToday('<script>')).toThrow(ContractError)
+  })
+
+  it('reads the venue status with and without a pause', () => {
+    const open = parseVenueStatus({
+      accepting_orders: true,
+      paused: false,
+      pause: null,
+      open_now: true,
+      closes_at: '2026-10-19T23:30:00+02:00',
+      demo_mode: true,
+    })
+    expect(open.paused).toBe(false)
+    expect(open.pause).toBeNull()
+
+    const paused = parseVenueStatus({
+      accepting_orders: false,
+      paused: true,
+      pause: { until: '2026-10-19T21:50:00+02:00', reason: null, by: 'Ana' },
+      open_now: true,
+      closes_at: null,
+      demo_mode: false,
+    })
+    expect(paused.pause?.until).toBe('2026-10-19T21:50:00+02:00')
+  })
+
+  it('reads orders and keeps the cursor', () => {
+    const page = parseOrders({
+      items: [
+        {
+          id: 'o-42',
+          number: 42,
+          customer_name: 'Marcos',
+          pickup_at: '2026-10-19T21:10:00+02:00',
+          is_late: true,
+          late_minutes: 12,
+          items_count: 2,
+          total_cents: 1600,
+          status: 'preparing',
+          channel: 'app',
+        },
+      ],
+      next_cursor: null,
+    })
+
+    expect(page.items[0].status).toBe('preparing')
+    expect(page.items[0].isLate).toBe(true)
+    expect(page.nextCursor).toBeNull()
+  })
+
+  it('refuses an order status the page has no badge for', () => {
+    const order = {
+      id: 'o-1',
+      number: 1,
+      customer_name: 'Ana',
+      pickup_at: '2026-10-19T21:00:00+02:00',
+      is_late: false,
+      late_minutes: 0,
+      items_count: 1,
+      total_cents: 900,
+      channel: 'app',
+    }
+    expect(() =>
+      parseOrders({ items: [{ ...order, status: 'exploded' }], next_cursor: null }),
+    ).toThrow(ContractError)
+  })
+
+  it('accepts an empty list and refuses a customer name longer than the limit', () => {
+    expect(parseOrders({ items: [], next_cursor: null }).items).toEqual([])
+
+    const longName = 'x'.repeat(121)
+    const order = {
+      id: 'o-1',
+      number: 1,
+      customer_name: longName,
+      pickup_at: '2026-10-19T21:00:00+02:00',
+      is_late: false,
+      late_minutes: 0,
+      items_count: 1,
+      total_cents: 900,
+      status: 'new',
+      channel: 'app',
+    }
+    expect(() => parseOrders({ items: [order], next_cursor: null })).toThrow(ContractError)
+  })
+
+  it('keeps hostile text as plain text, unchanged, for the page to render as text', () => {
+    const product = {
+      id: 'p-1',
+      name: '<img src=x onerror=alert(1)>',
+      prices_cents: [1100],
+      allergens: ['moluscos'],
+      is_available: true,
+      sold_out_reason: null,
+      badge: null,
+      channel_visibility: ['app'],
+    }
+    const parsed = parseProducts({
+      categories: [{ slug: 'raciones', name: 'Raciones', count: 1 }],
+      items: [product],
+    })
+
+    expect(parsed.items[0].name).toBe('<img src=x onerror=alert(1)>')
+  })
+
+  it('reads products and categories, and refuses a price that is not whole cents', () => {
+    const product = {
+      id: 'p-1',
+      name: 'Pulpo á feira',
+      prices_cents: [1100, 1900],
+      allergens: ['moluscos'],
+      is_available: true,
+      sold_out_reason: null,
+      badge: null,
+      channel_visibility: ['app'],
+    }
+    const parsed = parseProducts({
+      categories: [{ slug: 'raciones', name: 'Raciones', count: 1 }],
+      items: [product],
+    })
+    expect(parsed.categories[0].slug).toBe('raciones')
+    expect(parsed.items[0].pricesCents).toEqual([1100, 1900])
+
+    expect(() =>
+      parseProducts({ categories: [], items: [{ ...product, prices_cents: [11.5] }] }),
+    ).toThrow(ContractError)
+  })
+
+  it('reads hours groups and the minimum preparation time', () => {
+    const hours = parseHours({
+      weekly: [],
+      groups: [{ label: 'Lun–Jue', text: '[HORARIO]' }],
+      upcoming_closures: [],
+    })
+    expect(hours.groups).toEqual([{ label: 'Lun–Jue', text: '[HORARIO]' }])
+    expect(parseSettings({ min_prep_minutes: 20, other: true })).toEqual({ minPrepMinutes: 20 })
+    expect(() => parseSettings({ min_prep_minutes: '20' })).toThrow(ContractError)
+  })
+
+  it('reads the signed-in user with the permissions the menu is built from', () => {
+    expect(
+      parseMe({ display_name: 'Ana Ruiz', role: 'owner', permissions: ['orders.pause'] }),
+    ).toEqual({ displayName: 'Ana Ruiz', role: 'owner', permissions: ['orders.pause'] })
+    expect(parseMe({ display_name: 'Ana Ruiz', role: 'floor' }).permissions).toEqual([])
+    expect(() => parseMe({ display_name: 'Ana', role: 'owner', permissions: [1] })).toThrow(
+      ContractError,
+    )
+  })
+})
+
+describe('[SEC] REQ-contracts: the share of the app and the venue status', () => {
+  it('reads a counted WhatsApp week with its percentage, and a venue with no close time', () => {
+    const report = parseReportsToday({
+      business_date: '2026-10-19',
+      is_demo: false,
+      orders: { total: 0, new: 0, in_progress: 0 },
+      app_sales_cents: 0,
+      payment_note: null,
+      avg_ticket_cents: 0,
+      avg_ticket_orders: 0,
+      app_vs_whatsapp: { status: 'ready', days_counted: 7, days_required: 7, app_pct: 42 },
+    })
+    expect(report.appVsWhatsapp).toEqual({
+      status: 'ready',
+      daysCounted: 7,
+      daysRequired: 7,
+      appPct: 42,
+    })
+
+    const status = parseVenueStatus({
+      accepting_orders: true,
+      paused: false,
+      pause: undefined,
+      open_now: false,
+      closes_at: undefined,
+      demo_mode: false,
+    })
+    expect(status.pause).toBeNull()
+    expect(status.closesAt).toBeNull()
+  })
+})
+
+describe('[SEC] REQ-contracts: dates and times are real ones', () => {
+  const ORDER = {
+    id: 'o-1',
+    number: 1,
+    customer_name: 'Ana',
+    pickup_at: '2026-10-19T21:10:00+02:00',
+    is_late: false,
+    late_minutes: 0,
+    items_count: 1,
+    total_cents: 900,
+    status: 'new',
+    channel: 'app',
+  }
+
+  it('refuses a business date that is not in the calendar', () => {
+    expect(() => parseReportsToday({ ...REPORT, business_date: '2026-02-30' })).toThrow(
+      ContractError,
+    )
+  })
+
+  it('refuses a pickup time that is not a time, and keeps a real one', () => {
+    expect(() =>
+      parseOrders({ items: [{ ...ORDER, pickup_at: 'not a time' }], next_cursor: null }),
+    ).toThrow(ContractError)
+    expect(parseOrders({ items: [ORDER], next_cursor: null }).items[0].pickupAt).toBe(
+      ORDER.pickup_at,
+    )
+  })
+
+  it('refuses a pause end that is markup, not a time', () => {
+    expect(() =>
+      parseVenueStatus({
+        accepting_orders: false,
+        paused: true,
+        pause: { until: '<script>', reason: null, by: null },
+        open_now: true,
+        closes_at: null,
+        demo_mode: false,
+      }),
+    ).toThrow(ContractError)
+  })
+})
+
+describe('[SEC] REQ-contracts: calendar edges', () => {
+  it('refuses a month that does not exist, a date with no day, and a number for a date', () => {
+    const report = {
+      business_date: '2026-13-01',
+      is_demo: false,
+      orders: { total: 0, new: 0, in_progress: 0 },
+      app_sales_cents: 0,
+      payment_note: null,
+      avg_ticket_cents: 0,
+      avg_ticket_orders: 0,
+      app_vs_whatsapp: { status: 'pending', days_counted: 0, days_required: 7, app_pct: null },
+    }
+    expect(() => parseReportsToday(report)).toThrow(ContractError)
+    expect(() => parseReportsToday({ ...report, business_date: '2026-10' })).toThrow(ContractError)
+    expect(() => parseReportsToday({ ...report, business_date: 20261019 })).toThrow(ContractError)
+  })
+})
