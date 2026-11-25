@@ -1,3 +1,5 @@
+import { readFile, writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 
 const SESSION = {
@@ -86,4 +88,47 @@ test('API calls go to the network even when the page is under the worker', async
 
   expect(status).toBe(200)
   expect(cached).toBeUndefined()
+})
+
+// The live build: its cards call the API, so with the network off they fail the way they would
+// at the bar. The mock build would answer them from memory.
+const LIVE_BUILD = 'http://127.0.0.1:4174'
+
+test('with the network off, the shell loads and the cards show their failure, not a blank page', async ({
+  page,
+  context,
+}) => {
+  await answerSignedIn(context)
+  await page.goto(`${LIVE_BUILD}/dashboard`)
+  await openUnderWorker(page)
+
+  await context.setOffline(true)
+  await page.reload()
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Hoy en la praza' })).toBeVisible()
+  await expect(page.getByText('No se pudo cargar. Inténtalo de nuevo.').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Reintentar' }).first()).toBeVisible()
+})
+
+// The preview server serves dist as it is on disk, so a changed sw.js is a new version. The
+// browser fetches the worker script itself, which page and context routes do not see.
+const WORKER_FILE = fileURLToPath(new URL('../dist/sw.js', import.meta.url))
+
+test('a new version shows the reload prompt, and Recargar loads it', async ({ page, context }) => {
+  await answerSignedIn(context)
+  await page.goto('/dashboard')
+  await openUnderWorker(page)
+  const original = await readFile(WORKER_FILE, 'utf8')
+
+  try {
+    await writeFile(WORKER_FILE, `${original}\n// next version\n`)
+    await page.evaluate(async () => (await navigator.serviceWorker.ready).update())
+
+    await expect(page.getByText('Nueva versión disponible')).toBeVisible()
+    await page.getByRole('button', { name: 'Recargar' }).click()
+    await expect(page.getByText('Nueva versión disponible')).toBeHidden()
+    await expect(page.getByRole('heading', { level: 1, name: 'Hoy en la praza' })).toBeVisible()
+  } finally {
+    await writeFile(WORKER_FILE, original)
+  }
 })
