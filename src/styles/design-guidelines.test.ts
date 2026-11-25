@@ -32,7 +32,9 @@ const sources = readSourceTree(SRC_DIR)
 const TOKENS_FILE = 'src/styles/tokens.css'
 const tokensCss = sources[TOKENS_FILE]
 
-const isTokenFile = (file: string) => file === TOKENS_FILE
+const FONTS_FILE = 'src/styles/fonts.css'
+
+const isTokenFile = (file: string) => file === TOKENS_FILE || file === FONTS_FILE
 const isExempt = (file: string) => isTokenFile(file)
 
 const RAW_COLOR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla)\(/

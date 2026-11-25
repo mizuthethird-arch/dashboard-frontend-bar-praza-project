@@ -119,3 +119,23 @@ describe('[SEC] REQ-DEP: the supply chain is checked in CI', () => {
     expect(codeql).toContain('actions/upload-artifact')
   })
 })
+
+describe('[SEC] REQ-ORIGIN: the page loads nothing from another origin', () => {
+  const page = Object.entries(all).filter(
+    ([file]) => file === 'index.html' || (file.startsWith('src/') && file.endsWith('.css')),
+  )
+
+  it('references no Google Fonts host', () => {
+    expect(matches(page, /fonts\.(?:googleapis|gstatic)\.com/)).toEqual([])
+  })
+
+  it('references no third-party origin in index.html or CSS', () => {
+    expect(matches(page, /(?:href|src|url\()\s*=?\s*['"(]?\s*(?:https?:)?\/\//i)).toEqual([])
+  })
+
+  it('self-hosts Archivo and Bungee as woff2', () => {
+    const fonts = all['src/styles/fonts.css'] ?? ''
+    expect(fonts).toMatch(/font-family:\s*'Archivo'[\s\S]*?url\('\/fonts\/archivo-[\w-]+\.woff2'\)/)
+    expect(fonts).toMatch(/font-family:\s*'Bungee'[\s\S]*?url\('\/fonts\/bungee-[\w-]+\.woff2'\)/)
+  })
+})
