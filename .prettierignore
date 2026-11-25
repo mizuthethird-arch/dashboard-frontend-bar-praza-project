@@ -3,3 +3,7 @@ pnpm-lock.yaml
 dist
 dist-real
 coverage
+
+# Design exports are kept exactly as exported.
+docs/design/prototypes
+docs/design/icons
