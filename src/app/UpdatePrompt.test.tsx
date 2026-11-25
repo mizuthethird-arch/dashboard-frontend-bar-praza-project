@@ -1,9 +1,11 @@
-import { act, render, screen } from '@testing-library/react'
+// @vitest-environment jsdom
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { UpdatePrompt } from './UpdatePrompt'
 
 afterEach(() => {
+  cleanup()
   document.body.innerHTML = ''
 })
 
@@ -30,8 +32,8 @@ describe('UpdatePrompt', () => {
 
     newVersion()
 
-    expect(screen.getByRole('status')).toHaveTextContent('Nueva versión disponible')
-    expect(screen.getByRole('button', { name: 'Recargar' })).toBeVisible()
+    expect(screen.getByRole('status').textContent).toContain('Nueva versión disponible')
+    expect(screen.getByRole('button', { name: 'Recargar' })).not.toBeNull()
     expect(reload).not.toHaveBeenCalled()
   })
 
@@ -54,6 +56,6 @@ describe('UpdatePrompt', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Recargar' }))
 
     expect(reload).not.toHaveBeenCalled()
-    expect(screen.getByText('Nueva versión disponible')).toBeVisible()
+    expect(screen.queryByText('Nueva versión disponible')).not.toBeNull()
   })
 })

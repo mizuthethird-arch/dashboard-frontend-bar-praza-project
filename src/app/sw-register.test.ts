@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isDialogOpen, registerServiceWorker } from './sw-register'
 
@@ -19,8 +20,8 @@ describe('registerServiceWorker', () => {
   it('hands over a reload that activates the waiting worker and reloads the page', async () => {
     const update = vi.fn(() => Promise.resolve())
     let needRefresh = () => {}
-    const register = vi.fn((options: { onNeedRefresh?: () => void }) => {
-      needRefresh = options.onNeedRefresh ?? needRefresh
+    const register = vi.fn((options?: { onNeedRefresh?: () => void }) => {
+      needRefresh = options?.onNeedRefresh ?? needRefresh
       return update
     })
     const onUpdateReady = vi.fn()
