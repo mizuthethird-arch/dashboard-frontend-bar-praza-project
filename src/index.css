@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './styles/fonts.css';
 @import './styles/tokens.css';
 
 /* Every interactive control is clickable by pointer, links included. A disabled

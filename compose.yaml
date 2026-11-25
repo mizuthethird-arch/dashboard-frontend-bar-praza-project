@@ -7,6 +7,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: dev
     image: bar-praza-frontend-dev:local
     working_dir: /app
     ports:
