@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Bar Praza · Panel de pedidos, escritorio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&amp;family=Bungee&amp;display=swap">
+<style>
+body{margin:0}
+.bp{width:1440px;min-height:1240px;display:flex;background:#E9E1D3;color:#1C1A17;font-family:Archivo,'Helvetica Neue',Arial,sans-serif}
+.bp-side{flex:0 0 240px;background:#1C1A17;display:flex;flex-direction:column;padding:32px 0}
+.bp-brand{font-family:Bungee,'Arial Black',Impact,sans-serif;color:#E8892B;font-size:30px;line-height:1;padding:0 28px}
+.bp-brand small{display:block;color:#E9E1D3;font-size:14px;letter-spacing:.25em;margin-top:8px;padding-left:2px}
+.bp-nav{margin-top:40px;display:flex;flex-direction:column;gap:4px;padding:0 16px}
+.bp-nav span{display:block;padding:12px 14px;color:#E9E1D3;font-size:16px;font-weight:600;border:2px solid transparent}
+.bp-nav span.on{background:#E8892B;color:#1C1A17;border-color:#E8892B}
+.bp-nav-sep{height:2px;background:#5A5249;margin:20px 16px}
+.bp-nav-low span{color:#B8AE9C;font-weight:400}
+.bp-main{flex:1;min-width:0;padding:36px 44px;display:flex;flex-direction:column;gap:20px}
+.bp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.bp-eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#5A5249;font-weight:600}
+.bp-h1{font-family:Bungee,'Arial Black',Impact,sans-serif;font-weight:400;font-size:40px;line-height:1;margin:10px 0 0}
+.bp-actions{display:flex;align-items:center;gap:14px}
+.bp-status{background:#55632A;color:#E9E1D3;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:9px 12px;border:2px solid #1C1A17}
+.bp-btn{font-family:Archivo,'Helvetica Neue',Arial,sans-serif;font-size:16px;font-weight:600;min-height:48px;padding:0 20px;border:2px solid #1C1A17;border-radius:0;background:#E8892B;color:#1C1A17;box-shadow:4px 4px 0 0 #1C1A17;cursor:pointer}
+.bp-btn-ghost{background:#E9E1D3}
+.bp-btn-wide{width:100%}
+.bp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.bp-kpi{background:#DDD4C4;border:2px solid #1C1A17;box-shadow:4px 4px 0 0 #1C1A17;padding:18px 20px;min-width:0}
+.bp-kpi-alert{background:#9C2F24;color:#E9E1D3}
+.bp-kl{font-size:14px;color:#5A5249}
+.bp-kpi-alert .bp-kl,.bp-kpi-alert .bp-ks{color:#E9E1D3}
+.bp-kv{font-family:Bungee,'Arial Black',Impact,sans-serif;font-size:36px;margin-top:8px;line-height:1.1;font-variant-numeric:tabular-nums}
+.bp-ks{font-size:13px;color:#5A5249;margin-top:6px}
+.bp-card{background:#DDD4C4;border:2px solid #1C1A17;box-shadow:4px 4px 0 0 #1C1A17;padding:20px 22px;min-width:0}
+.bp-card-h{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.bp-card h2{font-family:Archivo,'Helvetica Neue',Arial,sans-serif;font-weight:700;font-size:22px;margin:0}
+.bp-link{color:#1C1A17;font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.bp-ctrl{display:flex;align-items:center;gap:10px;font-size:14px;color:#5A5249}
+.bp-select{min-height:44px;padding:0 12px;border:2px solid #1C1A17;background:#E9E1D3;font-family:Archivo,sans-serif;font-size:15px;color:#1C1A17;border-radius:0}
+.bp-table{width:100%;border-collapse:collapse;font-size:15px}
+.bp-table th{text-align:left;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#5A5249;font-weight:700;padding:8px 10px;border-bottom:2px solid #1C1A17}
+.bp-table td{padding:11px 10px;border-bottom:1px solid #1C1A17;font-variant-numeric:tabular-nums;vertical-align:middle}
+.bp-table td.k{font-weight:700}
+.bp-table td.m{color:#5A5249}
+.bp-late{color:#9C2F24;font-weight:600}
+.bp-tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border:2px solid #1C1A17}
+.bp-t-new{background:#E8892B}
+.bp-t-prep{background:#E9E1D3}
+.bp-t-ready{background:#55632A;color:#E9E1D3}
+.bp-t-done{border-color:transparent;color:#5A5249;padding-left:0}
+.bp-check{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:2px solid #1C1A17;background:#E9E1D3;font-weight:700;font-size:15px}
+.bp-check.on{background:#55632A;color:#E9E1D3}
+.bp-off{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#9C2F24;margin-left:10px}
+.bp-grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px}
+.bp-hours{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;font-size:16px;margin-bottom:16px}
+.bp-hours b{font-weight:600;font-variant-numeric:tabular-nums}
+.bp-rule{height:2px;background:#1C1A17;margin:4px 0 16px}
+.bp-field{display:flex;justify-content:space-between;font-size:15px;margin-bottom:16px}
+.bp-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:2px solid #1C1A17;padding-top:16px;font-size:13px;color:#5A5249}
+.bp-foot b{color:#1C1A17;font-weight:700}
+</style>
+</helmet>
+<div class="bp">
+  <aside class="bp-side">
+    <div class="bp-brand">PRAZA<small>BAR</small></div>
+    <nav class="bp-nav">
+      <span class="on">Resumen</span>
+      <span>Pedidos</span>
+      <span>Carta y productos</span>
+      <span>Stock</span>
+      <span>Horario y pedidos</span>
+      <span>Clientes</span>
+      <span>Informes</span>
+      <span>Personal y ajustes</span>
+    </nav>
+    <div class="bp-nav-sep"></div>
+    <nav class="bp-nav bp-nav-low">
+      <span>Consola en vivo</span>
+      <span>Tomar pedido (móvil)</span>
+    </nav>
+  </aside>
+
+  <main class="bp-main">
+    <header class="bp-head">
+      <div>
+        <div class="bp-eyebrow">Lunes 19 oct · datos de demostración</div>
+        <h1 class="bp-h1">Hoy en la praza</h1>
+      </div>
+      <div class="bp-actions">
+        <span class="bp-status">Pedidos abiertos</span>
+        <button type="button" class="bp-btn bp-btn-ghost">Pausar pedidos</button>
+      </div>
+    </header>
+
+    <div class="bp-kpis">
+      <div class="bp-kpi">
+        <div class="bp-kl">Pedidos hoy</div>
+        <div class="bp-kv">5</div>
+        <div class="bp-ks">2 nuevos · 2 en curso</div>
+      </div>
+      <div class="bp-kpi">
+        <div class="bp-kl">Ventas por la app</div>
+        <div class="bp-kv">71,50 €</div>
+        <div class="bp-ks">Cobro en barra</div>
+      </div>
+      <div class="bp-kpi">
+        <div class="bp-kl">Ticket medio</div>
+        <div class="bp-kv">14,30 €</div>
+        <div class="bp-ks">5 pedidos</div>
+      </div>
+      <div class="bp-kpi bp-kpi-alert">
+        <div class="bp-kl">App vs WhatsApp</div>
+        <div class="bp-kv">—</div>
+        <div class="bp-ks">Pendiente del recuento de 7 días</div>
+      </div>
+    </div>
+
+    <section class="bp-card">
+      <div class="bp-card-h">
+        <h2>Pedidos de hoy</h2>
+        <a class="bp-link">Abrir consola</a>
+      </div>
+      <table class="bp-table">
+        <thead><tr><th>N°</th><th>Cliente</th><th>Recogida</th><th>Artículos</th><th>Total</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td class="k">#44</td><td>Pablo</td><td>21:35</td><td>2</td><td>9,00 €</td><td><span class="bp-tag bp-t-new">Nuevo</span></td></tr>
+          <tr><td class="k">#43</td><td>Ana</td><td>21:30</td><td>1</td><td>14,00 €</td><td><span class="bp-tag bp-t-new">Nuevo</span></td></tr>
+          <tr><td class="k">#42</td><td>Marcos</td><td>21:10 <span class="bp-late">· retrasado</span></td><td>2</td><td>16,00 €</td><td><span class="bp-tag bp-t-prep">Preparando</span></td></tr>
+          <tr><td class="k">#41</td><td>Lucía</td><td>21:05</td><td>3</td><td>23,00 €</td><td><span class="bp-tag bp-t-ready">Listo</span></td></tr>
+          <tr><td class="k">#40</td><td>Iria</td><td>20:50</td><td>2</td><td>9,50 €</td><td class="m">Recogido</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="bp-grid2">
+      <section class="bp-card">
+        <div class="bp-card-h">
+          <h2>Carta</h2>
+          <div class="bp-ctrl">
+            <span>Categoría</span>
+            <span class="bp-select" style="text-align: center">Raciones ▾</span>
+            <button type="button" class="bp-btn">Añadir plato</button>
+          </div>
+        </div>
+        <table class="bp-table">
+          <thead><tr><th>Plato</th><th>Precios</th><th>Alérgenos</th><th>Disponible</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Pulpo á feira</td><td>11,00 / 19,00 €</td><td class="m">Moluscos</td><td><span class="bp-check on">✓</span></td></tr>
+            <tr><td class="k">Tortilla de patatas</td><td>3,00 / 14,00 €</td><td class="m">Huevo</td><td><span class="bp-check on">✓</span></td></tr>
+            <tr><td class="k">Pimientos de Padrón</td><td>7,00 €</td><td class="m">—</td><td><span class="bp-check on">✓</span></td></tr>
+            <tr><td class="k">Croquetas de jamón</td><td>5,00 / 9,00 €</td><td class="m">Gluten, leche, huevo</td><td><span class="bp-check on">✓</span></td></tr>
+            <tr><td class="k">Empanada de bonito</td><td>4,50 €</td><td class="m">Gluten, pescado, huevo</td><td><span class="bp-check"></span><span class="bp-off">Agotado</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="bp-card">
+        <div class="bp-card-h"><h2>Horario de pedidos</h2></div>
+        <div class="bp-hours">
+          <span>Lun–Jue</span><b>[HORARIO]</b>
+          <span>Vie–Sáb</span><b>[HORARIO]</b>
+          <span>Domingo</span><b>[HORARIO]</b>
+        </div>
+        <div class="bp-rule"></div>
+        <div class="bp-field"><span>Tiempo mínimo de preparación</span><b>20 minutos</b></div>
+        <button type="button" class="bp-btn bp-btn-ghost bp-btn-wide">Editar horario</button>
+      </section>
+    </div>
+
+    <footer class="bp-foot">
+      <span><b>Bar Praza</b> · Panel interno del equipo</span>
+      <span>Ayuda · Soporte · Versión 1.0</span>
+    </footer>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
