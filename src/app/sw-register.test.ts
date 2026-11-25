@@ -17,7 +17,7 @@ describe('registerServiceWorker', () => {
     expect(onUpdateReady).not.toHaveBeenCalled()
   })
 
-  it('hands over a reload that activates the waiting worker and reloads the page', async () => {
+  it('hands over a reload that tells the waiting worker to take over and reload', async () => {
     const update = vi.fn(() => Promise.resolve())
     let needRefresh = () => {}
     const register = vi.fn((options?: { onNeedRefresh?: () => void }) => {
