@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 // The API sends no CORS headers, so the browser only ever talks to this dev server and
@@ -12,12 +13,29 @@ function apiTarget() {
   return url.origin
 }
 
+// The service worker precaches only the app shell, the fonts and the icons. It keeps
+// public/manifest.webmanifest as it is, and src/app/sw-register.ts registers it.
+const pwa = VitePWA({
+  registerType: 'prompt',
+  injectRegister: false,
+  manifest: false,
+  workbox: {
+    globPatterns: [
+      '**/*.{js,css,html}',
+      'fonts/*.woff2',
+      'icons/*.png',
+      'brand/*.png',
+      'favicon.ico',
+    ],
+  },
+})
+
 // https://vite.dev/config/
 export default defineConfig({
   // GitHub Pages serves the repo under /<repo>/, so CI sets VITE_BASE=/<repo>/.
   // Local dev and docker leave it unset and stay on /.
   base: process.env.VITE_BASE ?? '/',
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), pwa],
   test: {
     // Vitest owns the unit tests in src. The Playwright suite runs a real browser.
     exclude: [...configDefaults.exclude, 'e2e/**'],

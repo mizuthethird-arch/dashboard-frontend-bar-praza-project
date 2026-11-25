@@ -13,15 +13,14 @@ async function answerSignedIn(context: BrowserContext) {
   )
 }
 
-/** Waits until a service worker is active and controls the page. */
-async function waitForWorker(page: Page) {
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready
-    if (navigator.serviceWorker.controller) return
-    await new Promise((resolve) =>
-      navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }),
-    )
-  })
+/**
+ * Waits for the worker to install, then reloads: a worker controls only the pages it finds
+ * when it starts, so the reload is the first page it serves.
+ */
+async function openUnderWorker(page: Page) {
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+  await page.reload()
+  expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true)
 }
 
 async function cachedUrls(page: Page): Promise<string[]> {
@@ -42,9 +41,7 @@ test('after sign-in and dashboard use, Cache Storage holds no API or auth respon
   await answerSignedIn(context)
   await page.goto('/login')
   await expect(page.getByRole('heading', { level: 1, name: 'Hoy en la praza' })).toBeVisible()
-  await waitForWorker(page)
-
-  await page.reload()
+  await openUnderWorker(page)
   await expect(page.getByText('71,50 €')).toBeVisible()
   await page.getByRole('button', { name: 'Pausar pedidos' }).click()
   await page.keyboard.press('Escape')
