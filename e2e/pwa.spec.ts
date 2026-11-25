@@ -57,3 +57,33 @@ test('after sign-in and dashboard use, Cache Storage holds no API or auth respon
     for (const forbidden of PRIVATE_PATHS) expect(path).not.toContain(forbidden)
   }
 })
+
+for (const path of ['/auth/magic', '/auth/reset']) {
+  test(`${path} always comes from the network, never from the navigation fallback`, async ({
+    page,
+    context,
+  }) => {
+    await answerSignedIn(context)
+    await page.goto('/dashboard')
+    await openUnderWorker(page)
+
+    const response = await page.goto(`${path}#token=abc`)
+
+    expect(response?.fromServiceWorker()).toBe(false)
+  })
+}
+
+test('API calls go to the network even when the page is under the worker', async ({
+  page,
+  context,
+}) => {
+  await answerSignedIn(context)
+  await page.goto('/dashboard')
+  await openUnderWorker(page)
+
+  const status = await page.evaluate(async () => (await fetch('/api/v1/staff/auth/me')).status)
+  const cached = await page.evaluate(() => caches.match('/api/v1/staff/auth/me'))
+
+  expect(status).toBe(200)
+  expect(cached).toBeUndefined()
+})
