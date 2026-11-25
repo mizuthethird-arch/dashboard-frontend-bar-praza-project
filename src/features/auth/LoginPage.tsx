@@ -526,7 +526,7 @@ function EmailSignIn({
           <button
             type="button"
             onClick={onForgot}
-            className={`${TEXT_ACTION} -mr-2 self-end text-naranja-text underline [font:var(--text-small)]`}
+            className={`${TEXT_ACTION} -mr-2 self-end text-ink underline [font:var(--text-small)]`}
           >
             ¿Olvidaste la contraseña?
           </button>

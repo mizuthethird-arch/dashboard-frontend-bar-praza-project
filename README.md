@@ -22,6 +22,10 @@ docker compose run --rm frontend sh -lc 'pnpm add <package>'
 
 Stop the workspace with `docker compose down`.
 
+## End-to-end tests against the platform
+
+The specs under `e2e/real` and the axe checks run against the panel that bp-platform serves on https://bp.localhost. Start it from bp-platform with `PANEL_MODE=static make up` and `make seed`, then run `pnpm test:e2e:platform` with `API_URL=https://bp.localhost/`, `PANEL_ORIGIN=https://bp.localhost` and `NODE_EXTRA_CA_CERTS` pointing at Caddy's root certificate. The `e2e-platform` CI job does the same on a fresh platform.
+
 ## Branch strategy
 
 ```

@@ -87,81 +87,46 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  # Pins today's sign-in behaviour against the real API, before the refactors of P02: the
-  # backend's db, mailpit and api run from its compose file, the frontend is built without
-  # VITE_API_MOCK, and the specs under e2e/real drive it in a real browser.
-  e2e-real-api:
-    name: e2e-real-api
+  # Pins today's sign-in behaviour against the real platform before identity moves: bp-platform
+  # starts its core profile (Caddy, the legacy API, Mailpit and this panel as a static build) with
+  # make up and make seed, and the specs under e2e/real drive https://bp.localhost with axe checks.
+  e2e-platform:
+    name: e2e-platform
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
-      BACKEND_DIR: backend
-      PANEL_ORIGIN: http://127.0.0.1:4174
+      PANEL_MODE: static
     steps:
+      # The core images fill the default runner disk: drop the SDKs this job never uses.
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+
       - name: Checkout the frontend
         uses: actions/checkout@v4
+        with:
+          path: dashboard-frontend-bar-praza-project
 
-      # The backend repository is private: the token needs read access to its contents.
-      - name: Checkout the backend at dev
+      # Both repositories are private: the token needs read access to their contents.
+      - name: Checkout bp-platform at dev
+        uses: actions/checkout@v4
+        with:
+          repository: mizuthethird-arch/bp-platform
+          ref: dev
+          path: bp-platform
+          token: ${{ secrets.BP_READ_TOKEN }}
+          persist-credentials: false
+
+      - name: Checkout the legacy backend at dev
         uses: actions/checkout@v4
         with:
           repository: mizuthethird-arch/dasboard-backend-bar-praza-project
           ref: dev
-          path: ${{ env.BACKEND_DIR }}
+          path: dasboard-backend-bar-praza-project
           token: ${{ secrets.BACKEND_REPO_TOKEN }}
           persist-credentials: false
 
-      - name: Write the backend environment
-        working-directory: ${{ env.BACKEND_DIR }}
-        run: |
-          node --input-type=module <<'JS'
-          import { generateKeyPairSync, randomBytes } from 'node:crypto';
-          import { appendFileSync } from 'node:fs';
-          const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
-          const { x, y, d } = privateKey.export({ format: 'jwk' });
-          const keys = [{ kid: 'ci-e2e', kty: 'EC', crv: 'P-256', x, y, d }];
-          const secret = () => randomBytes(18).toString('hex');
-          const origin = process.env.PANEL_ORIGIN;
-          const lines = [
-            'NODE_ENV=development',
-            'PORT=3000',
-            'LOG_LEVEL=info',
-            `CORS_ORIGINS=${origin}`,
-            'DB_NAME=dashboard',
-            'DB_USER=dashboard',
-            `DB_PASSWORD=${secret()}`,
-            `MYSQL_ROOT_PASSWORD=${secret()}`,
-            'TEST_DB_NAME=dashboard_test',
-            'TEST_DB_USER=dashboard_test',
-            `TEST_DB_PASSWORD=${secret()}`,
-            `TEST_DB_ROOT_PASSWORD=${secret()}`,
-            `JWT_SIGNING_KEYS='${JSON.stringify(keys)}'`,
-            'JWT_ACTIVE_KID=ci-e2e',
-            `PANEL_URL=${origin}`,
-            'COOKIE_SECURE=false',
-            `CSRF_ALLOWED_ORIGINS=${origin}`,
-            'MAIL_FROM=no-reply@praza.local',
-            `MAGIC_LINK_CODE_PEPPER=${secret()}`,
-            'TRUST_PROXY=1',
-          ];
-          appendFileSync('.env', lines.join('\n') + '\n');
-          JS
-
-      # --wait returns when every service with a healthcheck is healthy: the api answers
-      # only when MySQL answers.
-      - name: Start db, mailpit and api
-        working-directory: ${{ env.BACKEND_DIR }}
-        run: docker compose up --build --wait --wait-timeout 300 db mailpit api
-
-      - name: Apply the migrations
-        working-directory: ${{ env.BACKEND_DIR }}
-        run: docker compose exec -T api sh -c "pnpm build && pnpm migrate up"
-
-      # Reference data, then one active staff member per role: owner, floor and kitchen.
-      - name: Seed the reference data and the staff accounts
-        working-directory: ${{ env.BACKEND_DIR }}
-        run: docker compose exec -T api pnpm exec tsx scripts/seed-reference.ts
-
+      # Installed before the platform starts: the panel container mounts a root-owned
+      # node_modules into this checkout.
       - name: Install pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -173,43 +138,84 @@ jobs:
         with:
           node-version: 22.23.4
           cache: pnpm
+          cache-dependency-path: dashboard-frontend-bar-praza-project/pnpm-lock.yaml
 
       - name: Install dependencies
+        working-directory: dashboard-frontend-bar-praza-project
         run: pnpm install --frozen-lockfile
 
       - name: Cache Playwright browsers
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('dashboard-frontend-bar-praza-project/pnpm-lock.yaml') }}
 
       - name: Install Playwright browsers
+        working-directory: dashboard-frontend-bar-praza-project
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: End-to-end tests against the real API
+      # A fresh runner has an empty Verdaccio: the mock builds need the @barpraza tarballs of the
+      # bp-shared releases first.
+      - name: Seed Verdaccio for the mock builds
+        working-directory: bp-platform
         env:
-          API_URL: http://127.0.0.1:3000/
+          GH_TOKEN: ${{ secrets.BP_READ_TOKEN }}
+        run: |
+          make secrets
+          # The generator writes 0600 files as root; the containers read them as their own users.
+          sudo chmod -R a+rX secrets mysql/init
+          export NPM_TOKEN="$(sed -n 's/^NPM_TOKEN=//p' .env)"
+          for mock in payments-sim push-sink printer-sim; do
+            sh scripts/ci/seed-verdaccio.sh "mocks/$mock"
+          done
+
+      - name: Start the core platform
+        working-directory: bp-platform
+        env:
+          NPM_REGISTRY: http://127.0.0.1:4873
+          BUILD_NETWORK: host
+          # Bake refuses network: host without an entitlement flag; the classic builder allows it.
+          COMPOSE_BAKE: 'false'
+        run: make up
+
+      - name: Seed the platform
+        working-directory: bp-platform
+        run: make seed
+
+      # Node reaches bp.localhost for the API helpers and trusts Caddy's local CA.
+      - name: Resolve bp.localhost and keep the Caddy root certificate
+        working-directory: bp-platform
+        run: |
+          echo "127.0.0.1 bp.localhost" | sudo tee -a /etc/hosts
+          docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/caddy-root.crt"
+
+      - name: End-to-end and axe tests against the platform
+        working-directory: dashboard-frontend-bar-praza-project
+        env:
+          API_URL: https://bp.localhost/
+          PANEL_ORIGIN: https://bp.localhost
           MAILPIT_URL: http://127.0.0.1:8025
-        run: pnpm test:e2e:real
+          NODE_EXTRA_CA_CERTS: ${{ runner.temp }}/caddy-root.crt
+        run: pnpm test:e2e:platform
 
-      # Written before the stack is stopped: the container log is gone afterwards.
-      - name: Save the api container log
+      # Written before the stack is stopped: the container logs are gone afterwards.
+      - name: Save the platform logs
         if: failure()
-        working-directory: ${{ env.BACKEND_DIR }}
-        run: docker compose logs --no-color api db mailpit > ../api-container.log
+        working-directory: bp-platform
+        run: docker compose --profile core logs --no-color --tail 500 > ../platform.log
 
-      - name: Upload the Playwright traces and the api container log
+      - name: Upload the Playwright traces and the platform logs
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: real-api-failure
+          name: platform-failure
           path: |
-            test-results
-            api-container.log
+            dashboard-frontend-bar-praza-project/test-results
+            platform.log
           retention-days: 7
           if-no-files-found: ignore
 
-      - name: Stop the backend
+      - name: Stop the platform
         if: always()
-        working-directory: ${{ env.BACKEND_DIR }}
-        run: docker compose down --volumes
+        working-directory: bp-platform
+        run: make reset

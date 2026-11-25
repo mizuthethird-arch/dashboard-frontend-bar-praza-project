@@ -1,7 +1,8 @@
 import { clearMailbox, readLink } from '../helpers/mailpit'
+import { baseCookieName } from './support'
 
 const AUTH_URL = `${process.env.API_URL ?? 'http://127.0.0.1:3000/'}api/v1/staff/auth`
-const PANEL_ORIGIN = 'http://127.0.0.1:4174'
+const PANEL_ORIGIN = process.env.PANEL_ORIGIN ?? 'http://127.0.0.1:4174'
 
 /**
  * Sets the password of a staff account through the API: asks for the reset mail, reads its
@@ -10,15 +11,14 @@ const PANEL_ORIGIN = 'http://127.0.0.1:4174'
  */
 export async function setPasswordThroughApi(email: string, password: string): Promise<void> {
   const csrf = await fetch(`${AUTH_URL}/csrf`)
-  const cookie = csrf.headers
-    .getSetCookie()
-    .map((entry) => entry.split(';')[0])
-    .join('; ')
+  const pairs = csrf.headers.getSetCookie().map((entry) => entry.split(';')[0])
+  const cookie = pairs.join('; ')
+  const token = pairs.find((pair) => baseCookieName(pair.split('=')[0]) === 'bp_csrf') ?? ''
   const headers = {
     'Content-Type': 'application/json',
     Cookie: cookie,
     Origin: PANEL_ORIGIN,
-    'X-CSRF-Token': decodeURIComponent(cookie.split('=')[1] ?? ''),
+    'X-CSRF-Token': decodeURIComponent(token.split('=')[1] ?? ''),
   }
 
   await clearMailbox()
@@ -29,11 +29,11 @@ export async function setPasswordThroughApi(email: string, password: string): Pr
   })
   if (forgot.status !== 202) throw new Error(`password/forgot answered ${forgot.status}`)
 
-  const token = new URL(await readLink(email)).hash.replace('#token=', '')
+  const resetToken = new URL(await readLink(email)).hash.replace('#token=', '')
   const reset = await fetch(`${AUTH_URL}/password/reset`, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ token, new_password: password }),
+    body: JSON.stringify({ token: resetToken, new_password: password }),
   })
   if (reset.status !== 204) throw new Error(`password/reset answered ${reset.status}`)
 }
