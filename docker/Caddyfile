@@ -3,7 +3,7 @@
 	auto_https off
 }
 
-:8080 {
+:5173 {
 	root * /srv
 	encode gzip
 	try_files {path} /index.html
