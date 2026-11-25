@@ -2,6 +2,8 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 
+test.use({ serviceWorkers: 'allow' })
+
 const SESSION = {
   user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Ana Ruiz' },
   staff: { id: 's-1', venueId: 'v-1', role: 'owner' },

@@ -29,7 +29,9 @@ export default defineConfig({
     {
       name: 'chromium',
       testIgnore: 'real/**',
-      use: { ...devices['Desktop Chrome'], baseURL: BASE_URL },
+      // A worker's own requests skip page.route, so the specs that mock the API with it run
+      // without one. e2e/pwa.spec.ts turns the worker back on.
+      use: { ...devices['Desktop Chrome'], baseURL: BASE_URL, serviceWorkers: 'block' },
     },
     {
       name: 'real-api',
