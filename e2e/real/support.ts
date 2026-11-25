@@ -54,13 +54,18 @@ export async function signInOnEmailForm(
   await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
 }
 
+/** The cookie name without the __Host- prefix the platform adds over HTTPS. */
+export function baseCookieName(name: string): string {
+  return name.replace(/^__Host-/, '')
+}
+
 /** The names of the cookies a script on the page can read. */
 export async function readableCookieNames(page: Page): Promise<string[]> {
   const header = await page.evaluate(() => document.cookie)
   return header
     .split('; ')
     .filter(Boolean)
-    .map((pair) => pair.split('=')[0])
+    .map((pair) => baseCookieName(pair.split('=')[0]))
 }
 
 /** The session and refresh cookies are HttpOnly: bp_csrf is the only one a script can read. */

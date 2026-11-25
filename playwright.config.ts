@@ -11,6 +11,11 @@ const BASE_URL = `http://127.0.0.1:${PORT}`
 const REAL_PORT = 4174
 const REAL_BASE_URL = `http://127.0.0.1:${REAL_PORT}`
 
+// The platform project drives the panel that bp-platform serves through Caddy (make up, make seed).
+// The platform is already running, so no web server is started for it.
+const PLATFORM = Boolean(process.env.PLATFORM_E2E)
+const PLATFORM_URL = process.env.PLATFORM_URL ?? 'https://bp.localhost'
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -36,19 +41,40 @@ export default defineConfig({
       retries: 0,
       use: { ...devices['Desktop Chrome'], baseURL: REAL_BASE_URL, trace: 'retain-on-failure' },
     },
-  ],
-  webServer: [
     {
-      command: 'VITE_API_MOCK=true pnpm build && pnpm preview --strictPort',
-      url: BASE_URL,
-      reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
-    },
-    {
-      command: `env -u VITE_API_MOCK sh -c "pnpm exec tsc -b && pnpm exec vite build --outDir dist-real --emptyOutDir && pnpm exec vite preview --outDir dist-real --host 0.0.0.0 --port ${REAL_PORT} --strictPort"`,
-      url: REAL_BASE_URL,
-      reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
+      name: 'platform',
+      testMatch: 'real/**/*.spec.ts',
+      timeout: 60_000,
+      retries: 0,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: PLATFORM_URL,
+        // Caddy signs bp.localhost with its own local CA.
+        ignoreHTTPSErrors: true,
+        // Inside a container on the platform network, bp.localhost is the caddy service.
+        launchOptions: {
+          args: process.env.E2E_CADDY_HOST
+            ? [`--host-resolver-rules=MAP *.localhost ${process.env.E2E_CADDY_HOST}`]
+            : [],
+        },
+        trace: 'retain-on-failure',
+      },
     },
   ],
+  webServer: PLATFORM
+    ? []
+    : [
+        {
+          command: 'VITE_API_MOCK=true pnpm build && pnpm preview --strictPort',
+          url: BASE_URL,
+          reuseExistingServer: !process.env.CI,
+          timeout: 120_000,
+        },
+        {
+          command: `env -u VITE_API_MOCK sh -c "pnpm exec tsc -b && pnpm exec vite build --outDir dist-real --emptyOutDir && pnpm exec vite preview --outDir dist-real --host 0.0.0.0 --port ${REAL_PORT} --strictPort"`,
+          url: REAL_BASE_URL,
+          reuseExistingServer: !process.env.CI,
+          timeout: 120_000,
+        },
+      ],
 })

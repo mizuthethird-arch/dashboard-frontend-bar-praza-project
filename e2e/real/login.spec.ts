@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import {
   ACCOUNTS,
+  baseCookieName,
   expectOnlyCsrfReadable,
   openLogin,
   PASSWORD_HOME,
@@ -26,7 +27,9 @@ test.describe('password login against the real API', () => {
 
     await expectOnlyCsrfReadable(page)
     const cookies = await page.context().cookies()
-    const byName = Object.fromEntries(cookies.map((cookie) => [cookie.name, cookie]))
+    const byName = Object.fromEntries(
+      cookies.map((cookie) => [baseCookieName(cookie.name), cookie]),
+    )
     expect(byName.bp_s_at?.httpOnly).toBe(true)
     expect(byName.bp_s_rt?.httpOnly).toBe(true)
     expect(byName.bp_csrf?.httpOnly).toBe(false)
@@ -38,7 +41,9 @@ test.describe('password login against the real API', () => {
 
     await expect(page.getByRole('status').or(page.getByRole('alert')).first()).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`${LOGIN_PATH}$`))
-    expect((await page.context().cookies()).some((cookie) => cookie.name === 'bp_s_at')).toBe(false)
+    expect(
+      (await page.context().cookies()).some((cookie) => baseCookieName(cookie.name) === 'bp_s_at'),
+    ).toBe(false)
   })
 
   test('signing out ends the session', async ({ page }) => {
