@@ -1,39 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLoaderData, useNavigate } from 'react-router'
-import { UNAVAILABLE_MESSAGE } from './api'
 import { announceAuthEvent } from './auth-sync'
 import { AuthShell, Toast } from './LoginPage'
 import { ClosedStep, PasswordStep, PinStep, SuccessStep, type ClosedScreen } from './InviteViews'
-import { PASSWORD_LENGTH_MESSAGE, passwordReasonMessage } from './invite-messages'
+import { PASSWORD_LENGTH_MESSAGE } from './invite-messages'
 import {
   acceptInvite,
   isInviteToken,
   isInvitePasswordLength,
   type AcceptOutcome,
 } from './invite-accept'
+import { keepsPassword, landingFor } from './invite-flow'
 import { PIN_LENGTH } from './pin-keys'
 import { usePinKeyboard } from './pin-keyboard'
-import { pinReasonMessage } from './pin-set'
-import { RATE_LIMIT_LINK_MESSAGE, SERVER_ERROR_MESSAGE } from './magic-link'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from './routes'
 import { goSignedIn } from './sign-in-transition'
 
-// How long the success screen stays before the visitor is sent to the dashboard.
+/** How long the success screen stays before the visitor is sent to the dashboard. */
 export const INVITE_SUCCESS_MS = 2500
 
 type Screen = 'password' | 'pin' | 'success' | ClosedScreen
 
-// A refused PIN or a failed connection is retried with the same password; every other outcome ends
-// the use of it.
-function keepsPassword(outcome: AcceptOutcome): boolean {
-  if (outcome.ok) return false
-  if (outcome.kind === 'weak') return outcome.field === 'pin'
-  return outcome.kind === 'rate-limited' || outcome.kind === 'network' || outcome.kind === 'server'
-}
-
-// Accepts a staff invitation from its link. The token comes from the fragment (cleaned by the loader)
-// and is kept in memory only. The password waits in memory for the PIN step; it is dropped as soon as
-// the visitor leaves the flow, and a PIN refusal keeps it so the PIN can be retried.
+/** Accepts a staff invitation from its link. The password is kept in memory only. */
 export function InviteRoute() {
   const { token } = useLoaderData<{ token: string | null }>()
   const linkToken = token ?? ''
@@ -53,7 +41,6 @@ export function InviteRoute() {
 
   const showToast = (message: string) => setToast({ id: ++toastSeq.current, message })
 
-  // The session is set by the API's cookies; the dashboard guard reads it from there.
   useEffect(() => {
     if (screen !== 'success') return
     const timer = setTimeout(() => goSignedIn(navigate, DASHBOARD_ROUTE), INVITE_SUCCESS_MS)
@@ -63,6 +50,13 @@ export function InviteRoute() {
   useEffect(() => {
     headingRef.current?.focus()
   }, [screen])
+
+  useEffect(
+    () => () => {
+      password.current = ''
+    },
+    [],
+  )
 
   const submitPassword = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -75,24 +69,22 @@ export function InviteRoute() {
   }
 
   const finish = (outcome: AcceptOutcome) => {
-    if (outcome.ok) {
-      announceAuthEvent('login')
-      setDisplayName(outcome.session.user.displayName)
-      return setScreen('success')
+    const landing = landingFor(outcome)
+    switch (landing.to) {
+      case 'success':
+        announceAuthEvent('login')
+        setDisplayName(landing.displayName)
+        return setScreen('success')
+      case 'pin':
+        return setPinReasons(landing.reasons)
+      case 'password':
+        setPasswordReasons(landing.reasons)
+        return setScreen('password')
+      case 'closed':
+        return setScreen(landing.screen)
+      case 'pin-toast':
+        return showToast(landing.message)
     }
-    if (outcome.kind === 'weak' && outcome.field === 'pin') {
-      return setPinReasons(outcome.reasons.map(pinReasonMessage))
-    }
-    if (outcome.kind === 'rate-limited') return showToast(RATE_LIMIT_LINK_MESSAGE)
-    if (outcome.kind === 'network') return showToast(UNAVAILABLE_MESSAGE)
-    if (outcome.kind === 'server') return showToast(SERVER_ERROR_MESSAGE)
-    if (outcome.kind === 'weak') {
-      setPasswordReasons(outcome.reasons.map(passwordReasonMessage))
-      return setScreen('password')
-    }
-    if (outcome.kind === 'expired') return setScreen('expired')
-    if (outcome.kind === 'no-access') return setScreen('no-access')
-    setScreen('invalid')
   }
 
   const submitPin = async (pin: string) => {
