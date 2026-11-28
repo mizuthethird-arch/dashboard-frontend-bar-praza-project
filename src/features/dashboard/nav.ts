@@ -1,4 +1,4 @@
-import { DASHBOARD_ROUTE } from '../auth/routes'
+import { CONSOLE_ROUTE, DASHBOARD_ROUTE } from '../auth/routes'
 
 /**
  * The sidebar items. An item with a route is live; the others are shown and inactive until their
@@ -27,7 +27,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     group: 'main',
     anyOf: ['staff.manage', 'settings.manage'],
   },
-  { key: 'console', label: 'Consola en vivo', group: 'bar', anyOf: ['orders.view'] },
+  {
+    key: 'console',
+    label: 'Consola en vivo',
+    group: 'bar',
+    href: CONSOLE_ROUTE,
+    anyOf: ['orders.view'],
+  },
   { key: 'take', label: 'Tomar pedido (móvil)', group: 'bar', anyOf: ['orders.take'] },
 ]
 
