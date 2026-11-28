@@ -1,6 +1,6 @@
 // Sets the visitor's own PIN. The new PIN goes in the request body only: it is not kept by the
 // page, not stored, and cleared from the form once the answer comes back.
-import { attempt } from '../../shared/api/http'
+import { attempt, reasonCodes } from '../../shared/api/http'
 
 export const SET_PIN_PATH = '/api/v1/staff/me/pin'
 
@@ -24,12 +24,9 @@ export async function setPin(newPin: string): Promise<SetPinOutcome> {
   return { ok: false, kind: 'server' }
 }
 
-// The reasons are codes (for example sequential); anything that is not a text code is dropped.
 async function reasonsOf(response: Response): Promise<string[]> {
   try {
-    const body = (await response.json()) as { error?: { reasons?: unknown } }
-    const reasons = body?.error?.reasons
-    return Array.isArray(reasons) ? reasons.filter((r): r is string => typeof r === 'string') : []
+    return reasonCodes(await response.json())
   } catch {
     return []
   }

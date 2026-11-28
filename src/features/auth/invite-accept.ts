@@ -1,16 +1,12 @@
-// Accepts a staff invitation: the visitor chooses a password and a PIN, and the API activates the
-// account and signs them in. The token, password and PIN go in the body only; the page keeps none
-// of them once the answer comes back. A 200 sets the session cookies and answers with the profile.
-import { attempt, errorDetail } from '../../shared/api/http'
+import { attempt, errorDetail, reasonCodes } from '../../shared/api/http'
 import { toSession, type StaffSession } from './api'
 
 export const INVITE_ACCEPT_PATH = '/invite/accept'
 
-// The password rules the invitation screen checks before sending. The API checks its own too.
+/** Checked before sending; the API checks its own too. */
 export const INVITE_MIN_PASSWORD_LENGTH = 12
 export const INVITE_MAX_PASSWORD_LENGTH = 128
 
-// The API issues 43 URL-safe characters. Anything else is refused here, before any request.
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/
 
 export function isInviteToken(value: string): boolean {
@@ -30,7 +26,6 @@ export type AcceptOutcome =
   | { ok: false; kind: 'invalid' | 'expired' | 'no-access' | 'rate-limited' | 'server' | 'network' }
   | { ok: false; kind: 'weak'; field: 'password' | 'pin'; reasons: string[] }
 
-// The error codes that map to a refusal of the link or the account. Anything else is a server failure.
 const CODE_KINDS: Record<string, 'invalid' | 'expired' | 'no-access'> = {
   invalid_link: 'invalid',
   link_expired: 'expired',
@@ -65,11 +60,6 @@ async function refusalOutcome(response: Response): Promise<AcceptOutcome> {
   return { ok: false, kind: 'server' }
 }
 
-// The reasons are codes (for example too_common); anything that is not a text code is dropped.
 function weakOutcome(field: 'password' | 'pin', body: unknown): AcceptOutcome {
-  const reasons = errorDetail(body, 'reasons')
-  const codes = Array.isArray(reasons)
-    ? reasons.filter((r): r is string => typeof r === 'string')
-    : []
-  return { ok: false, kind: 'weak', field, reasons: codes }
+  return { ok: false, kind: 'weak', field, reasons: reasonCodes(body) }
 }
