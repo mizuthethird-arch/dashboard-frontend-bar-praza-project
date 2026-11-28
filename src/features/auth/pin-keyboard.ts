@@ -1,8 +1,6 @@
 import { useLayoutEffect } from 'react'
 
-// Digits and Backspace from the physical keyboard go to the keypad's own handler. A key with a
-// modifier held is left to the browser. The listener is bound again after every render, so the
-// handler always sees the current digits.
+/** Rebinds on every render so the handler always sees the current digits. */
 export function usePinKeyboard(onKey: (key: string) => void, enabled = true) {
   useLayoutEffect(() => {
     if (!enabled) return

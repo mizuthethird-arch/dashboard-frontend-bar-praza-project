@@ -5,9 +5,6 @@ import { INVITE_MAX_PASSWORD_LENGTH, INVITE_MIN_PASSWORD_LENGTH } from './invite
 import { PinBoxes, PinKeypad } from './pin-keys'
 import { NO_ACCESS_MESSAGE } from './magic-link'
 
-// The screens of the invitation route. Each one owns its heading, which the route focuses when the
-// screen changes, so a screen reader announces the step.
-
 export type HeadingRef = RefObject<HTMLHeadingElement | null>
 
 const STEP_CLASS = 'border-[length:var(--line-hair)] border-ink px-3 py-1 [font:var(--text-small)]'
@@ -155,7 +152,6 @@ const CLOSED_TITLES: Record<ClosedScreen, string> = {
   'no-access': NO_ACCESS_MESSAGE,
 }
 
-// A link that cannot be used. An expired invitation only asks for a new one; the others go back to sign-in.
 export function ClosedStep({
   headingRef,
   screen,
