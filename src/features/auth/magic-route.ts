@@ -7,7 +7,15 @@ import { CONSOLE_ROUTE, DASHBOARD_ROUTE } from './routes'
 export function takeMagicToken(): string | null {
   const match = window.location.hash.match(/^#token=([^&]+)$/)
   window.history.replaceState(null, '', window.location.pathname + window.location.search)
-  return match ? decodeURIComponent(match[1]) : null
+  return match ? decodeFragment(match[1]) : null
+}
+
+function decodeFragment(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return null
+  }
 }
 
 export function magicLinkLoader() {
