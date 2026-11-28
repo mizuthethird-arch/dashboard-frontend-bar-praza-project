@@ -116,6 +116,15 @@ jobs:
           token: ${{ secrets.BP_READ_TOKEN }}
           persist-credentials: false
 
+      # Staff sign-in goes through the gateway to identity, and ops is part of the core platform.
+      - name: Checkout the core services at dev
+        run: |
+          for service in gateway identity ops; do
+            git clone --depth 1 --branch dev "https://x-access-token:${BP_READ_TOKEN}@github.com/mizuthethird-arch/bp-${service}.git" "bp-${service}"
+          done
+        env:
+          BP_READ_TOKEN: ${{ secrets.BP_READ_TOKEN }}
+
       - name: Checkout the legacy backend at dev
         uses: actions/checkout@v4
         with:
@@ -167,6 +176,9 @@ jobs:
           export NPM_TOKEN="$(sed -n 's/^NPM_TOKEN=//p' .env)"
           for mock in payments-sim push-sink printer-sim; do
             sh scripts/ci/seed-verdaccio.sh "mocks/$mock"
+          done
+          for service in gateway identity ops; do
+            sh scripts/ci/seed-verdaccio.sh "../bp-$service"
           done
 
       - name: Start the core platform
