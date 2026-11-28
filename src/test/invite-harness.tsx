@@ -66,7 +66,7 @@ export function enterPin(digits = ['1', '3', '5', '7']) {
 }
 
 // Goes through both steps with the default password and PIN.
-export async function completeSteps() {
-  await enterPassword()
+export async function completeSteps(password = PASSWORD) {
+  await enterPassword(password)
   enterPin()
 }

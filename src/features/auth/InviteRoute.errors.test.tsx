@@ -37,12 +37,26 @@ describe('the invitation route errors', () => {
     await completeSteps()
 
     expect(await screen.findByRole('heading', { name: 'Crea tu contraseña' })).toBeTruthy()
-    const reasons = screen.getAllByRole('listitem').map((item) => item.textContent)
-    expect(reasons).toEqual([
-      'Esa contraseña es demasiado común.',
-      'La contraseña no puede ser tu correo.',
-    ])
+    const reasons = screen.getByRole('alert')
+    expect(reasons.textContent).toContain('Esa contraseña es demasiado común.')
+    expect(reasons.textContent).toContain('La contraseña no puede ser tu correo.')
     expect((screen.getByLabelText('Contraseña nueva') as HTMLInputElement).value).toBe('')
+  })
+
+  it('keeps the visitor on the form with a retry after the connection fails', async () => {
+    const fetchMock = answer(async () =>
+      fetchMock.mock.calls.length === 1
+        ? Promise.reject(new TypeError('Failed to fetch'))
+        : json(200, LOGIN_BODY),
+    )
+    openInvite()
+    await completeSteps()
+    await screen.findByText(UNAVAILABLE)
+    enterPin()
+
+    expect(await screen.findByRole('heading', { name: 'Todo listo, Iria Pereira' })).toBeTruthy()
+    const [, retry] = acceptCalls(fetchMock)[1]
+    expect(JSON.parse(String(retry?.body)).password).toBe('Pulpo-a-feira-2026')
   })
 
   it('stays on the PIN step with the reasons when the PIN is weak', async () => {

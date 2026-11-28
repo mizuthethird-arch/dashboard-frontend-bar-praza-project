@@ -67,6 +67,29 @@ describe('the invitation route', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('refuses a password longer than 128 characters without sending anything', async () => {
+    const fetchMock = answer(json(200, LOGIN_BODY))
+    openInvite()
+    await enterPassword('x'.repeat(129))
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'La contraseña debe tener entre 12 y 128 caracteres.',
+    )
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('sends a password made of markup as plain text, unchanged', async () => {
+    const hostile = '<img src=x onerror=alert(1)>-Pulpo-2026'
+    const fetchMock = answer(json(200, LOGIN_BODY))
+    openInvite()
+    await completeSteps(hostile)
+
+    await waitFor(() => expect(acceptCalls(fetchMock)).toHaveLength(1))
+    const [, init] = acceptCalls(fetchMock)[0]
+    expect(JSON.parse(String(init?.body)).password).toBe(hostile)
+    expect(document.querySelector('img[src="x"]')).toBeNull()
+  })
+
   it('moves to the PIN step with the password kept in memory only', async () => {
     answer(json(200, LOGIN_BODY))
     openInvite()
