@@ -116,6 +116,15 @@ jobs:
           token: ${{ secrets.BP_READ_TOKEN }}
           persist-credentials: false
 
+      # Staff sign-in goes through the gateway to identity, and ops is part of the core platform.
+      - name: Checkout the core services at dev
+        run: |
+          for service in gateway identity ops; do
+            git clone --depth 1 --branch dev "https://x-access-token:${BP_READ_TOKEN}@github.com/mizuthethird-arch/bp-${service}.git" "bp-${service}"
+          done
+        env:
+          BP_READ_TOKEN: ${{ secrets.BP_READ_TOKEN }}
+
       - name: Checkout the legacy backend at dev
         uses: actions/checkout@v4
         with:
@@ -168,6 +177,9 @@ jobs:
           for mock in payments-sim push-sink printer-sim; do
             sh scripts/ci/seed-verdaccio.sh "mocks/$mock"
           done
+          for service in gateway identity ops; do
+            sh scripts/ci/seed-verdaccio.sh "../bp-$service"
+          done
 
       - name: Start the core platform
         working-directory: bp-platform
@@ -180,6 +192,10 @@ jobs:
 
       - name: Seed the platform
         working-directory: bp-platform
+        env:
+          NPM_REGISTRY: http://127.0.0.1:4873
+          BUILD_NETWORK: host
+          COMPOSE_BAKE: 'false'
         run: make seed
 
       # Node reaches bp.localhost for the API helpers and trusts Caddy's local CA.

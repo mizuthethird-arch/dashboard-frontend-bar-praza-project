@@ -4,6 +4,7 @@ import { Toast } from '../auth/LoginPage'
 import { announceAuthEvent } from '../auth/auth-sync'
 import { endSession } from '../auth/session'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from '../auth/routes'
+import { ApiError, type DashboardApi } from './api/client'
 import { DashboardServices } from './api/services'
 import { HoursCard } from './HoursCard'
 import { keepFocusInside } from './focus-trap'
@@ -22,6 +23,15 @@ import type { StreamEvent } from './console-stream'
 const DEFAULT_CATEGORY = 'raciones'
 /** Live events arrive in bursts; the page refetches once the burst is over. */
 const STREAM_DEBOUNCE_MS = 500
+/**
+ * The day figures, only for a role that may view reports. Until the permissions are known the
+ * block stays loading, so a role without the permission never sends the request.
+ */
+function loadToday(api: DashboardApi, canViewReports: boolean | undefined) {
+  if (canViewReports === undefined) return new Promise<never>(() => undefined)
+  return canViewReports ? api.today() : Promise.reject(new ApiError('forbidden'))
+}
+
 /** The phone shows the first dishes of the carta; the rest are on the desktop. */
 const PHONE_MENU_ITEMS = 3
 
@@ -64,7 +74,6 @@ export function DashboardPage() {
   }
 
   const me = useResource(() => api.me())
-  const today = useResource(() => api.today())
   const status = useResource(() => api.venueStatus())
   const orders = useResource(() => api.orders())
   const products = useResource(() => api.products(category), category)
@@ -72,6 +81,8 @@ export function DashboardPage() {
   const settings = useResource(() => api.settings())
 
   const permissions = me.data?.permissions ?? []
+  const canViewReports = me.data ? permissions.includes('reports.view') : undefined
+  const today = useResource(() => loadToday(api, canViewReports), canViewReports)
   const canPause = permissions.includes('orders.pause')
   const canSoldout = permissions.includes('products.soldout')
 
