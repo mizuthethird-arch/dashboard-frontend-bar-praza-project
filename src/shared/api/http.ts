@@ -56,6 +56,12 @@ export function errorDetail(body: unknown, key: string): unknown {
     : undefined
 }
 
+/** The text codes in a refusal's error.reasons; anything else is dropped. */
+export function reasonCodes(body: unknown): string[] {
+  const reasons = errorDetail(body, 'reasons')
+  return Array.isArray(reasons) ? reasons.filter((r): r is string => typeof r === 'string') : []
+}
+
 // Resolves with the response, or null when the API could not be reached.
 export async function send(path: string, init: RequestInit = {}): Promise<Response | null> {
   const result = await attempt(path, init)

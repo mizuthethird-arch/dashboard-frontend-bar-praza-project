@@ -253,4 +253,12 @@ describe('MagicLinkRoute', () => {
     expect(await screen.findByText('Enlace no válido.')).toBeTruthy()
     expect(fetchMock).not.toHaveBeenCalled()
   })
+
+  it('shows an invalid link when the token fragment is not valid percent-encoding, and asks nothing of the API', async () => {
+    const fetchMock = answer(json(200, profile('owner')))
+    openLink('#token=%E0%A4%A')
+
+    expect(await screen.findByText('Enlace no válido.')).toBeTruthy()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
 })

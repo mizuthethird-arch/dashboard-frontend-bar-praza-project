@@ -1,6 +1,6 @@
 // Sets the visitor's own PIN. The new PIN goes in the request body only: it is not kept by the
 // page, not stored, and cleared from the form once the answer comes back.
-import { attempt } from '../../shared/api/http'
+import { attempt, reasonCodes } from '../../shared/api/http'
 
 export const SET_PIN_PATH = '/api/v1/staff/me/pin'
 
@@ -24,13 +24,22 @@ export async function setPin(newPin: string): Promise<SetPinOutcome> {
   return { ok: false, kind: 'server' }
 }
 
-// The reasons are codes (for example sequential); anything that is not a text code is dropped.
 async function reasonsOf(response: Response): Promise<string[]> {
   try {
-    const body = (await response.json()) as { error?: { reasons?: unknown } }
-    const reasons = body?.error?.reasons
-    return Array.isArray(reasons) ? reasons.filter((r): r is string => typeof r === 'string') : []
+    return reasonCodes(await response.json())
   } catch {
     return []
   }
+}
+
+// Each reason code the API gives for a weak PIN has a fixed sentence; unknown codes get the generic one.
+const PIN_REASON_MESSAGES: Record<string, string> = {
+  sequential: 'Evita los números seguidos.',
+  repeated: 'Evita repetir el mismo número.',
+  common: 'Ese PIN es demasiado común.',
+}
+const GENERIC_PIN_REASON = 'El PIN no es válido.'
+
+export function pinReasonMessage(code: string): string {
+  return Object.hasOwn(PIN_REASON_MESSAGES, code) ? PIN_REASON_MESSAGES[code] : GENERIC_PIN_REASON
 }

@@ -2,10 +2,12 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { LoginRoute } from '../features/auth/LoginRoute'
 import { MagicLinkRoute } from '../features/auth/MagicLinkRoute'
 import { ResetRoute } from '../features/auth/ResetRoute'
+import { InviteRoute } from '../features/auth/InviteRoute'
 import { magicLinkLoader } from '../features/auth/magic-route'
 import type { ReactNode } from 'react'
 import {
   CONSOLE_ROUTE,
+  INVITE_ROUTE,
   RESET_ROUTE,
   DASHBOARD_ROUTE,
   LOGIN_ROUTE,
@@ -51,6 +53,13 @@ export const routes: RouteObject[] = [
   {
     path: RESET_ROUTE,
     element: <ResetRoute />,
+    loader: magicLinkLoader,
+    HydrateFallback: () => null,
+  },
+  // An invitation link opens here: the token is taken from the fragment, as for a reset link.
+  {
+    path: INVITE_ROUTE,
+    element: <InviteRoute />,
     loader: magicLinkLoader,
     HydrateFallback: () => null,
   },
