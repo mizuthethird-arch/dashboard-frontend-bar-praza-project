@@ -1,30 +1,121 @@
 import type { RefObject } from 'react'
-import { TextField } from './LoginPage'
-import { PRIMARY_BUTTON } from './controls'
-import { INVITE_MAX_PASSWORD_LENGTH, INVITE_MIN_PASSWORD_LENGTH } from './invite-accept'
+import { SpinnerIcon } from './SpinnerIcon'
+import { FIELD, TextField } from './LoginPage'
+import { PRIMARY_BUTTON, TEXT_ACTION } from './controls'
+import {
+  INVITE_MAX_DISPLAY_NAME_LENGTH,
+  INVITE_MAX_PASSWORD_LENGTH,
+  INVITE_MIN_PASSWORD_LENGTH,
+} from './invite-accept'
+import { formatInviteDay, formatInviteDayTime } from './invite-dates'
+import type { InviteDetails } from './invite-details'
 import { PinBoxes, PinKeypad } from './pin-keys'
 import { NO_ACCESS_MESSAGE } from './magic-link'
 
 export type HeadingRef = RefObject<HTMLHeadingElement | null>
 
 const STEP_CLASS = 'border-[length:var(--line-hair)] border-ink px-3 py-1 [font:var(--text-small)]'
+const STEP_LABELS = ['1 · Tu nombre', '2 · Contraseña', '3 · PIN'] as const
 
-function StepList({ current }: { current: 1 | 2 }) {
+// A step already done is olive, the step on screen is the action colour, the rest are muted.
+function stepClass(step: number, current: number): string {
+  if (step === current) return 'bg-action text-action-text'
+  if (step < current) return 'bg-olive text-paper'
+  return 'text-ink-muted'
+}
+
+function StepList({ current }: { current: 1 | 2 | 3 }) {
   return (
     <ol aria-label="Pasos" className="flex gap-2">
-      <li
-        aria-current={current === 1 ? 'step' : undefined}
-        className={`${STEP_CLASS} ${current === 1 ? 'bg-action text-action-text' : 'text-ink-muted'}`}
-      >
-        1 · Contraseña
-      </li>
-      <li
-        aria-current={current === 2 ? 'step' : undefined}
-        className={`${STEP_CLASS} ${current === 2 ? 'bg-action text-action-text' : 'text-ink-muted'}`}
-      >
-        2 · PIN
-      </li>
+      {STEP_LABELS.map((label, index) => {
+        const step = index + 1
+        return (
+          <li
+            key={label}
+            aria-current={step === current ? 'step' : undefined}
+            className={`${STEP_CLASS} ${stepClass(step, current)}`}
+          >
+            {label}
+          </li>
+        )
+      })}
     </ol>
+  )
+}
+
+// The inviter is named when the invitation says who sent it; otherwise the sentence says so.
+function inviteLead(inviter: string | null): string {
+  return inviter === null ? 'Te han invitado' : `${inviter} te ha invitado`
+}
+
+function invitationHeadline(inviter: string | null): string {
+  return inviter === null ? 'Invitación a Bar Praza' : `Invitación de ${inviter}`
+}
+
+export function LoadingStep() {
+  return (
+    <div role="status" className="flex items-center gap-3 [font:var(--text-body)] text-ink-muted">
+      <SpinnerIcon className="size-6" />
+      Cargando la invitación…
+    </div>
+  )
+}
+
+export function NameStep({
+  headingRef,
+  details,
+  error,
+  onSubmit,
+  onEdit,
+}: {
+  headingRef: HeadingRef
+  details: InviteDetails
+  error?: string
+  onSubmit: (event: React.FormEvent<HTMLFormElement>) => void
+  onEdit: () => void
+}) {
+  return (
+    <div className="flex flex-col gap-6">
+      <StepList current={1} />
+      <div className="flex flex-col gap-2">
+        <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+          Bienvenida al equipo
+        </h1>
+        <p className="[font:var(--text-body)] text-ink-muted">
+          {inviteLead(details.invitedByName)} a <b>Bar Praza</b> como <b>{details.roleName}</b>. La
+          invitación caduca el <b>{formatInviteDayTime(details.expiresAt)}</b> (48 h).
+        </p>
+      </div>
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+        <TextField
+          id="invite-name"
+          name="name"
+          type="text"
+          autoComplete="name"
+          placeholder="Nombre y apellido"
+          label="Tu nombre (lo verán tus compañeros)"
+          maxLength={INVITE_MAX_DISPLAY_NAME_LENGTH}
+          defaultValue={details.displayName}
+          error={error}
+          onEdit={onEdit}
+        />
+        <div className="flex flex-col gap-2">
+          <label htmlFor="invite-email" className="[font:var(--text-price)]">
+            Correo
+          </label>
+          <input
+            id="invite-email"
+            type="email"
+            value={details.email}
+            disabled
+            className={`${FIELD} disabled:opacity-60`}
+          />
+        </div>
+        <button type="submit" className={PRIMARY_BUTTON}>
+          Continuar
+        </button>
+      </form>
+    </div>
   )
 }
 
@@ -43,7 +134,7 @@ export function PasswordStep({
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <StepList current={1} />
+      <StepList current={2} />
       <div className="flex flex-col gap-2">
         <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
           Crea tu contraseña
@@ -96,7 +187,7 @@ export function PinStep({
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <StepList current={2} />
+      <StepList current={3} />
       <div className="flex flex-col gap-2">
         <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
           Elige tu PIN
@@ -144,10 +235,69 @@ export function SuccessStep({
   )
 }
 
-export type ClosedScreen = 'expired' | 'invalid' | 'no-access'
+// Shown for an expired invitation and for one already used: both ask for a new invitation.
+export function ExpiredStep({
+  headingRef,
+  details,
+}: {
+  headingRef: HeadingRef
+  details: InviteDetails
+}) {
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+          La invitación ha caducado
+        </h1>
+        <p className="[font:var(--text-body)] text-ink-muted">
+          Las invitaciones duran 48 horas. Pide a tu responsable que te envíe otra.
+        </p>
+      </div>
+      <div
+        role="status"
+        className="flex flex-col gap-1 border-[length:var(--line-hair)] border-ink px-4 py-3 [font:var(--text-small)]"
+      >
+        <b>{invitationHeadline(details.invitedByName)}</b>
+        <p>
+          {`Enviada el ${formatInviteDayTime(details.sentAt)}. Caducó el ${formatInviteDay(details.expiresAt)}.`}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+// A link or a request that could not be answered: the fixed message, and a way to try again.
+export function UnavailableStep({
+  headingRef,
+  message,
+  onRetry,
+  onBack,
+}: {
+  headingRef: HeadingRef
+  message: string
+  onRetry: () => void
+  onBack: () => void
+}) {
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+        {message}
+      </h1>
+      <div className="flex flex-col gap-3">
+        <button type="button" onClick={onRetry} className={PRIMARY_BUTTON}>
+          Intentar de nuevo
+        </button>
+        <button type="button" onClick={onBack} className={TEXT_ACTION}>
+          Volver al inicio de sesión
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export type ClosedScreen = 'invalid' | 'no-access'
 
 const CLOSED_TITLES: Record<ClosedScreen, string> = {
-  expired: 'La invitación ha caducado',
   invalid: 'Enlace no válido.',
   'no-access': NO_ACCESS_MESSAGE,
 }
@@ -163,21 +313,12 @@ export function ClosedStep({
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
-          {CLOSED_TITLES[screen]}
-        </h1>
-        {screen === 'expired' && (
-          <p className="[font:var(--text-body)] text-ink-muted">
-            Las invitaciones duran 48 horas. Pide a tu responsable que te envíe otra.
-          </p>
-        )}
-      </div>
-      {screen !== 'expired' && (
-        <button type="button" onClick={onBack} className={PRIMARY_BUTTON}>
-          Volver al inicio de sesión
-        </button>
-      )}
+      <h1 ref={headingRef} tabIndex={-1} className="[font:var(--text-heading)] outline-none">
+        {CLOSED_TITLES[screen]}
+      </h1>
+      <button type="button" onClick={onBack} className={PRIMARY_BUTTON}>
+        Volver al inicio de sesión
+      </button>
     </div>
   )
 }

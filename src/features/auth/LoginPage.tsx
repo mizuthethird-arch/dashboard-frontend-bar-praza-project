@@ -55,7 +55,7 @@ const RESET_SENT_MESSAGE =
 
 const QUIET_BUTTON = `${CONTROL} border-[length:var(--line-hair)] border-ink bg-icon text-icon-text shadow-block transition-transform active:translate-[4px] active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink hover:border-icon-invert-text active:border-icon-invert-text hover:bg-icon-invert active:bg-icon-invert hover:text-icon-invert-text active:text-icon-invert-text hover:shadow-icon-invert`
 
-const FIELD =
+export const FIELD =
   'min-h-[var(--control-min-height)] w-full border-[length:var(--line-hair)] border-ink bg-paper px-4 py-3 text-ink [font:var(--text-body)] placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink'
 
 const PIN_HELP_ID = 'login-pin-help'
@@ -231,11 +231,13 @@ function errorOf(result: FieldResult) {
 type TextFieldProps = {
   id: string
   name: string
-  type: 'email' | 'password'
-  autoComplete: 'email' | 'current-password' | 'new-password'
+  type: 'text' | 'email' | 'password'
+  autoComplete: 'email' | 'current-password' | 'new-password' | 'name'
   placeholder: string
   label: string
   maxLength: number
+  // The value the field starts with. The typed value is read from the form, as for every field.
+  defaultValue?: string
   hideLabel?: boolean
   // A password field gets a button that shows or hides what was typed.
   revealable?: boolean
@@ -255,6 +257,7 @@ export function TextField({
   placeholder,
   label,
   maxLength,
+  defaultValue,
   hideLabel = false,
   revealable = false,
   error,
@@ -275,6 +278,7 @@ export function TextField({
           type={revealable && revealed ? 'text' : type}
           autoComplete={autoComplete}
           maxLength={maxLength}
+          defaultValue={defaultValue}
           required
           placeholder={placeholder}
           aria-invalid={error || invalid ? true : undefined}

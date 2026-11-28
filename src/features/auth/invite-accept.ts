@@ -6,6 +6,7 @@ export const INVITE_ACCEPT_PATH = '/invite/accept'
 /** Checked before sending; the API checks its own too. */
 export const INVITE_MIN_PASSWORD_LENGTH = 12
 export const INVITE_MAX_PASSWORD_LENGTH = 128
+export const INVITE_MAX_DISPLAY_NAME_LENGTH = 80
 
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/
 
@@ -19,7 +20,12 @@ export function isInvitePasswordLength(password: string): boolean {
   )
 }
 
-export type InviteInput = { token: string; password: string; pin: string }
+/** Checked on the trimmed name: between one character and the longest name the API keeps. */
+export function isInviteDisplayName(name: string): boolean {
+  return name.length >= 1 && name.length <= INVITE_MAX_DISPLAY_NAME_LENGTH
+}
+
+export type InviteInput = { token: string; password: string; pin: string; displayName: string }
 
 export type AcceptOutcome =
   | { ok: true; session: StaffSession }
@@ -36,7 +42,12 @@ export async function acceptInvite(input: InviteInput): Promise<AcceptOutcome> {
   const response = await attempt(INVITE_ACCEPT_PATH, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token: input.token, password: input.password, pin: input.pin }),
+    body: JSON.stringify({
+      token: input.token,
+      password: input.password,
+      pin: input.pin,
+      display_name: input.displayName,
+    }),
   })
   if (response === 'network' || response === 'timeout') return { ok: false, kind: 'network' }
   if (response.status === 200) return sessionOutcome(response)
