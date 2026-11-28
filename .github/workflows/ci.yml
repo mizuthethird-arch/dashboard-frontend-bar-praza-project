@@ -192,6 +192,10 @@ jobs:
 
       - name: Seed the platform
         working-directory: bp-platform
+        env:
+          NPM_REGISTRY: http://127.0.0.1:4873
+          BUILD_NETWORK: host
+          COMPOSE_BAKE: 'false'
         run: make seed
 
       # Node reaches bp.localhost for the API helpers and trusts Caddy's local CA.
