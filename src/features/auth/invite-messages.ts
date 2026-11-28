@@ -1,4 +1,10 @@
-import { INVITE_MAX_PASSWORD_LENGTH, INVITE_MIN_PASSWORD_LENGTH } from './invite-accept'
+import {
+  INVITE_MAX_DISPLAY_NAME_LENGTH,
+  INVITE_MAX_PASSWORD_LENGTH,
+  INVITE_MIN_PASSWORD_LENGTH,
+} from './invite-accept'
+
+export const NAME_LENGTH_MESSAGE = `El nombre debe tener entre 1 y ${INVITE_MAX_DISPLAY_NAME_LENGTH} caracteres.`
 
 export const PASSWORD_LENGTH_MESSAGE = `La contraseña debe tener entre ${INVITE_MIN_PASSWORD_LENGTH} y ${INVITE_MAX_PASSWORD_LENGTH} caracteres.`
 

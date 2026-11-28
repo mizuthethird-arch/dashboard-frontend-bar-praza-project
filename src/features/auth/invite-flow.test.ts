@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { UNAVAILABLE_MESSAGE } from './api'
-import { keepsPassword, landingFor } from './invite-flow'
+import { detailsLanding, keepsPassword, landingFor } from './invite-flow'
 import { passwordReasonMessage } from './invite-messages'
 import { RATE_LIMIT_LINK_MESSAGE, SERVER_ERROR_MESSAGE } from './magic-link'
 import { pinReasonMessage } from './pin-set'
@@ -97,5 +97,49 @@ describe('landingFor', () => {
 
   it('closes the flow as invalid for an invalid link', () => {
     expect(landingFor({ ok: false, kind: 'invalid' })).toEqual({ to: 'closed', screen: 'invalid' })
+  })
+})
+
+describe('detailsLanding', () => {
+  const DETAILS = {
+    state: 'open',
+    displayName: 'Iria Pereira',
+    email: 'iria@praza.es',
+    roleName: 'Sala y barra',
+    invitedByName: 'Marta R.',
+    sentAt: '2026-11-21T20:00:00.000Z',
+    expiresAt: '2026-11-23T20:00:00.000Z',
+  } as const
+
+  it('opens the name step for an open invitation', () => {
+    expect(detailsLanding({ ok: true, details: DETAILS })).toEqual({
+      to: 'name',
+      details: DETAILS,
+    })
+  })
+
+  it.each([['expired'], ['used']] as const)(
+    'shows the expired screen with the details for a %s invitation',
+    (state) => {
+      expect(detailsLanding({ ok: true, details: { ...DETAILS, state } })).toEqual({
+        to: 'expired',
+        details: { ...DETAILS, state },
+      })
+    },
+  )
+
+  it('closes as invalid for an invalid link', () => {
+    expect(detailsLanding({ ok: false, kind: 'invalid' })).toEqual({
+      to: 'closed',
+      screen: 'invalid',
+    })
+  })
+
+  it.each([
+    ['rate-limited', RATE_LIMIT_LINK_MESSAGE],
+    ['network', UNAVAILABLE_MESSAGE],
+    ['server', SERVER_ERROR_MESSAGE],
+  ] as const)('shows the fixed message for %s', (kind, message) => {
+    expect(detailsLanding({ ok: false, kind })).toEqual({ to: 'unavailable', message })
   })
 })

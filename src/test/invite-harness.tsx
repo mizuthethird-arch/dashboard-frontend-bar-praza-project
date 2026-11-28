@@ -20,6 +20,17 @@ export const LOGIN_BODY = {
   expires_at: '2026-11-28T20:00:00.000Z',
 }
 
+// The details the API gives for an open invitation: sent 21 nov, expires 23 nov at 21:00 Madrid.
+export const DETAILS_BODY = {
+  state: 'open',
+  display_name: 'Iria Pereira',
+  email: 'iria@praza.es',
+  role_name: 'Sala y barra',
+  invited_by_name: 'Marta R.',
+  sent_at: '2026-11-21T20:00:00.000Z',
+  expires_at: '2026-11-23T20:00:00.000Z',
+}
+
 export const json = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status })
 
@@ -38,11 +49,18 @@ export function openInvite(hash = `#token=${TOKEN}`) {
   return router
 }
 
-// Stubs fetch with one answer, or with a function that makes one per call.
-export function answer(response: Response | (() => Promise<Response>)) {
-  const fetchMock = vi.fn<typeof fetch>(async () =>
-    typeof response === 'function' ? response() : response.clone(),
-  )
+const isDetailsCall = (input: RequestInfo | URL) => String(input).endsWith('/invite/details')
+
+// Stubs fetch. The details call gets the details answer (open by default); every other call
+// gets the answer given. A function answer makes a new response per call.
+export function answer(
+  response: Response | (() => Promise<Response>),
+  details: () => Response | Promise<Response> = () => json(200, DETAILS_BODY),
+) {
+  const fetchMock = vi.fn<typeof fetch>(async (input) => {
+    if (isDetailsCall(input)) return details()
+    return typeof response === 'function' ? response() : response.clone()
+  })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
@@ -50,8 +68,18 @@ export function answer(response: Response | (() => Promise<Response>)) {
 export const acceptCalls = (fetchMock: ReturnType<typeof answer>) =>
   fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/invite/accept'))
 
-// Types the password and presses Continuar, as a visitor does. The tests pass their own sample.
+export const detailsCalls = (fetchMock: ReturnType<typeof answer>) =>
+  fetchMock.mock.calls.filter(([url]) => isDetailsCall(url))
+
+// Waits for the name step and presses Continuar on it, as a visitor does with the name kept.
+export async function continueFromName() {
+  await screen.findByRole('heading', { name: 'Bienvenida al equipo' })
+  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+}
+
+// Goes through the name step, then types the password and presses Continuar.
 export async function enterPassword(password: string) {
+  await continueFromName()
   const input = await screen.findByLabelText('Contraseña nueva')
   fireEvent.change(input, { target: { value: password } })
   fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
@@ -64,7 +92,7 @@ export function enterPin(digits = ['1', '3', '5', '7']) {
   }
 }
 
-// Goes through both steps with the default password and PIN.
+// Goes through all three steps with the default password and PIN.
 export async function completeSteps(password: string) {
   await enterPassword(password)
   enterPin()

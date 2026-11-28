@@ -64,7 +64,7 @@ describe('the invitation route', () => {
       'La contraseña debe tener entre 12 y 128 caracteres.',
     )
     expect(screen.getByRole('heading', { name: 'Crea tu contraseña' })).toBeTruthy()
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(acceptCalls(fetchMock)).toHaveLength(0)
   })
 
   it('refuses a password longer than 128 characters without sending anything', async () => {
@@ -75,7 +75,7 @@ describe('the invitation route', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'La contraseña debe tener entre 12 y 128 caracteres.',
     )
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(acceptCalls(fetchMock)).toHaveLength(0)
   })
 
   it('sends a password made of markup as plain text, unchanged', async () => {
@@ -100,7 +100,7 @@ describe('the invitation route', () => {
     expect(sessionStorage.length).toBe(0)
   })
 
-  it('sends the token, password and PIN together, then shows the success screen', async () => {
+  it('sends the token, password, PIN and name together, then shows the success screen', async () => {
     const fetchMock = answer(json(200, LOGIN_BODY))
     openInvite()
     await completeSteps(PASSWORD)
@@ -111,6 +111,7 @@ describe('the invitation route', () => {
       token: TOKEN,
       password: PASSWORD,
       pin: '1357',
+      display_name: 'Iria Pereira',
     })
   })
 

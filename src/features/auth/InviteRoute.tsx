@@ -2,15 +2,27 @@ import { useEffect, useRef, useState } from 'react'
 import { useLoaderData, useNavigate } from 'react-router'
 import { announceAuthEvent } from './auth-sync'
 import { AuthShell, Toast } from './LoginPage'
-import { ClosedStep, PasswordStep, PinStep, SuccessStep, type ClosedScreen } from './InviteViews'
-import { PASSWORD_LENGTH_MESSAGE } from './invite-messages'
+import {
+  ClosedStep,
+  ExpiredStep,
+  LoadingStep,
+  NameStep,
+  PasswordStep,
+  PinStep,
+  SuccessStep,
+  UnavailableStep,
+  type ClosedScreen,
+} from './InviteViews'
+import { NAME_LENGTH_MESSAGE, PASSWORD_LENGTH_MESSAGE } from './invite-messages'
 import {
   acceptInvite,
-  isInviteToken,
+  isInviteDisplayName,
   isInvitePasswordLength,
+  isInviteToken,
   type AcceptOutcome,
 } from './invite-accept'
-import { keepsPassword, landingFor } from './invite-flow'
+import { loadInviteDetails, type InviteDetails } from './invite-details'
+import { detailsLanding, keepsPassword, landingFor } from './invite-flow'
 import { PIN_LENGTH } from './pin-keys'
 import { usePinKeyboard } from './pin-keyboard'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from './routes'
@@ -19,14 +31,20 @@ import { goSignedIn } from './sign-in-transition'
 /** How long the success screen stays before the visitor is sent to the dashboard. */
 export const INVITE_SUCCESS_MS = 2500
 
-type Screen = 'password' | 'pin' | 'success' | ClosedScreen
+type Screen =
+  'loading' | 'name' | 'password' | 'pin' | 'success' | 'expired' | 'unavailable' | ClosedScreen
 
-/** Accepts a staff invitation from its link. The password is kept in memory only. */
+/** Accepts a staff invitation from its link. The token, password and PIN are kept in memory only. */
 export function InviteRoute() {
   const { token } = useLoaderData<{ token: string | null }>()
   const linkToken = token ?? ''
   const navigate = useNavigate()
-  const [screen, setScreen] = useState<Screen>(isInviteToken(linkToken) ? 'password' : 'invalid')
+  const [screen, setScreen] = useState<Screen>(isInviteToken(linkToken) ? 'loading' : 'invalid')
+  const [loadRound, setLoadRound] = useState(0)
+  const [details, setDetails] = useState<InviteDetails>()
+  const [loadMessage, setLoadMessage] = useState('')
+  const [visitorName, setVisitorName] = useState('')
+  const [nameError, setNameError] = useState<string>()
   const [displayName, setDisplayName] = useState('')
   const [passwordError, setPasswordError] = useState<string>()
   const [passwordReasons, setPasswordReasons] = useState<string[]>([])
@@ -40,6 +58,26 @@ export function InviteRoute() {
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   const showToast = (message: string) => setToast({ id: ++toastSeq.current, message })
+
+  useEffect(() => {
+    if (!isInviteToken(linkToken)) return
+    void loadInviteDetails(linkToken).then((outcome) => {
+      const landing = detailsLanding(outcome)
+      switch (landing.to) {
+        case 'name':
+          setDetails(landing.details)
+          return setScreen('name')
+        case 'expired':
+          setDetails(landing.details)
+          return setScreen('expired')
+        case 'closed':
+          return setScreen(landing.screen)
+        case 'unavailable':
+          setLoadMessage(landing.message)
+          return setScreen('unavailable')
+      }
+    })
+  }, [linkToken, loadRound])
 
   useEffect(() => {
     if (screen !== 'success') return
@@ -57,6 +95,20 @@ export function InviteRoute() {
     },
     [],
   )
+
+  const retryDetails = () => {
+    setScreen('loading')
+    setLoadRound((round) => round + 1)
+  }
+
+  const submitName = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const typed = String(new FormData(event.currentTarget).get('name')).trim()
+    if (!isInviteDisplayName(typed)) return setNameError(NAME_LENGTH_MESSAGE)
+    setNameError(undefined)
+    setVisitorName(typed)
+    setScreen('password')
+  }
 
   const submitPassword = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -90,7 +142,12 @@ export function InviteRoute() {
   const submitPin = async (pin: string) => {
     inFlight.current = true
     setPending(true)
-    const outcome = await acceptInvite({ token: linkToken, password: password.current, pin })
+    const outcome = await acceptInvite({
+      token: linkToken,
+      password: password.current,
+      pin,
+      displayName: visitorName,
+    })
     inFlight.current = false
     setPending(false)
     setDigits('')
@@ -109,9 +166,21 @@ export function InviteRoute() {
 
   usePinKeyboard(press, screen === 'pin')
 
+  const backToSignIn = () => navigate(LOGIN_ROUTE, { replace: true })
+
   return (
     <AuthShell>
       <section className="flex flex-col gap-6">
+        {screen === 'loading' && <LoadingStep />}
+        {screen === 'name' && details && (
+          <NameStep
+            headingRef={headingRef}
+            details={details}
+            error={nameError}
+            onSubmit={submitName}
+            onEdit={() => setNameError(undefined)}
+          />
+        )}
         {screen === 'password' && (
           <PasswordStep
             headingRef={headingRef}
@@ -140,12 +209,19 @@ export function InviteRoute() {
             onEnter={() => goSignedIn(navigate, DASHBOARD_ROUTE)}
           />
         )}
-        {(screen === 'expired' || screen === 'invalid' || screen === 'no-access') && (
-          <ClosedStep
+        {screen === 'expired' && details && (
+          <ExpiredStep headingRef={headingRef} details={details} />
+        )}
+        {screen === 'unavailable' && (
+          <UnavailableStep
             headingRef={headingRef}
-            screen={screen}
-            onBack={() => navigate(LOGIN_ROUTE, { replace: true })}
+            message={loadMessage}
+            onRetry={retryDetails}
+            onBack={backToSignIn}
           />
+        )}
+        {(screen === 'invalid' || screen === 'no-access') && (
+          <ClosedStep headingRef={headingRef} screen={screen} onBack={backToSignIn} />
         )}
       </section>
       {toast && (

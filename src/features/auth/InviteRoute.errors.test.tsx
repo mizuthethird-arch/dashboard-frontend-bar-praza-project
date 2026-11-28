@@ -47,7 +47,7 @@ describe('the invitation route errors', () => {
 
   it('keeps the visitor on the form with a retry after the connection fails', async () => {
     const fetchMock = answer(async () =>
-      fetchMock.mock.calls.length === 1
+      acceptCalls(fetchMock).length === 1
         ? Promise.reject(new TypeError('Failed to fetch'))
         : json(200, LOGIN_BODY),
     )
@@ -72,7 +72,7 @@ describe('the invitation route errors', () => {
 
   it('takes a new PIN and keeps the password after a weak PIN', async () => {
     const fetchMock = answer(async () =>
-      fetchMock.mock.calls.length === 1
+      acceptCalls(fetchMock).length === 1
         ? json(422, { error: { code: 'weak_pin', message: 'x', reasons: ['repeated'] } })
         : json(200, LOGIN_BODY),
     )
@@ -89,6 +89,7 @@ describe('the invitation route errors', () => {
       token: 'a'.repeat(43),
       password: 'Pulpo-a-feira-2026',
       pin: '2468',
+      display_name: 'Iria Pereira',
     })
   })
 
