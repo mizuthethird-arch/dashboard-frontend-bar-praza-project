@@ -4,12 +4,14 @@ import {
   acceptInvite,
   INVITE_ACCEPT_PATH,
   INVITE_MIN_PASSWORD_LENGTH,
+  isInviteDisplayName,
   isInviteToken,
 } from './invite-accept'
 
 const TOKEN = 'a'.repeat(43)
 const PASSWORD = 'Pulpo-a-feira-2026'
 const PIN = '1357'
+const NAME = 'Iria Pereira'
 
 const json = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status })
@@ -33,7 +35,7 @@ function answer(response: Response | Error) {
   return fetchMock
 }
 
-const accept = () => acceptInvite({ token: TOKEN, password: PASSWORD, pin: PIN })
+const accept = () => acceptInvite({ token: TOKEN, password: PASSWORD, pin: PIN, displayName: NAME })
 
 beforeEach(() => {
   document.cookie = 'bp_csrf=test-csrf; path=/'
@@ -67,8 +69,26 @@ describe('isInviteToken', () => {
   })
 })
 
+describe('isInviteDisplayName', () => {
+  it('accepts a name of 1 to 80 characters', () => {
+    expect(isInviteDisplayName('I')).toBe(true)
+    expect(isInviteDisplayName('a'.repeat(80))).toBe(true)
+  })
+
+  it.each([
+    ['empty', ''],
+    ['81 characters', 'a'.repeat(81)],
+  ])('rejects a name that is %s', (_label, value) => {
+    expect(isInviteDisplayName(value)).toBe(false)
+  })
+
+  it('accepts markup as text: the page escapes it, so the length is the only rule', () => {
+    expect(isInviteDisplayName('<b>Iria</b>')).toBe(true)
+  })
+})
+
 describe('acceptInvite request', () => {
-  it('posts the token, password and pin as JSON with the CSRF header', async () => {
+  it('posts the token, password, pin and display name as JSON with the CSRF header', async () => {
     const fetchMock = answer(json(200, LOGIN_BODY))
     await accept()
 
@@ -78,7 +98,12 @@ describe('acceptInvite request', () => {
     expect(init?.method).toBe('POST')
     expect(init?.credentials).toBe('include')
     expect(init?.headers).toMatchObject({ 'X-CSRF-Token': 'test-csrf' })
-    expect(JSON.parse(String(init?.body))).toEqual({ token: TOKEN, password: PASSWORD, pin: PIN })
+    expect(JSON.parse(String(init?.body))).toEqual({
+      token: TOKEN,
+      password: PASSWORD,
+      pin: PIN,
+      display_name: NAME,
+    })
   })
 })
 

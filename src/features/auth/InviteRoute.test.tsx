@@ -100,7 +100,7 @@ describe('the invitation route', () => {
     expect(sessionStorage.length).toBe(0)
   })
 
-  it('sends the token, password and PIN together, then shows the success screen', async () => {
+  it('sends the token, password, PIN and name together, then shows the success screen', async () => {
     const fetchMock = answer(json(200, LOGIN_BODY))
     openInvite()
     await completeSteps(PASSWORD)
@@ -111,6 +111,7 @@ describe('the invitation route', () => {
       token: TOKEN,
       password: PASSWORD,
       pin: '1357',
+      display_name: 'Iria Pereira',
     })
   })
 
