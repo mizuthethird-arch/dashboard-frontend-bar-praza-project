@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { NAV_ITEMS, roleLabel, visibleNav } from './nav'
 import { ALL_PERMISSIONS } from './api/permissions'
+import { CONSOLE_ROUTE } from '../auth/routes'
 
 describe('the navigation rules', () => {
   it('shows only Resumen to someone with no permission', () => {
@@ -15,6 +16,10 @@ describe('the navigation rules', () => {
     expect(visibleNav(ALL_PERMISSIONS).map((item) => item.key)).toEqual(
       NAV_ITEMS.map((item) => item.key),
     )
+  })
+
+  it('links the live console to its page', () => {
+    expect(NAV_ITEMS.find((item) => item.key === 'console')?.href).toBe(CONSOLE_ROUTE)
   })
 
   it('names the roles in Spanish and shows an unknown role as its own text', () => {
