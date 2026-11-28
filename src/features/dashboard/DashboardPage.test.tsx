@@ -306,6 +306,33 @@ describe('the states of each block', () => {
     expect(await screen.findByText('No tienes permiso para ver los datos de hoy.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
   })
+
+  it('does not ask for the day figures when the role cannot view reports', async () => {
+    const asked: string[] = []
+    const h = harness({ permissions: ['orders.view'] }, (base) => async (path, init) => {
+      asked.push(path)
+      return base(path, init)
+    })
+    renderPage(h.services)
+
+    expect(await screen.findByText('No tienes permiso para ver los datos de hoy.')).toBeTruthy()
+    expect(asked.some((path) => path.includes('/reports/today'))).toBe(false)
+  })
+
+  it('asks for the day figures when the role can view reports', async () => {
+    const asked: string[] = []
+    const h = harness(
+      { permissions: ['orders.view', 'reports.view'] },
+      (base) => async (path, init) => {
+        asked.push(path)
+        return base(path, init)
+      },
+    )
+    renderPage(h.services)
+
+    expect(await screen.findByText('Pedidos hoy')).toBeTruthy()
+    await waitFor(() => expect(asked.some((path) => path.includes('/reports/today'))).toBe(true))
+  })
 })
 
 describe('signing out from the sidebar', () => {
