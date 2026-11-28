@@ -12,6 +12,8 @@ import {
   openInvite,
 } from '../../test/invite-harness'
 
+const PASSWORD = 'Pulpo-a-feira-2026'
+
 const RATE_LIMIT = 'Demasiados intentos. Espera unos minutos.'
 const SERVER = 'Algo ha ido mal en el servidor. Inténtalo de nuevo en unos minutos.'
 const UNAVAILABLE = 'No pudimos conectar con el servidor. Inténtalo de nuevo en unos minutos.'
@@ -34,7 +36,7 @@ describe('the invitation route errors', () => {
       }),
     )
     openInvite()
-    await completeSteps()
+    await completeSteps(PASSWORD)
 
     expect(await screen.findByRole('heading', { name: 'Crea tu contraseña' })).toBeTruthy()
     const reasons = screen.getByRole('alert')
@@ -50,7 +52,7 @@ describe('the invitation route errors', () => {
         : json(200, LOGIN_BODY),
     )
     openInvite()
-    await completeSteps()
+    await completeSteps(PASSWORD)
     await screen.findByText(UNAVAILABLE)
     enterPin()
 
@@ -62,7 +64,7 @@ describe('the invitation route errors', () => {
   it('stays on the PIN step with the reasons when the PIN is weak', async () => {
     answer(json(422, { error: { code: 'weak_pin', message: 'x', reasons: ['sequential'] } }))
     openInvite()
-    await completeSteps()
+    await completeSteps(PASSWORD)
 
     expect(await screen.findByText('Evita los números seguidos.')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Elige tu PIN' })).toBeTruthy()
@@ -75,7 +77,7 @@ describe('the invitation route errors', () => {
         : json(200, LOGIN_BODY),
     )
     openInvite()
-    await completeSteps()
+    await completeSteps(PASSWORD)
     await screen.findByText('Evita repetir el mismo número.')
     enterPin(['2', '4', '6', '8'])
 
@@ -93,7 +95,7 @@ describe('the invitation route errors', () => {
   it('says the server is rate limiting in a message that is announced', async () => {
     answer(json(429, { error: { code: 'rate_limited', message: 'Too many requests' } }))
     openInvite()
-    await completeSteps()
+    await completeSteps(PASSWORD)
 
     expect((await screen.findByRole('alert')).textContent).toBe(RATE_LIMIT)
   })
@@ -101,16 +103,26 @@ describe('the invitation route errors', () => {
   it('says the server failed for a 500 and keeps the PIN screen', async () => {
     answer(json(500, { error: { code: 'internal', message: 'boom' } }))
     openInvite()
-    await completeSteps()
+    await completeSteps(PASSWORD)
 
     expect((await screen.findByRole('alert')).textContent).toBe(SERVER)
     expect(screen.getByRole('heading', { name: 'Elige tu PIN' })).toBeTruthy()
   })
 
+  it('lets the visitor close a message with its close button', async () => {
+    answer(json(500, { error: { code: 'internal', message: 'boom' } }))
+    openInvite()
+    await completeSteps(PASSWORD)
+    await screen.findByRole('alert')
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  })
+
   it('says the server is unreachable when the request fails', async () => {
     answer(() => Promise.reject(new TypeError('Failed to fetch')))
     openInvite()
-    await completeSteps()
+    await completeSteps(PASSWORD)
 
     expect((await screen.findByRole('alert')).textContent).toBe(UNAVAILABLE)
   })
@@ -120,7 +132,7 @@ describe('the PIN keypad', () => {
   it('takes digits from the keyboard and removes the last one with Backspace', async () => {
     const fetchMock = answer(json(200, LOGIN_BODY))
     openInvite()
-    await enterPassword()
+    await enterPassword(PASSWORD)
     await screen.findByRole('heading', { name: 'Elige tu PIN' })
 
     for (const key of ['1', '9', '9']) fireEvent.keyDown(document, { key })
@@ -135,7 +147,7 @@ describe('the PIN keypad', () => {
   it('ignores keys with a modifier held and letters', async () => {
     const fetchMock = answer(json(200, LOGIN_BODY))
     openInvite()
-    await enterPassword()
+    await enterPassword(PASSWORD)
     await screen.findByRole('heading', { name: 'Elige tu PIN' })
 
     fireEvent.keyDown(document, { key: '1', ctrlKey: true })
@@ -152,7 +164,7 @@ describe('the PIN keypad', () => {
   it('sends one request and locks the keys while the request is in flight', async () => {
     const fetchMock = answer(() => new Promise<Response>(() => {}))
     openInvite()
-    await completeSteps()
+    await completeSteps(PASSWORD)
     await waitFor(() => expect(acceptCalls(fetchMock)).toHaveLength(1))
 
     expect(screen.getByRole('button', { name: '5' }).hasAttribute('disabled')).toBe(true)
@@ -164,7 +176,7 @@ describe('the PIN keypad', () => {
   it('has a Borrar key that removes the last digit', async () => {
     const fetchMock = answer(json(200, LOGIN_BODY))
     openInvite()
-    await enterPassword()
+    await enterPassword(PASSWORD)
     await screen.findByRole('heading', { name: 'Elige tu PIN' })
 
     enterPin(['1', '3'])

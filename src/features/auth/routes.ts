@@ -16,6 +16,9 @@ export const CONSOLE_ROUTE = '/console'
 // The address a password-reset link opens: the token is in its fragment, never in the path.
 export const RESET_ROUTE = '/auth/reset'
 
+// The address a staff invitation link opens: the token is in its fragment, as for a reset link.
+export const INVITE_ROUTE = '/auth/invite'
+
 // The screen where a visitor sets their PIN: the first time, after a forgot-PIN link, or from the menu.
 export const PIN_NEW_ROUTE = '/staff/pin/new'
 

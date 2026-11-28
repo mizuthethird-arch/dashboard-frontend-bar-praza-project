@@ -142,13 +142,29 @@ describe('acceptInvite outcomes', () => {
     })
   })
 
+  it('reports weak_password without reason codes as weak with none', async () => {
+    answer(
+      json(422, { error: { code: 'weak_password', message: 'Password does not meet the rules' } }),
+    )
+    expect(await accept()).toEqual({ ok: false, kind: 'weak', field: 'password', reasons: [] })
+  })
+
   it('reports weak_pin with its reason codes', async () => {
     answer(
       json(422, {
-        error: { code: 'weak_pin', message: 'PIN does not meet the rules', reasons: ['sequential'] },
+        error: {
+          code: 'weak_pin',
+          message: 'PIN does not meet the rules',
+          reasons: ['sequential'],
+        },
       }),
     )
-    expect(await accept()).toEqual({ ok: false, kind: 'weak', field: 'pin', reasons: ['sequential'] })
+    expect(await accept()).toEqual({
+      ok: false,
+      kind: 'weak',
+      field: 'pin',
+      reasons: ['sequential'],
+    })
   })
 
   it('reports a 422 without a known code as a server failure', async () => {

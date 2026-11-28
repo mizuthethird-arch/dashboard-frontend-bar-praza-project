@@ -9,7 +9,6 @@ import { DASHBOARD_ROUTE, INVITE_ROUTE, LOGIN_ROUTE } from '../features/auth/rou
 // steps a visitor takes. Nothing here is shipped.
 
 export const TOKEN = 'a'.repeat(43)
-export const PASSWORD = 'Pulpo-a-feira-2026'
 
 export const LOGIN_BODY = {
   user: { id: 'user-1', email: 'iria@praza.es', displayName: 'Iria Pereira' },
@@ -51,8 +50,8 @@ export function answer(response: Response | (() => Promise<Response>)) {
 export const acceptCalls = (fetchMock: ReturnType<typeof answer>) =>
   fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/invite/accept'))
 
-// Types the password and presses Continuar, as a visitor does.
-export async function enterPassword(password = PASSWORD) {
+// Types the password and presses Continuar, as a visitor does. The tests pass their own sample.
+export async function enterPassword(password: string) {
   const input = await screen.findByLabelText('Contraseña nueva')
   fireEvent.change(input, { target: { value: password } })
   fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
@@ -66,7 +65,7 @@ export function enterPin(digits = ['1', '3', '5', '7']) {
 }
 
 // Goes through both steps with the default password and PIN.
-export async function completeSteps(password = PASSWORD) {
+export async function completeSteps(password: string) {
   await enterPassword(password)
   enterPin()
 }

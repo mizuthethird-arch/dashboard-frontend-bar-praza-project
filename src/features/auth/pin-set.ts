@@ -34,3 +34,15 @@ async function reasonsOf(response: Response): Promise<string[]> {
     return []
   }
 }
+
+// Each reason code the API gives for a weak PIN has a fixed sentence; unknown codes get the generic one.
+const PIN_REASON_MESSAGES: Record<string, string> = {
+  sequential: 'Evita los números seguidos.',
+  repeated: 'Evita repetir el mismo número.',
+  common: 'Ese PIN es demasiado común.',
+}
+const GENERIC_PIN_REASON = 'El PIN no es válido.'
+
+export function pinReasonMessage(code: string): string {
+  return Object.hasOwn(PIN_REASON_MESSAGES, code) ? PIN_REASON_MESSAGES[code] : GENERIC_PIN_REASON
+}
