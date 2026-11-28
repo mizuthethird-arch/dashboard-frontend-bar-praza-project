@@ -287,7 +287,7 @@ describe('the states of each block', () => {
     renderPage(h.services)
 
     const retry = await screen.findByRole('button', { name: 'Reintentar' })
-    expect(screen.getByText('71,50 €')).toBeTruthy()
+    expect(await screen.findByText('71,50 €')).toBeTruthy()
 
     failing = false
     fireEvent.click(retry)
