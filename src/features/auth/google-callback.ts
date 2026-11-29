@@ -4,13 +4,18 @@ import { isRecord } from './device'
 import { GOOGLE_ATTEMPT_KEY, type GoogleAttempt } from './google-sign-in'
 
 export const GOOGLE_FAILED_MESSAGE = 'No pudimos iniciar sesión con Google. Inténtalo de nuevo.'
-export const GOOGLE_NO_ACCESS_MESSAGE = 'Esta cuenta de Google no tiene acceso al panel.'
+export const GOOGLE_NO_ACCESS_MESSAGE = 'Esta cuenta no está en el equipo'
 
 const GOOGLE_PATH = `${API_BASE}/auth/google`
 
-export type CallbackParams = { code: string | null; state: string | null; providerError: boolean }
+/** The provider's error value, when it sent one. Its description is never read. */
+export type CallbackParams = {
+  code: string | null
+  state: string | null
+  providerError: string | null
+}
 
-export type GoogleFailure = 'failed' | 'no-access' | 'rate-limited' | 'unavailable'
+export type GoogleFailure = 'cancelled' | 'failed' | 'no-access' | 'rate-limited' | 'unavailable'
 export type GoogleOutcome = { ok: true; session: StaffSession } | { ok: false; kind: GoogleFailure }
 
 /** The code and state the provider sent back. They leave the address before anything else runs. */
@@ -20,7 +25,7 @@ export function takeCallbackParams(): CallbackParams {
   return {
     code: query.get('code'),
     state: query.get('state'),
-    providerError: query.has('error'),
+    providerError: query.get('error'),
   }
 }
 
@@ -93,7 +98,9 @@ export async function finishGoogleSignIn(
   stored: GoogleAttempt | null,
 ): Promise<GoogleOutcome> {
   const { code, state, providerError } = params
-  if (providerError || code === null || state === null) return { ok: false, kind: 'failed' }
+  if (providerError === 'access_denied') return { ok: false, kind: 'cancelled' }
+  if (providerError !== null || code === null || state === null)
+    return { ok: false, kind: 'failed' }
   if (stored === null || !sameText(stored.state, state)) return { ok: false, kind: 'failed' }
   return exchange(code, stored)
 }

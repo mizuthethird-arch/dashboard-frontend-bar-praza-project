@@ -1,26 +1,37 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLoaderData, useNavigate } from 'react-router'
 import { RATE_LIMIT_MESSAGE, UNAVAILABLE_MESSAGE } from './api'
 import { announceAuthEvent, dropHeldMove } from './auth-sync'
-import { PRIMARY_BUTTON } from './controls'
 import {
   GOOGLE_FAILED_MESSAGE,
-  GOOGLE_NO_ACCESS_MESSAGE,
   finishGoogleSignIn,
   takeAttempt,
   type CallbackParams,
   type GoogleFailure,
   type GoogleOutcome,
 } from './google-callback'
+import { googleSettings } from './google-config'
+import { goToGoogle } from './google-sign-in'
+import { GoogleCancelled, GoogleFailed, GoogleNoAccess, GoogleReturning } from './GoogleScreens'
 import { homeFor } from './magic-route'
 import { LOGIN_ROUTE } from './routes'
 import { goSignedIn } from './sign-in-transition'
 
-const FAILURE_COPY: Record<GoogleFailure, { title: string; action: string }> = {
-  'no-access': { title: GOOGLE_NO_ACCESS_MESSAGE, action: 'Volver al inicio de sesión' },
+const FAILURE_COPY: Record<
+  Exclude<GoogleFailure, 'cancelled' | 'no-access'>,
+  { title: string; action: string }
+> = {
   failed: { title: GOOGLE_FAILED_MESSAGE, action: 'Inténtalo de nuevo' },
   unavailable: { title: UNAVAILABLE_MESSAGE, action: 'Volver al inicio de sesión' },
   'rate-limited': { title: RATE_LIMIT_MESSAGE, action: 'Volver al inicio de sesión' },
+}
+
+function Frame({ children }: { children: ReactNode }) {
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-paper px-4 font-body text-ink">
+      {children}
+    </main>
+  )
 }
 
 // Google sends the visitor back here. The attempt is checked and the code exchanged once; a
@@ -30,6 +41,7 @@ export function GoogleCallbackRoute() {
   const navigate = useNavigate()
   const [failure, setFailure] = useState<GoogleFailure | null>(null)
   const started = useRef(false)
+  const headingRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
     if (started.current) return
@@ -46,29 +58,58 @@ export function GoogleCallbackRoute() {
     void finishGoogleSignIn(params, takeAttempt()).then(settle)
   }, [params, navigate])
 
+  useEffect(() => {
+    if (failure !== null) headingRef.current?.focus()
+  }, [failure])
+
+  // A new Google sign-in from this page; without Google settings the login page takes over.
+  const retryGoogle = async () => {
+    const google = googleSettings()
+    const leaving =
+      google !== null &&
+      (await goToGoogle(google, window.location.origin, (url) => window.location.assign(url)))
+    if (!leaving) navigate(LOGIN_ROUTE, { replace: true })
+  }
+
   if (failure === null) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center bg-paper px-4 font-body text-ink">
-        <p role="status" className="[font:var(--text-heading)]">
-          Entrando…
-        </p>
-      </main>
+      <Frame>
+        <GoogleReturning headingRef={headingRef} />
+      </Frame>
+    )
+  }
+  if (failure === 'cancelled') {
+    return (
+      <Frame>
+        <GoogleCancelled
+          headingRef={headingRef}
+          onRetry={() => void retryGoogle()}
+          onOptions={() => navigate(LOGIN_ROUTE, { replace: true })}
+        />
+      </Frame>
+    )
+  }
+  if (failure === 'no-access') {
+    return (
+      <Frame>
+        <GoogleNoAccess
+          headingRef={headingRef}
+          onRetry={() => void retryGoogle()}
+          onEmail={() => navigate(LOGIN_ROUTE, { replace: true, state: { start: 'email' } })}
+        />
+      </Frame>
     )
   }
 
   const copy = FAILURE_COPY[failure]
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-paper px-4 font-body text-ink">
-      <h1 tabIndex={-1} className="text-center [font:var(--text-heading)] outline-none">
-        {copy.title}
-      </h1>
-      <button
-        type="button"
-        className={PRIMARY_BUTTON}
-        onClick={() => navigate(LOGIN_ROUTE, { replace: true })}
-      >
-        {copy.action}
-      </button>
-    </main>
+    <Frame>
+      <GoogleFailed
+        headingRef={headingRef}
+        title={copy.title}
+        action={copy.action}
+        onAction={() => navigate(LOGIN_ROUTE, { replace: true })}
+      />
+    </Frame>
   )
 }

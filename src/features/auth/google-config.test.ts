@@ -1,7 +1,20 @@
-import { describe, expect, it } from 'vitest'
-import { googleConfig } from './google-config'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { googleConfig, googleSettings } from './google-config'
 
 const AUTHORIZE = 'https://idp.example.test/oauth2/authorize'
+
+describe('googleSettings', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('reads the authorize URL and the client id from this build by name', () => {
+    vi.stubEnv('VITE_GOOGLE_AUTHORIZE_URL', AUTHORIZE)
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client-1')
+
+    expect(googleSettings()).toEqual({ authorizeUrl: AUTHORIZE, clientId: 'client-1' })
+  })
+})
 
 describe('googleConfig', () => {
   it('is off when neither variable is set', () => {

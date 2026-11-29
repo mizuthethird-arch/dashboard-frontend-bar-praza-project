@@ -21,7 +21,7 @@ const pwa = VitePWA({
   manifest: false,
   workbox: {
     // A magic or reset link carries its token: it is always fetched, never served from cache.
-    navigateFallbackDenylist: [/\/api\//, /\/auth\/magic/, /\/auth\/reset/],
+    navigateFallbackDenylist: [/\/api\//, /\/auth\/magic/, /\/auth\/reset/, /\/auth\/google/],
     // A worker never sees WebSocket traffic; the console socket path is under /api/ as well.
     runtimeCaching: [
       { urlPattern: ({ url }) => url.pathname.includes('/api/'), handler: 'NetworkOnly' },

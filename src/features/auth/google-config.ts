@@ -19,6 +19,14 @@ function isSecureEndpoint(url: URL): boolean {
 }
 
 /** The Google sign-in settings, or null when the button must stay off. */
+export function googleSettings(): GoogleConfig | null {
+  return googleConfig({
+    VITE_GOOGLE_AUTHORIZE_URL: import.meta.env.VITE_GOOGLE_AUTHORIZE_URL,
+    VITE_GOOGLE_CLIENT_ID: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+  })
+}
+
+/** The Google sign-in settings from an env object, or null when the button must stay off. */
 export function googleConfig(env: GoogleEnv): GoogleConfig | null {
   const clientId = env.VITE_GOOGLE_CLIENT_ID
   const endpoint = env.VITE_GOOGLE_AUTHORIZE_URL
