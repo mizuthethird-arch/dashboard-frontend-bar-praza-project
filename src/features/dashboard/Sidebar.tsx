@@ -6,13 +6,19 @@ import type { Me } from './api/contracts'
 
 const LOGO = `${import.meta.env.BASE_URL}brand/logo-praza.png`
 
-function NavEntry({ item }: { item: NavItem }) {
+const CURRENT_LINK =
+  'flex items-center bg-naranja px-4 py-[var(--sidebar-space)] text-left text-on-naranja [font:var(--text-price)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
+const LINK =
+  'flex items-center px-4 py-[var(--sidebar-space)] text-left text-on-band [font:var(--text-price)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
+
+function NavEntry({ item, current }: { item: NavItem; current: string }) {
   if (item.href) {
+    const isCurrent = item.href === current
     return (
       <a
         href={item.href}
-        aria-current="page"
-        className="flex items-center bg-naranja px-4 py-[var(--sidebar-space)] text-left text-on-naranja [font:var(--text-price)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band"
+        aria-current={isCurrent ? 'page' : undefined}
+        className={isCurrent ? CURRENT_LINK : LINK}
       >
         <span>{item.label}</span>
       </a>
@@ -28,14 +34,16 @@ function NavEntry({ item }: { item: NavItem }) {
 
 /**
  * The sidebar: the logo, the sections the visitor may see, and the signed-in visitor with sign-out.
- * Only Resumen is live; the other items are shown inactive until their page exists.
+ * The page the visitor is on is marked by `current`. Items without a page are shown inactive.
  */
 export function Sidebar({
+  current,
   me,
   meFailed = false,
   onRetryMe,
   onLogout,
 }: {
+  current: string
   me: Me | undefined
   meFailed?: boolean
   onRetryMe?: () => void
@@ -58,7 +66,7 @@ export function Sidebar({
       </a>
       <nav aria-label="Principal" className="mt-[var(--sidebar-space)] flex flex-col gap-1">
         {main.map((item) => (
-          <NavEntry key={item.key} item={item} />
+          <NavEntry key={item.key} item={item} current={current} />
         ))}
       </nav>
       <nav
@@ -66,7 +74,7 @@ export function Sidebar({
         className="mt-auto flex flex-col gap-1 border-t border-on-band/30 pt-[var(--sidebar-space)]"
       >
         {bar.map((item) => (
-          <NavEntry key={item.key} item={item} />
+          <NavEntry key={item.key} item={item} current={current} />
         ))}
       </nav>
       <div className="mt-[var(--sidebar-space)] flex flex-col gap-1 border-t border-on-band/30 px-4 pt-[var(--sidebar-space)] pb-[var(--sidebar-space)] [font:var(--text-small)]">

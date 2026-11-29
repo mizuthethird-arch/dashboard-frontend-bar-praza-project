@@ -1,4 +1,5 @@
-export type ApiErrorKind = 'unauthorized' | 'forbidden' | 'network' | 'server' | 'contract'
+export type ApiErrorKind =
+  'unauthorized' | 'forbidden' | 'network' | 'server' | 'contract' | 'invalid' | 'rate-limited'
 
 /** A failed call. Its message is fixed per kind: the server's own text never reaches the page. */
 export class ApiError extends Error {
@@ -17,4 +18,6 @@ const MESSAGES: Record<ApiErrorKind, string> = {
   network: 'No pudimos conectar con el servidor.',
   server: 'El servidor no ha podido responder.',
   contract: 'La respuesta del servidor no es válida.',
+  invalid: 'Revisa los datos del dispositivo.',
+  'rate-limited': 'Demasiados intentos. Vuelve a intentarlo más tarde.',
 }

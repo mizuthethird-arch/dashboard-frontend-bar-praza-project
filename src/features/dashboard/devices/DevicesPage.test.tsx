@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { DevicesPage } from './DevicesPage'
-import { DashboardServices, type DashboardServicesValue } from '../dashboard/api/services'
-import { createDashboardApi } from '../dashboard/api/client'
-import { DEVICES_ROUTE, LOGIN_ROUTE } from '../auth/routes'
+import { DashboardServices, type DashboardServicesValue } from '../api/services'
+import { createDashboardApi } from '../api/client'
+import { DEVICES_ROUTE, LOGIN_ROUTE } from '../../auth/routes'
 
 type Call = { method: string; path: string; body?: unknown }
 type Answer = (call: Call) => Response | Promise<Response>
@@ -241,9 +241,7 @@ describe('the devices page', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(screen.queryByText('Tablet barra')).toBeNull()
     expect(screen.getByText('Móvil de Xoán')).toBeTruthy()
-    expect(calls.find((call) => call.method === 'DELETE')?.path).toBe(
-      `/api/v1/devices/${ID}`,
-    )
+    expect(calls.find((call) => call.method === 'DELETE')?.path).toBe(`/api/v1/devices/${ID}`)
   })
 
   it('sends one disconnect however many times the confirmation is pressed while it runs', async () => {

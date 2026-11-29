@@ -25,6 +25,9 @@ export const SWITCH_ROUTE = '/switch'
 // The screen where a tablet is paired with the six-digit code its panel shows. Public: the tablet is not signed in yet.
 export const PAIR_ROUTE = '/pair'
 
+// The settings page where the venue's tablets and phones are listed, disconnected and paired. Signed-in only.
+export const DEVICES_ROUTE = '/ajustes/dispositivos'
+
 // The screen where a visitor sets their PIN: the first time, after a forgot-PIN link, or from the menu.
 export const PIN_NEW_ROUTE = '/staff/pin/new'
 
@@ -34,4 +37,5 @@ export const PROTECTED_ROUTES = [
   CONSOLE_ROUTE,
   PIN_NEW_ROUTE,
   SWITCH_ROUTE,
+  DEVICES_ROUTE,
 ] as const

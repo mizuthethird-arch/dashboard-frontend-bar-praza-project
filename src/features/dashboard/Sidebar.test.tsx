@@ -108,7 +108,13 @@ describe('the sidebar footer', () => {
   })
 
   it('shows a name with markup in it as plain text', () => {
-    render(<Sidebar current={DASHBOARD_ROUTE} me={{ ...OWNER, displayName: '<b>Ana</b>' }} onLogout={() => {}} />)
+    render(
+      <Sidebar
+        current={DASHBOARD_ROUTE}
+        me={{ ...OWNER, displayName: '<b>Ana</b>' }}
+        onLogout={() => {}}
+      />,
+    )
 
     expect(screen.getByText('<b>Ana</b>')).toBeTruthy()
   })

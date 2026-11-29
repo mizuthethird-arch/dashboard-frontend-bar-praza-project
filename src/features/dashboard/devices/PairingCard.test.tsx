@@ -88,7 +88,9 @@ describe('the pairing card', () => {
 
   it('shows a code that expired before it arrived as expired at once', async () => {
     useFakeClock(NOW)
-    stubApi(() => json(201, { code: '482917', expires_at: new Date(Date.now() - 1000).toISOString() }))
+    stubApi(() =>
+      json(201, { code: '482917', expires_at: new Date(Date.now() - 1000).toISOString() }),
+    )
     renderCard()
 
     await typeAndGenerate()

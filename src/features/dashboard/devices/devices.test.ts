@@ -178,7 +178,10 @@ describe('revokeDevice', () => {
   it('refuses an id that is not a uuid before any call is made', async () => {
     const calls = stubApi(() => new Response(null, { status: 204 }))
 
-    expect(await revokeDevice('../devices')).toMatchObject({ ok: false, error: { kind: 'invalid' } })
+    expect(await revokeDevice('../devices')).toMatchObject({
+      ok: false,
+      error: { kind: 'invalid' },
+    })
     expect(calls).toHaveLength(0)
   })
 
@@ -253,9 +256,10 @@ describe('createPairingCode', () => {
   it('refuses a kind the page cannot pair before any call is made', async () => {
     const calls = stubApi(() => json(201, ISSUED))
 
-    expect(
-      await createPairingCode('bar_tablet' as PairingKind, 'Barra'),
-    ).toMatchObject({ ok: false, error: { kind: 'invalid' } })
+    expect(await createPairingCode('bar_tablet' as PairingKind, 'Barra')).toMatchObject({
+      ok: false,
+      error: { kind: 'invalid' },
+    })
     expect(calls).toHaveLength(0)
   })
 

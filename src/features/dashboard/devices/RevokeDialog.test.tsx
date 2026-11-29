@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { ApiError } from '../../shared/api/errors'
+import { ApiError } from '../../../shared/api/errors'
 import { RevokeDialog } from './RevokeDialog'
 
 afterEach(cleanup)
