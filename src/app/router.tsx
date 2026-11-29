@@ -15,10 +15,12 @@ import {
   OLD_LOGIN_ROUTES,
   PIN_NEW_ROUTE,
   PROTECTED_ROUTES,
+  SWITCH_ROUTE,
 } from '../features/auth/routes'
 import { loginEntry, requireSession } from '../features/auth/session'
 import { ConsolePage } from '../features/console/ConsolePage'
 import { PinNewRoute } from '../features/auth/PinNewRoute'
+import { SwitchRoute } from '../features/auth/SwitchRoute'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
@@ -30,6 +32,7 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [DASHBOARD_ROUTE]: <DashboardPage />,
   [CONSOLE_ROUTE]: <ConsolePage />,
   [PIN_NEW_ROUTE]: <PinNewRoute />,
+  [SWITCH_ROUTE]: <SwitchRoute />,
 }
 
 export const routes: RouteObject[] = [

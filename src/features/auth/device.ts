@@ -26,7 +26,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 const isText = (value: unknown): value is string => typeof value === 'string' && value !== ''
 
-function parseDate(value: unknown): Date | null {
+export function parseDate(value: unknown): Date | null {
   if (!isText(value)) return null
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? null : date
@@ -34,6 +34,13 @@ function parseDate(value: unknown): Date | null {
 
 // A rate limit never keeps the keypad off longer than an hour, whatever the header says.
 const MAX_RETRY_SECONDS = 3600
+
+// The seconds a refused call asks the page to wait, from its Retry-After header.
+export function retryAfterSeconds(response: Response): number {
+  const seconds = Number(response.headers.get('Retry-After'))
+  const usable = Number.isFinite(seconds) && seconds > 0
+  return usable ? Math.min(Math.ceil(seconds), MAX_RETRY_SECONDS) : 60
+}
 
 // The name a device gets before anyone has named it.
 const UNNAMED_DEVICE = 'Este navegador'
@@ -98,10 +105,7 @@ export async function pinSignIn(pin: string): Promise<PinOutcome> {
     }
   }
   if (response.status === 429) {
-    const seconds = Number(response.headers.get('Retry-After'))
-    const usable = Number.isFinite(seconds) && seconds > 0
-    const retryAfterSeconds = usable ? Math.min(Math.ceil(seconds), MAX_RETRY_SECONDS) : 60
-    return { ok: false, kind: 'rate-limited', retryAfterSeconds }
+    return { ok: false, kind: 'rate-limited', retryAfterSeconds: retryAfterSeconds(response) }
   }
   if (response.status === 401) {
     if (errorCode(body) === 'device_revoked') return { ok: false, kind: 'revoked' }
