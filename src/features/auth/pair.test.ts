@@ -61,6 +61,13 @@ describe('pairDevice', () => {
     expect(calls[0].path).not.toContain('482917')
   })
 
+  it('does not call the API for a code that is not six digits', async () => {
+    const calls = stubApi(() => json(201, PAIRED))
+
+    expect(await pairDevice('48291')).toEqual({ ok: false, kind: 'invalid' })
+    expect(calls).toHaveLength(0)
+  })
+
   it('gives the name of the paired device', async () => {
     stubApi(() => json(201, PAIRED))
 

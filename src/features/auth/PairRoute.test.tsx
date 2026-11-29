@@ -140,6 +140,26 @@ describe('the pairing screen at /pair', () => {
     expect(codes).toEqual(['482917'])
   })
 
+  it('fills the boxes with a paste shorter than six digits, and sends nothing yet', async () => {
+    const { codes } = stubPair()
+    renderPair()
+
+    fireEvent.paste(document, { clipboardData: { getData: () => '482' } })
+
+    expect(await entered(3)).toBeTruthy()
+    expect(codes).toEqual([])
+  })
+
+  it('ignores a paste that carries no clipboard data', async () => {
+    const { codes } = stubPair()
+    renderPair()
+
+    fireEvent.paste(document)
+
+    expect(await entered(0)).toBeTruthy()
+    expect(codes).toEqual([])
+  })
+
   it('ignores a paste with no digits', async () => {
     const { codes } = stubPair()
     renderPair()
@@ -233,6 +253,20 @@ describe('the pairing screen at /pair', () => {
     fireEvent.keyDown(document, { key: '1' })
     answer(json(201, PAIRED))
 
+    expect(await screen.findByRole('heading', { name: 'Tablet vinculada' })).toBeTruthy()
+    expect(codes).toEqual(['482917'])
+  })
+
+  it('ignores a paste while a code is being checked', async () => {
+    let answer: (response: Response) => void = () => {}
+    const { codes } = stubPair(() => new Promise<Response>((resolve) => (answer = resolve)))
+    renderPair()
+
+    tap('482917')
+    await screen.findByText('Vinculando…')
+    fireEvent.paste(document, { clipboardData: { getData: () => '111111' } })
+
+    answer(json(201, PAIRED))
     expect(await screen.findByRole('heading', { name: 'Tablet vinculada' })).toBeTruthy()
     expect(codes).toEqual(['482917'])
   })

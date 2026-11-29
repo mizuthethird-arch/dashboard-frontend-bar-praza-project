@@ -1,0 +1,49 @@
+import { attempt } from '../../shared/api/http'
+import { isRecord, retryAfterSeconds } from './device'
+
+// The pairing call: the six digits the panel shows, in the body. The device cookie comes back
+// with the answer; the page never reads a token and never keeps the code.
+export const PAIR_PATH = '/api/v1/devices/pair'
+export const PAIR_CODE_LENGTH = 6
+
+const PAIR_CODE = /^[0-9]{6}$/
+const MAX_NAME_LENGTH = 120
+// The name a tablet gets when nobody has named it yet.
+const UNNAMED_TABLET = 'Esta tablet'
+
+export function isPairCode(value: string): boolean {
+  return PAIR_CODE.test(value)
+}
+
+export type PairOutcome =
+  | { ok: true; deviceName: string }
+  | { ok: false; kind: 'invalid' | 'expired' | 'network' | 'server' }
+  | { ok: false; kind: 'rate-limited'; retryAfterSeconds: number }
+
+export async function pairDevice(code: string): Promise<PairOutcome> {
+  if (!isPairCode(code)) return { ok: false, kind: 'invalid' }
+  const response = await attempt(PAIR_PATH, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  })
+  if (response === 'network' || response === 'timeout') return { ok: false, kind: 'network' }
+  if (response.status === 201) return pairedOutcome(response)
+  if (response.status === 400) return { ok: false, kind: 'invalid' }
+  if (response.status === 410) return { ok: false, kind: 'expired' }
+  if (response.status === 429) {
+    return { ok: false, kind: 'rate-limited', retryAfterSeconds: retryAfterSeconds(response) }
+  }
+  return { ok: false, kind: 'server' }
+}
+
+async function pairedOutcome(response: Response): Promise<PairOutcome> {
+  const body = await response.json().catch(() => undefined)
+  if (!isRecord(body) || !isRecord(body.device)) return { ok: false, kind: 'server' }
+  return { ok: true, deviceName: nameOf(body.device.name) }
+}
+
+function nameOf(name: unknown): string {
+  const usable = typeof name === 'string' && name !== '' && name.length <= MAX_NAME_LENGTH
+  return usable ? name : UNNAMED_TABLET
+}

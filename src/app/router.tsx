@@ -3,6 +3,7 @@ import { LoginRoute } from '../features/auth/LoginRoute'
 import { MagicLinkRoute } from '../features/auth/MagicLinkRoute'
 import { ResetRoute } from '../features/auth/ResetRoute'
 import { InviteRoute } from '../features/auth/InviteRoute'
+import { PairRoute } from '../features/auth/PairRoute'
 import { magicLinkLoader } from '../features/auth/magic-route'
 import type { ReactNode } from 'react'
 import {
@@ -13,6 +14,7 @@ import {
   LOGIN_ROUTE,
   MAGIC_LINK_ROUTE,
   OLD_LOGIN_ROUTES,
+  PAIR_ROUTE,
   PIN_NEW_ROUTE,
   PROTECTED_ROUTES,
   SWITCH_ROUTE,
@@ -66,6 +68,8 @@ export const routes: RouteObject[] = [
     loader: magicLinkLoader,
     HydrateFallback: () => null,
   },
+  // The tablet pairing screen. Public, as the tablet is not signed in yet.
+  { path: PAIR_ROUTE, element: <PairRoute /> },
   // The addresses the login used to have keep working.
   ...OLD_LOGIN_ROUTES.map((path) => ({ path, element: <Navigate to={LOGIN_ROUTE} replace /> })),
   /**
