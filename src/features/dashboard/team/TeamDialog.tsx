@@ -19,7 +19,11 @@ export function TeamDialog({
   const panel = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    const opener = document.activeElement
     panel.current?.focus()
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+    }
   }, [])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

@@ -37,18 +37,17 @@ describe('the focus around the team dialogs', () => {
     expect(document.activeElement).not.toBe(panel)
   })
 
-  it('wraps Tab from the last field or button back to the first control', async () => {
+  it('wraps Tab from the last button back to the first control', async () => {
     stubTeamApi({ staff: [ANTIA, IAGO] })
     renderTeam()
     await screen.findByText('Antía Varela')
     fireEvent.click(screen.getAllByRole('button', { name: 'Invitar persona' })[0])
     const panel = screen.getByRole('dialog', { name: 'Invitar persona' })
-    const name = screen.getByLabelText('Nombre y apellidos')
-    name.focus()
+    const last = screen.getByRole('button', { name: 'Enviar invitación' })
+    last.focus()
 
-    fireEvent.keyDown(panel, { key: 'Tab', shiftKey: true })
+    fireEvent.keyDown(panel, { key: 'Tab' })
 
-    expect(document.activeElement).not.toBe(name)
-    expect(panel.contains(document.activeElement)).toBe(true)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cerrar' }))
   })
 })
