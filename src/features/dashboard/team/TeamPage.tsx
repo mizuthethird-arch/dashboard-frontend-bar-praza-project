@@ -54,7 +54,7 @@ export function TeamPage() {
   const endSession = () => setSessionEnded(true)
 
   return (
-    <StaffShell current={TEAM_ROUTE} me={me} compact={compact}>
+    <StaffShell current={TEAM_ROUTE} me={me} compact={compact} needs="staff.manage">
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pt-6 pb-10 md:px-8 md:pt-8">
         <SettingsSubnav current={TEAM_ROUTE} />
 

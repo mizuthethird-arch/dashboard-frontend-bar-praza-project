@@ -17,11 +17,14 @@ export function StaffShell({
   current,
   me,
   compact,
+  needs,
   children,
 }: {
   current: string
   me: Resource<Me>
   compact: boolean
+  /** The permission the page needs. A visitor who lacks it sees "Sin acceso" instead of the page. */
+  needs?: string
   children: ReactNode
 }) {
   const navigate = useNavigate()
@@ -52,6 +55,9 @@ export function StaffShell({
     announceAuthEvent('logout')
     navigate(LOGIN_ROUTE, { replace: true })
   }
+
+  const denied =
+    needs !== undefined && me.data !== undefined && !me.data.permissions.includes(needs)
 
   const sidebar = (
     <Sidebar
@@ -115,7 +121,7 @@ export function StaffShell({
         </div>
       )}
 
-      {children}
+      {denied ? <NoAccess /> : children}
 
       {signOutFailed && (
         <Toast
@@ -124,5 +130,17 @@ export function StaffShell({
         />
       )}
     </div>
+  )
+}
+
+function NoAccess() {
+  return (
+    <main className="flex flex-col items-start gap-4 p-8">
+      <h1 className="[font:var(--text-display-m)] uppercase">Sin acceso</h1>
+      <p>Tu rol no puede abrir esta página.</p>
+      <a href={DASHBOARD_ROUTE} className="underline">
+        Volver al resumen
+      </a>
+    </main>
   )
 }

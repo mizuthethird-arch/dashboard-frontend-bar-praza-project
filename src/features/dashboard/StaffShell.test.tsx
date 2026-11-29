@@ -16,6 +16,28 @@ const LOADED: Resource<Me> = {
   update: () => undefined,
 }
 
+function renderGuarded(permissions: string[], needs: string, loading = false) {
+  const me: Resource<Me> = loading
+    ? { ...LOADED, data: undefined, loading: true }
+    : { ...LOADED, data: { ...ME, permissions } }
+  const router = createMemoryRouter(
+    [
+      {
+        path: DASHBOARD_ROUTE,
+        element: (
+          <StaffShell current={DASHBOARD_ROUTE} me={me} compact={false} needs={needs}>
+            <main>
+              <p>Contenido</p>
+            </main>
+          </StaffShell>
+        ),
+      },
+    ],
+    { initialEntries: [DASHBOARD_ROUTE] },
+  )
+  render(<RouterProvider router={router} />)
+}
+
 function renderShell(compact: boolean) {
   const router = createMemoryRouter(
     [
@@ -79,5 +101,29 @@ describe('the desktop frame of the signed-in pages', () => {
     expect(screen.getByRole('navigation', { name: 'Principal' })).toBeTruthy()
     expect(screen.getByText('Contenido')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Menú' })).toBeNull()
+  })
+})
+
+describe('a page that needs a permission', () => {
+  it('shows its content to a visitor who has the permission', () => {
+    renderGuarded(['staff.manage'], 'staff.manage')
+
+    expect(screen.getByText('Contenido')).toBeTruthy()
+  })
+
+  it('says there is no access, with a way back, to a visitor who lacks it', () => {
+    renderGuarded(['orders.view'], 'staff.manage')
+
+    expect(screen.queryByText('Contenido')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: 'Sin acceso' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Volver al resumen' }).getAttribute('href')).toBe(
+      DASHBOARD_ROUTE,
+    )
+  })
+
+  it('does not say there is no access while the visitor is still loading', () => {
+    renderGuarded([], 'staff.manage', true)
+
+    expect(screen.queryByRole('heading', { name: 'Sin acceso' })).toBeNull()
   })
 })

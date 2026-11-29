@@ -57,7 +57,7 @@ export function DevicesPage() {
   if (sessionEnded || unauthorized) return <Navigate to={LOGIN_ROUTE} replace />
 
   return (
-    <StaffShell current={DEVICES_ROUTE} me={me} compact={compact}>
+    <StaffShell current={DEVICES_ROUTE} me={me} compact={compact} needs="devices.manage">
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pt-6 pb-10 md:px-8 md:pt-8">
         <SettingsSubnav current={DEVICES_ROUTE} />
 
