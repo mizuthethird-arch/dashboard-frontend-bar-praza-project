@@ -31,8 +31,7 @@ export function renderRoles() {
 }
 
 /** The table row of a permission, named by its label. */
-export const permissionRow = (label: string) =>
-  screen.getByText(label).closest('tr') as HTMLElement
+export const permissionRow = (label: string) => screen.getByText(label).closest('tr') as HTMLElement
 
 /** Lets the pending requests finish, so the page has drawn their answers. */
 export async function settle() {

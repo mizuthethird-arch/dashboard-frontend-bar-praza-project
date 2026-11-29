@@ -1,4 +1,10 @@
-import { CONSOLE_ROUTE, DASHBOARD_ROUTE, DEVICES_ROUTE, TEAM_ROUTE } from '../auth/routes'
+import {
+  CONSOLE_ROUTE,
+  DASHBOARD_ROUTE,
+  DEVICES_ROUTE,
+  ROLES_ROUTE,
+  TEAM_ROUTE,
+} from '../auth/routes'
 
 /**
  * The sidebar items. An item with a route is live; the others are shown and inactive until their
@@ -28,7 +34,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: 'Personal y ajustes',
     group: 'main',
     href: TEAM_ROUTE,
-    pages: [TEAM_ROUTE, DEVICES_ROUTE],
+    pages: [TEAM_ROUTE, ROLES_ROUTE, DEVICES_ROUTE],
     anyOf: ['staff.manage', 'settings.manage'],
   },
   {

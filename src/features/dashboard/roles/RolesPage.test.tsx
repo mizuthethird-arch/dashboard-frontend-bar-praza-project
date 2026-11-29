@@ -35,9 +35,9 @@ describe('the roles page', () => {
     await openPage()
 
     expect(screen.getByText('Personal · 4 roles · 5 permisos')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Roles y permisos' }).getAttribute('aria-current')).toBe(
-      'page',
-    )
+    expect(
+      screen.getByRole('link', { name: 'Roles y permisos' }).getAttribute('aria-current'),
+    ).toBe('page')
     expect(screen.getByText('Personal y ajustes').closest('a')?.getAttribute('aria-current')).toBe(
       'page',
     )
@@ -133,6 +133,18 @@ describe('changing and saving the permissions', () => {
     expect(putCalls(api.calls)).toHaveLength(1)
   })
 
+  it('closes the saved notice when the visitor closes it', async () => {
+    await openPage()
+    fireEvent.click(toggleOf('Cancelar pedidos', 'Sala y barra'))
+    fireEvent.click(saveButton())
+    await settle()
+    expect(screen.getByText('Permisos guardados')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+
+    expect(screen.queryByText('Permisos guardados')).toBeNull()
+  })
+
   it('drops the unsaved changes and keeps the focus on Descartar', async () => {
     const api = await openPage()
     fireEvent.click(toggleOf('Cancelar pedidos', 'Sala y barra'))
@@ -184,7 +196,7 @@ describe('the roles page when the roles cannot be read', () => {
     stubRolesApi({ override: () => json(403, { error: { code: 'x', message: 'x' } }) })
     renderRoles()
 
-    expect(await screen.findByText('No tienes permiso para esta acción.')).toBeTruthy()
+    expect(await screen.findByText('No tienes permiso para ver los roles.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
   })
 
@@ -194,7 +206,9 @@ describe('the roles page when the roles cannot be read', () => {
       override: (call) => {
         if (call.path !== '/api/v1/roles') return undefined
         calls += 1
-        return calls === 1 ? json(500, { error: { code: 'x', message: 'Pila del servidor' } }) : undefined
+        return calls === 1
+          ? json(500, { error: { code: 'x', message: 'Pila del servidor' } })
+          : undefined
       },
     })
     renderRoles()
@@ -207,7 +221,9 @@ describe('the roles page when the roles cannot be read', () => {
   })
 
   it('sends the visitor to the sign-in when the session has ended on load', async () => {
-    stubRolesApi({ override: (call) => (call.path === '/api/v1/roles' ? json(401, {}) : undefined) })
+    stubRolesApi({
+      override: (call) => (call.path === '/api/v1/roles' ? json(401, {}) : undefined),
+    })
     const router = renderRoles()
 
     await screen.findByText('Login page')

@@ -23,7 +23,12 @@ export const PERMISSION_ROWS: PermissionRow[] = [
   { key: 'orders.cancel', label: 'Cancelar pedidos', group: 'Orders', owner_locked: false },
   { key: 'payments.refund', label: 'Devoluciones', group: 'Payments', owner_locked: true },
   { key: 'staff.manage', label: 'Gestionar personal', group: 'Admin', owner_locked: true },
-  { key: 'catalog.manage', label: 'Editar carta y precios', group: 'Management', owner_locked: false },
+  {
+    key: 'catalog.manage',
+    label: 'Editar carta y precios',
+    group: 'Management',
+    owner_locked: false,
+  },
 ]
 
 const LOCKED_KEYS = PERMISSION_ROWS.filter((row) => row.owner_locked).map((row) => row.key)
@@ -43,7 +48,13 @@ export const ROLE_ROWS: RoleRow[] = [
     is_system: true,
     permissions: ['orders.view', 'orders.cancel'],
   },
-  { id: KITCHEN_ROLE_ID, key: 'kitchen', name: 'Cocina', is_system: true, permissions: ['orders.view'] },
+  {
+    id: KITCHEN_ROLE_ID,
+    key: 'kitchen',
+    name: 'Cocina',
+    is_system: true,
+    permissions: ['orders.view'],
+  },
   {
     id: SHIFT_ROLE_ID,
     key: 'shift-evening',

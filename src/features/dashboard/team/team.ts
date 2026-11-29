@@ -4,6 +4,7 @@ import { isUuid } from '../../../shared/api/ids'
 import { isRecord, parseDate } from '../../auth/device'
 import { PIN_LENGTH } from '../../auth/pin-keys'
 import { MAX_EMAIL_LENGTH, validateEmail } from '../../auth/validation'
+import { rowsOf } from '../rows'
 
 export const TEAM_PATH = '/api/v1/staff'
 export const ROLES_PATH = '/api/v1/roles'
@@ -65,25 +66,6 @@ async function failureOf(response: Response): Promise<Failed> {
 
 const isName = (value: unknown): value is string =>
   typeof value === 'string' && value.trim() !== '' && value.length <= MAX_NAME_LENGTH
-
-// The rows of a list, or undefined when the list is not a list, or is over its cap, or a row is bad.
-function rowsOf<T extends { id: string }>(
-  body: unknown,
-  key: string,
-  max: number,
-  read: (row: unknown) => T | undefined,
-): T[] | undefined {
-  const rows = isRecord(body) ? body[key] : undefined
-  if (!Array.isArray(rows) || rows.length > max) return undefined
-  const items: T[] = []
-  for (const row of rows) {
-    const item = read(row)
-    if (item === undefined) return undefined
-    items.push(item)
-  }
-  const distinct = new Set(items.map((item) => item.id))
-  return distinct.size === items.length ? items : undefined
-}
 
 function toRole(value: unknown): Role | undefined {
   if (!isRecord(value)) return undefined
@@ -148,8 +130,8 @@ export async function loadTeam(): Promise<LoadOutcome> {
   const [staff, roles] = await Promise.all([readBody(TEAM_PATH), readBody(ROLES_PATH)])
   if (!staff.ok) return staff
   if (!roles.ok) return roles
-  const members = rowsOf(staff.body, 'staff', MAX_MEMBERS, toMember)
-  const catalog = rowsOf(roles.body, 'roles', MAX_ROLES, toCatalogRole)
+  const members = rowsOf(staff.body, 'staff', MAX_MEMBERS, toMember, (member) => member.id)
+  const catalog = rowsOf(roles.body, 'roles', MAX_ROLES, toCatalogRole, (role) => role.id)
   if (!members || !catalog) return failed('contract')
   return { ok: true, members, roles: catalog }
 }

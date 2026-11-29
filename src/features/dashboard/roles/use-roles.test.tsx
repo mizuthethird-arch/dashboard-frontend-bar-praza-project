@@ -112,12 +112,22 @@ describe('the roles the page draws', () => {
     })
   })
 
+  it('keeps the loading state when a role is replaced before the list arrives', () => {
+    stubLoads([() => new Promise<Response>(() => {})])
+    const { result } = renderHook(() => useRoles())
+
+    act(() =>
+      result.current.replace([
+        { id: FLOOR_ID, key: 'sala', name: 'Sala', system: true, permissions: [] },
+      ]),
+    )
+
+    expect(result.current.listing.status).toBe('loading')
+  })
+
   it('ignores an answer that comes after a newer load has started', async () => {
     const older = deferred<Response>()
-    stubLoads([
-      () => older.promise,
-      listAnswer([roleRow(KITCHEN_ID, 'Cocina')]),
-    ])
+    stubLoads([() => older.promise, listAnswer([roleRow(KITCHEN_ID, 'Cocina')])])
     const { result } = renderHook(() => useRoles())
     act(() => result.current.reload())
     await settle()

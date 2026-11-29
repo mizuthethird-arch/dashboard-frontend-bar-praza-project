@@ -2,6 +2,7 @@ import { useContext, useRef, useState } from 'react'
 import { Navigate } from 'react-router'
 import { LOGIN_ROUTE, TEAM_ROUTE } from '../../auth/routes'
 import { DashboardServices } from '../api/services'
+import { NoticeToast } from '../NoticeToast'
 import { StaffShell } from '../StaffShell'
 import { SettingsSubnav } from '../SettingsSubnav'
 import { useCompactLayout } from '../use-compact'
@@ -106,7 +107,7 @@ export function TeamPage() {
           onInvite={() => setDialog({ kind: 'invite' })}
         />
 
-        {notice && <NoticeToast notice={notice} onClose={() => setNotice(null)} />}
+        {notice && <NoticeToast {...noticeCopy(notice)} onClose={() => setNotice(null)} />}
       </main>
 
       {dialog.kind === 'invite' && (
@@ -163,25 +164,12 @@ export function TeamPage() {
   )
 }
 
-function NoticeToast({ notice, onClose }: { notice: Notice; onClose: () => void }) {
-  const title = notice.kind === 'invited' ? 'Invitación enviada' : 'PIN restablecido'
-  const text =
-    notice.kind === 'invited'
-      ? `${notice.name} recibirá el enlace en ${notice.email}.`
-      : `${notice.name} ya puede entrar con su nuevo PIN.`
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="fixed top-6 right-6 z-[var(--z-raised)] flex max-w-sm items-start gap-3 border-[length:var(--line-hair)] border-ink bg-band p-4 text-on-band shadow-block"
-    >
-      <div className="flex flex-col gap-1">
-        <span className="[font:var(--text-price)]">{title}</span>
-        <span className="[font:var(--text-small)]">{text}</span>
-      </div>
-      <button type="button" aria-label="Cerrar aviso" onClick={onClose} className="shrink-0 px-2">
-        ×
-      </button>
-    </div>
-  )
+function noticeCopy(notice: Notice): { title: string; text: string } {
+  if (notice.kind === 'invited') {
+    return {
+      title: 'Invitación enviada',
+      text: `${notice.name} recibirá el enlace en ${notice.email}.`,
+    }
+  }
+  return { title: 'PIN restablecido', text: `${notice.name} ya puede entrar con su nuevo PIN.` }
 }

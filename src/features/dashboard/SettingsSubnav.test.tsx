@@ -37,15 +37,15 @@ describe('the settings subnav', () => {
     expect(screen.getByRole('link', { name: 'Dispositivos' }).hasAttribute('aria-current')).toBe(
       false,
     )
-    expect(screen.getByRole('link', { name: 'Roles y permisos' }).hasAttribute('aria-current')).toBe(
-      false,
-    )
+    expect(
+      screen.getByRole('link', { name: 'Roles y permisos' }).hasAttribute('aria-current'),
+    ).toBe(false)
     unmount()
 
     render(<SettingsSubnav current={ROLES_ROUTE} />)
-    expect(screen.getByRole('link', { name: 'Roles y permisos' }).getAttribute('aria-current')).toBe(
-      'page',
-    )
+    expect(
+      screen.getByRole('link', { name: 'Roles y permisos' }).getAttribute('aria-current'),
+    ).toBe('page')
     expect(screen.getByRole('link', { name: 'Equipo' }).hasAttribute('aria-current')).toBe(false)
   })
 })

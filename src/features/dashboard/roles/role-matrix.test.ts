@@ -30,7 +30,12 @@ const REFUND: Permission = {
   group: 'Payments',
   ownerLocked: true,
 }
-const VIEW: Permission = { key: 'orders.view', label: 'Ver pedidos', group: 'Orders', ownerLocked: false }
+const VIEW: Permission = {
+  key: 'orders.view',
+  label: 'Ver pedidos',
+  group: 'Orders',
+  ownerLocked: false,
+}
 const CANCEL: Permission = {
   key: 'orders.cancel',
   label: 'Cancelar pedidos',

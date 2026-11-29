@@ -1,11 +1,12 @@
-import { DEVICES_ROUTE, TEAM_ROUTE } from '../auth/routes'
+import { DEVICES_ROUTE, ROLES_ROUTE, TEAM_ROUTE } from '../auth/routes'
 
 const LINKS = [
   { label: 'Equipo', href: TEAM_ROUTE },
+  { label: 'Roles y permisos', href: ROLES_ROUTE },
   { label: 'Dispositivos', href: DEVICES_ROUTE },
 ] as const
 
-/** The two settings pages, one tab each. The page the visitor is on is marked by `current`. */
+/** The settings pages, one tab each. The page the visitor is on is marked by `current`. */
 export function SettingsSubnav({ current }: { current: string }) {
   return (
     <nav aria-label="Subsecciones" className="flex flex-wrap border-b-2 border-ink">

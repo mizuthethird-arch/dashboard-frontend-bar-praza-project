@@ -31,7 +31,12 @@ const json = (status: number, body?: unknown) =>
 const ROLES_PATH = '/api/v1/roles'
 const ROLE_ID = '5b1c2d3e-0000-4000-8000-00000000000a'
 const OTHER_ROLE_ID = '5b1c2d3e-0000-4000-8000-00000000000b'
-const PERMISSION = { key: 'orders.view', label: 'Ver pedidos', group: 'Orders', owner_locked: false }
+const PERMISSION = {
+  key: 'orders.view',
+  label: 'Ver pedidos',
+  group: 'Orders',
+  owner_locked: false,
+}
 
 // A uuid for the n-th row of a long list, so no two rows share an id.
 const uuidOf = (n: number) => `6e5d0000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -113,6 +118,18 @@ describe('loading the roles', () => {
     expect(await loadRoles()).toMatchObject({ ok: false, error: { kind: 'contract' } })
   })
 
+  it('fails with a contract error when a role in the list is not an object', async () => {
+    stubApi(() => listAnswer(['floor']))
+
+    expect(await loadRoles()).toMatchObject({ ok: false, error: { kind: 'contract' } })
+  })
+
+  it('fails with a contract error when a catalogue row is not an object', async () => {
+    stubApi(() => listAnswer([roleRow()], ['orders.view']))
+
+    expect(await loadRoles()).toMatchObject({ ok: false, error: { kind: 'contract' } })
+  })
+
   it('fails with a contract error when there are more roles than the page draws', async () => {
     const roles = Array.from({ length: MAX_ROLES + 1 }, (_, index) =>
       roleRow({ id: uuidOf(index + 1) }),
@@ -175,7 +192,9 @@ describe('loading the roles', () => {
 
 describe('saving the permissions of one role', () => {
   it('sends the whole list once and answers with the role as the API now has it', async () => {
-    const calls = stubApi(() => json(200, roleRow({ permissions: ['orders.view', 'catalog.manage'] })))
+    const calls = stubApi(() =>
+      json(200, roleRow({ permissions: ['orders.view', 'catalog.manage'] })),
+    )
 
     const outcome = await saveRolePermissions(ROLE_ID, ['orders.view', 'catalog.manage'])
 
@@ -209,7 +228,10 @@ describe('saving the permissions of one role', () => {
   })
 
   it.each([
-    ['more keys than the cap', Array.from({ length: MAX_SAVED_PERMISSIONS + 1 }, (_, i) => `k${i}`)],
+    [
+      'more keys than the cap',
+      Array.from({ length: MAX_SAVED_PERMISSIONS + 1 }, (_, i) => `k${i}`),
+    ],
     ['an empty key', ['']],
     ['a key over the length cap', ['x'.repeat(65)]],
   ])('refuses a list with %s without calling the API', async (_, permissions) => {
