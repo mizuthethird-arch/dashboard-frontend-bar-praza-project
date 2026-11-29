@@ -61,9 +61,10 @@ export async function loginEntry() {
   return { device: await readDevice() }
 }
 
-// Ends the session on the API, which clears its cookies. The caller then leaves the
-// protected page with replace, so it is not in the history.
+// Ends the session on the API, which clears its cookies. A 401 means there is no session left,
+// which is what the caller wants. The caller then leaves the protected page with replace, so it is
+// not in the history.
 export async function endSession(): Promise<boolean> {
   const response = await send('/logout', { method: 'POST' })
-  return response !== null && response.ok
+  return response !== null && (response.ok || response.status === 401)
 }

@@ -128,4 +128,16 @@ describe('endSession', () => {
 
     await expect(endSession()).resolves.toBe(false)
   })
+
+  it('reports true when the API says the session is already over (401)', async () => {
+    stubApi(() => 401)
+
+    await expect(endSession()).resolves.toBe(true)
+  })
+
+  it('reports false for a server error', async () => {
+    stubApi(() => 500)
+
+    await expect(endSession()).resolves.toBe(false)
+  })
 })
