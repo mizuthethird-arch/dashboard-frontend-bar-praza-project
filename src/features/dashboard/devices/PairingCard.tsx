@@ -110,9 +110,9 @@ export function PairingCard({
           <p className="[font:var(--text-small)]">{`Caduca en ${countdownText(secondsLeft)}`}</p>
         </div>
       )}
-      {expired && (
-        <p className="[font:var(--text-small)] text-vino">El código ha caducado. Pide uno nuevo.</p>
-      )}
+      <p role="status" className={expired ? 'text-vino [font:var(--text-small)]' : 'sr-only'}>
+        {expired ? EXPIRED_NOTICE : shown ? 'Código generado' : ''}
+      </p>
       {error && (
         <p role="alert" className="[font:var(--text-small)] text-vino">
           {error.message}
@@ -121,6 +121,8 @@ export function PairingCard({
     </Block>
   )
 }
+
+const EXPIRED_NOTICE = 'El código ha caducado. Pide uno nuevo.'
 
 // The kind the select holds, or the one it held before when the value is not a kind the page makes.
 function pickedKind(value: string, previous: PairingKind): PairingKind {

@@ -21,6 +21,7 @@ export function DevicesPage() {
   const me = useResource(() => api.me())
   const { listing, reload, forget } = useDevices()
   const nameField = useRef<HTMLInputElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
   const [revoking, setRevoking] = useState<Device | null>(null)
   const [revokeBusy, setRevokeBusy] = useState(false)
   const [revokeError, setRevokeError] = useState<ApiError | null>(null)
@@ -31,12 +32,17 @@ export function DevicesPage() {
     setRevoking(device)
   }
 
+  const closeRevoke = () => {
+    setRevoking(null)
+    heading.current?.focus()
+  }
+
   const confirmRevoke = async (device: Device) => {
     setRevokeBusy(true)
     const outcome = await revokeDevice(device.id)
     setRevokeBusy(false)
     if (outcome.ok) {
-      setRevoking(null)
+      closeRevoke()
       forget(device.id)
       reload()
     } else if (outcome.error.kind === 'unauthorized') {
@@ -57,7 +63,11 @@ export function DevicesPage() {
             <p className="[font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase">
               Personal y ajustes
             </p>
-            <h1 className="[font:var(--text-display-m)] uppercase xl:[font:var(--text-display-l)]">
+            <h1
+              ref={heading}
+              tabIndex={-1}
+              className="[font:var(--text-display-m)] uppercase outline-none xl:[font:var(--text-display-l)]"
+            >
               Dispositivos
             </h1>
           </div>
@@ -82,7 +92,7 @@ export function DevicesPage() {
           busy={revokeBusy}
           error={revokeError}
           onConfirm={() => void confirmRevoke(revoking)}
-          onClose={() => setRevoking(null)}
+          onClose={closeRevoke}
         />
       )}
     </StaffShell>
