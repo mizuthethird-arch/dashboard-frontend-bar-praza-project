@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { switchPerson } from './switch-person'
+import { loadPeople, switchPerson } from './switch-person'
 
 const STAFF_ID = '0c7a2f4e-8d3b-4e7a-9f1c-2b5d6e8f0a13'
 const SWITCH_PATH = '/api/v1/staff/auth/switch'
+const PEOPLE_PATH = '/api/v1/staff/auth/people'
+const OTHER_ID = '5e1d0a6b-3c2f-4b8e-8a7d-9f0e1c2b3a48'
 
 const json = (status: number, body?: unknown, headers?: Record<string, string>) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status, headers })
@@ -176,5 +178,176 @@ describe('switchPerson answers', () => {
     )
 
     expect(await switchPerson(STAFF_ID, '1111')).toEqual({ ok: false, kind: 'failed' })
+  })
+})
+
+const person = (overrides: Record<string, unknown> = {}) => ({
+  id: STAFF_ID,
+  display_name: 'Iria',
+  role_name: 'Sala y barra',
+  is_self: true,
+  ...overrides,
+})
+
+const PERSON = {
+  id: STAFF_ID,
+  displayName: 'Iria',
+  roleName: 'Sala y barra',
+  isSelf: true,
+}
+
+describe('loadPeople request', () => {
+  it('gets the people with the cookies and no store cache', async () => {
+    const fetchMock = answerWith(json(200, { people: [] }))
+
+    await loadPeople()
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(String(url)).toBe(PEOPLE_PATH)
+    expect(init?.credentials).toBe('include')
+    expect(init?.cache).toBe('no-store')
+  })
+})
+
+describe('loadPeople answers', () => {
+  it('reads each person with the name, the role and whether it is the signed-in person', async () => {
+    answerWith(
+      json(200, {
+        people: [
+          person(),
+          person({ id: OTHER_ID, display_name: 'Uxía', role_name: 'Cocina', is_self: false }),
+        ],
+      }),
+    )
+
+    expect(await loadPeople()).toEqual({
+      ok: true,
+      people: [PERSON, { id: OTHER_ID, displayName: 'Uxía', roleName: 'Cocina', isSelf: false }],
+    })
+  })
+
+  it('reads an empty list as no one else to pick', async () => {
+    answerWith(json(200, { people: [] }))
+
+    expect(await loadPeople()).toEqual({ ok: true, people: [] })
+  })
+
+  it('keeps only the fields the screen uses', async () => {
+    answerWith(json(200, { people: [person({ email: 'iria@praza.es' })] }))
+
+    const outcome = await loadPeople()
+
+    expect(outcome).toEqual({ ok: true, people: [PERSON] })
+    expect(JSON.stringify(outcome)).not.toContain('iria@praza.es')
+  })
+
+  it('keeps a name of exactly the longest length and a hostile name as plain text', async () => {
+    const longest = 'A'.repeat(120)
+    const hostile = '<img src=x onerror=alert(1)>'
+    answerWith(
+      json(200, {
+        people: [
+          person({ display_name: longest }),
+          person({ id: OTHER_ID, display_name: hostile, is_self: false }),
+        ],
+      }),
+    )
+
+    const outcome = await loadPeople()
+
+    expect(outcome).toEqual({
+      ok: true,
+      people: [
+        { ...PERSON, displayName: longest },
+        { id: OTHER_ID, displayName: hostile, roleName: 'Sala y barra', isSelf: false },
+      ],
+    })
+  })
+
+  it.each([
+    ['no id', { id: undefined }],
+    ['an id that is not a staff id', { id: 'staff-iria' }],
+    ['an empty name', { display_name: '' }],
+    ['a blank name', { display_name: '   ' }],
+    ['a name that is not text', { display_name: 7 }],
+    ['a name longer than 120 characters', { display_name: 'A'.repeat(121) }],
+    ['no role', { role_name: undefined }],
+    ['a role longer than 32 characters', { role_name: 'R'.repeat(33) }],
+    ['a self flag that is not a boolean', { is_self: 'yes' }],
+    ['a row that is not an object', 'Iria'],
+  ])('fails the whole list when a row has %s', async (_label, change) => {
+    const row = typeof change === 'string' ? change : { ...person(), ...change }
+    answerWith(json(200, { people: [person({ id: OTHER_ID, is_self: false }), row] }))
+
+    expect(await loadPeople()).toEqual({ ok: false, kind: 'failed' })
+  })
+
+  it('fails when the same person is listed twice', async () => {
+    answerWith(json(200, { people: [person(), person()] }))
+
+    expect(await loadPeople()).toEqual({ ok: false, kind: 'failed' })
+  })
+
+  it('fails when the list is longer than 100 people', async () => {
+    const people = Array.from({ length: 101 }, (_, index) =>
+      person({ id: `0c7a2f4e-8d3b-4e7a-9f1c-${String(index).padStart(12, '0')}` }),
+    )
+    answerWith(json(200, { people }))
+
+    expect(await loadPeople()).toEqual({ ok: false, kind: 'failed' })
+  })
+
+  it.each([
+    ['no people key', {}],
+    ['people that is not a list', { people: PERSON }],
+    ['a body that is not an object', ['Iria']],
+    ['a null body', null],
+  ])('fails on %s', async (_label, body) => {
+    answerWith(json(200, body))
+
+    expect(await loadPeople()).toEqual({ ok: false, kind: 'failed' })
+  })
+
+  it('fails when the body is not JSON', async () => {
+    answerWith(new Response('<html>', { status: 200 }))
+
+    expect(await loadPeople()).toEqual({ ok: false, kind: 'failed' })
+  })
+
+  it.each([401, 403])('ends the session on %i', async (status) => {
+    answerWith(json(status, { error: { code: 'session_expired', message: 'Expired' } }))
+
+    expect(await loadPeople()).toEqual({ ok: false, kind: 'session-ended' })
+  })
+
+  it.each([
+    ['a server error', () => json(500, { error: { code: 'internal', message: 'boom' } })],
+    ['a rate limit', () => json(429, undefined, { 'Retry-After': '30' })],
+  ])('fails on %s', async (_label, answer) => {
+    answerWith(answer())
+
+    expect(await loadPeople()).toEqual({ ok: false, kind: 'failed' })
+  })
+
+  it('fails when the API cannot be reached', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch')
+      }),
+    )
+
+    expect(await loadPeople()).toEqual({ ok: false, kind: 'failed' })
+  })
+
+  it('fails when the API does not answer in time', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new DOMException('timed out', 'TimeoutError')
+      }),
+    )
+
+    expect(await loadPeople()).toEqual({ ok: false, kind: 'failed' })
   })
 })

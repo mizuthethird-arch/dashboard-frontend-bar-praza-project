@@ -19,8 +19,16 @@ export const RESET_ROUTE = '/auth/reset'
 // The address a staff invitation link opens: the token is in its fragment, as for a reset link.
 export const INVITE_ROUTE = '/auth/invite'
 
+// The shared tablet's list of people, where the next person signs in with their PIN. Signed-in only.
+export const SWITCH_ROUTE = '/switch'
+
 // The screen where a visitor sets their PIN: the first time, after a forgot-PIN link, or from the menu.
 export const PIN_NEW_ROUTE = '/staff/pin/new'
 
 /** Every page behind the sign-in. The router's guard route and the tab sync's routing rule both read this list. */
-export const PROTECTED_ROUTES = [DASHBOARD_ROUTE, CONSOLE_ROUTE, PIN_NEW_ROUTE] as const
+export const PROTECTED_ROUTES = [
+  DASHBOARD_ROUTE,
+  CONSOLE_ROUTE,
+  PIN_NEW_ROUTE,
+  SWITCH_ROUTE,
+] as const

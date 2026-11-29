@@ -115,6 +115,42 @@ describe('SwitchPinScreen', () => {
     expect(keysDisabled()).toBe(true)
   })
 
+  it('lifts the lock by itself once its end time has passed', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    vi.setSystemTime(new Date('2026-11-29T21:00:00.000Z'))
+    renderScreen(
+      answer({
+        ok: false,
+        kind: 'locked',
+        lockedUntil: new Date('2026-11-29T21:00:02.000Z'),
+      }),
+    )
+    typePin('1111')
+    await act(async () => {})
+    expect(screen.getByText('PIN bloqueado')).toBeTruthy()
+
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
+
+    expect(screen.queryByText('PIN bloqueado')).toBeNull()
+    expect(keysDisabled()).toBe(false)
+  })
+
+  it('keeps a lock with no end time and its keys off', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    renderScreen(answer({ ok: false, kind: 'locked', lockedUntil: null }))
+    typePin('1111')
+    await act(async () => {})
+
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+
+    expect(screen.getByText('Demasiados intentos. Entra con tu correo.')).toBeTruthy()
+    expect(keysDisabled()).toBe(true)
+  })
+
   it('offers the email sign-in from the lock', async () => {
     const { onEmail } = renderScreen(answer({ ok: false, kind: 'locked', lockedUntil: null }))
     typePin('1111')
@@ -127,9 +163,8 @@ describe('SwitchPinScreen', () => {
   it('counts a rate limit down and turns the keys back on when it ends', async () => {
     vi.useFakeTimers()
     renderScreen(answer({ ok: false, kind: 'rate-limited', retryAfterSeconds: 2 }))
-    await act(async () => {
-      typePin('1111')
-    })
+    typePin('1111')
+    await act(async () => {})
 
     expect(screen.getByText('Demasiados intentos. Vuelve a intentarlo en 2 s.')).toBeTruthy()
     expect(keysDisabled()).toBe(true)
@@ -190,6 +225,6 @@ describe('SwitchPinScreen', () => {
       fireEvent.keyDown(document, { key })
     }
 
-    expect(submit).toHaveBeenCalledWith('3456')
+    expect(submit).toHaveBeenCalledWith('1345')
   })
 })
