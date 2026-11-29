@@ -223,6 +223,17 @@ describe('the devices page', () => {
     expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
   })
 
+  it('returns the focus to the heading when the dialog closes', async () => {
+    stubDevices(() => listOf([device()]))
+    renderPage()
+    await screen.findByText('Tablet barra')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Desconectar Tablet barra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
+  })
+
   it('disconnects the device once the visitor confirms, then refreshes the list', async () => {
     let devices = [device(), device({ id: PHONE_ID, name: 'Móvil de Xoán', kind: 'staff_phone' })]
     const calls = stubDevices((call) => {

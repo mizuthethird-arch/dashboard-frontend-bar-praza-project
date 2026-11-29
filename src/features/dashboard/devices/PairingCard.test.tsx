@@ -99,6 +99,26 @@ describe('the pairing card', () => {
     expect(screen.queryByText('482 917')).toBeNull()
   })
 
+  it('announces that a code was created and that it expired', async () => {
+    useFakeClock(NOW)
+    stubApi(() => json(201, { code: '482917', expires_at: inTenMinutes() }))
+    renderCard()
+
+    await typeAndGenerate()
+    expect(screen.getByRole('status').textContent).toBe('Código generado')
+  })
+
+  it('announces the expiry in the same status region', async () => {
+    useFakeClock(NOW)
+    stubApi(() =>
+      json(201, { code: '482917', expires_at: new Date(Date.now() - 1000).toISOString() }),
+    )
+    renderCard()
+
+    await typeAndGenerate()
+    expect(screen.getByRole('status').textContent).toBe('El código ha caducado. Pide uno nuevo.')
+  })
+
   it('sends the kind the visitor picked with the typed name', async () => {
     useFakeClock(NOW)
     const calls = stubApi(() => json(201, { code: '482917', expires_at: inTenMinutes() }))
