@@ -19,6 +19,9 @@ export const RESET_ROUTE = '/auth/reset'
 // The address a staff invitation link opens: the token is in its fragment, as for a reset link.
 export const INVITE_ROUTE = '/auth/invite'
 
+// The address Google sends the visitor back to, with the code and state in its query. Public: not signed in yet.
+export const GOOGLE_CALLBACK_ROUTE = '/auth/google/callback'
+
 // The shared tablet's list of people, where the next person signs in with their PIN. Signed-in only.
 export const SWITCH_ROUTE = '/switch'
 

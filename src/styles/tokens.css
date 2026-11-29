@@ -36,6 +36,10 @@
   --olive: #a9b56c;
   --vino: #e58272;
   --shadow-color: #e8892b;
+  --brand-google-red: #ea4335;
+  --brand-google-blue: #4285f4;
+  --brand-google-yellow: #fbbc05;
+  --brand-google-green: #34a853;
 
   /* Artwork: the figures printed on cream and orange keep their palette, because
      they never touch the page. The shapes drawn straight on the paper do follow
@@ -80,6 +84,16 @@
   --art-banner: #1c1a17; /* the curved banner over the shop */
   --art-badge: #1c1a17; /* the ¡HOLA! plate */
   --art-badge-label: #e8892b; /* the ¡HOLA! lettering */
+}
+
+/* ---------- Brand marks ---------- */
+
+/* The Google logo keeps the four colours Google prescribes, in both themes. */
+:root {
+  --brand-google-red: #ea4335;
+  --brand-google-blue: #4285f4;
+  --brand-google-yellow: #fbbc05;
+  --brand-google-green: #34a853;
 }
 
 /* ---------- Spacing (base 4 px) ---------- */
@@ -225,6 +239,11 @@
   --color-art-banner: var(--art-banner);
   --color-art-badge: var(--art-badge);
   --color-art-badge-label: var(--art-badge-label);
+
+  --color-brand-google-red: var(--brand-google-red);
+  --color-brand-google-blue: var(--brand-google-blue);
+  --color-brand-google-yellow: var(--brand-google-yellow);
+  --color-brand-google-green: var(--brand-google-green);
 
   --font-display: var(--typeface-display);
   --font-body: var(--typeface-body);

@@ -131,6 +131,7 @@ describe('finishGoogleSignIn', () => {
     ['a missing state', { ...PARAMS, state: null }, ATTEMPT],
     ['no stored attempt', PARAMS, null],
     ['a state that does not match', { ...PARAMS, state: 'state-2' }, ATTEMPT],
+    ['a state of another length', { ...PARAMS, state: 'state-1-longer' }, ATTEMPT],
   ])('fails without calling the API on %s', async (_label, params, attempt) => {
     const fetchMock = answer(() => json(200, profile))
 
@@ -156,6 +157,12 @@ describe('finishGoogleSignIn', () => {
     answer(() => {
       throw new TypeError('fetch failed')
     })
+
+    expect(await finishGoogleSignIn(PARAMS, ATTEMPT)).toEqual({ ok: false, kind: 'unavailable' })
+  })
+
+  it('answers unavailable when a 200 is not JSON', async () => {
+    answer(() => new Response('<html>', { status: 200 }))
 
     expect(await finishGoogleSignIn(PARAMS, ATTEMPT)).toEqual({ ok: false, kind: 'unavailable' })
   })
