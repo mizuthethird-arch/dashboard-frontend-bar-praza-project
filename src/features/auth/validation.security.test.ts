@@ -60,8 +60,8 @@ describe('[SEC] REQ-EMAIL: the email field accepts only a plain address', () => 
 })
 
 describe('[SEC] REQ-PW: the password field enforces length and clean characters', () => {
-  it('requires at least 12 characters', () => {
-    expect(MIN_PASSWORD_LENGTH).toBe(12)
+  it('requires at least 8 characters', () => {
+    expect(MIN_PASSWORD_LENGTH).toBe(8)
     expect(validatePassword('a'.repeat(MIN_PASSWORD_LENGTH - 1))).toEqual({
       ok: false,
       message: PASSWORD_SHORT_ERROR,

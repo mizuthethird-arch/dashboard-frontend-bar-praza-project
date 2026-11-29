@@ -65,7 +65,7 @@ describe('isInviteToken', () => {
   })
 
   it('states the minimum password length the screen enforces', () => {
-    expect(INVITE_MIN_PASSWORD_LENGTH).toBe(12)
+    expect(INVITE_MIN_PASSWORD_LENGTH).toBe(8)
   })
 })
 

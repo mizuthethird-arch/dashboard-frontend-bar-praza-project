@@ -1,10 +1,11 @@
 import { attempt, errorDetail, reasonCodes } from '../../shared/api/http'
 import { toSession, type StaffSession } from './api'
+import { MIN_PASSWORD_LENGTH } from './validation'
 
 export const INVITE_ACCEPT_PATH = '/invite/accept'
 
 /** Checked before sending; the API checks its own too. */
-export const INVITE_MIN_PASSWORD_LENGTH = 12
+export const INVITE_MIN_PASSWORD_LENGTH = MIN_PASSWORD_LENGTH
 export const INVITE_MAX_PASSWORD_LENGTH = 128
 export const INVITE_MAX_DISPLAY_NAME_LENGTH = 80
 

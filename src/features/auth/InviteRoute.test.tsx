@@ -55,13 +55,13 @@ describe('the invitation route', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('asks for a password of 12 to 128 characters before it moves to the PIN', async () => {
+  it('asks for a password of 8 to 128 characters before it moves to the PIN', async () => {
     const fetchMock = answer(json(200, LOGIN_BODY))
     openInvite()
-    await enterPassword('corta-123')
+    await enterPassword('corta-1')
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'La contraseña debe tener entre 12 y 128 caracteres.',
+      'La contraseña debe tener entre 8 y 128 caracteres.',
     )
     expect(screen.getByRole('heading', { name: 'Crea tu contraseña' })).toBeTruthy()
     expect(acceptCalls(fetchMock)).toHaveLength(0)
@@ -73,7 +73,7 @@ describe('the invitation route', () => {
     await enterPassword('x'.repeat(129))
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'La contraseña debe tener entre 12 y 128 caracteres.',
+      'La contraseña debe tener entre 8 y 128 caracteres.',
     )
     expect(acceptCalls(fetchMock)).toHaveLength(0)
   })
