@@ -5,6 +5,8 @@ import { goSignedIn } from './sign-in-transition'
 import { login, type AuthOutcome } from './api'
 import { LoginPage } from './LoginPage'
 import { REVOKED_NOTICE } from './PinScreen'
+import { googleConfig } from './google-config'
+import { goToGoogle } from './google-sign-in'
 import { NO_ACCESS_MESSAGE } from './magic-link'
 import { DASHBOARD_ROUTE } from './routes'
 import type { loginEntry } from './session'
@@ -26,6 +28,10 @@ async function authenticate(
 // remembered device is not offered: the email form opens, as a fresh sign-in needs.
 type Arrival = { passwordReset?: boolean; start?: 'reset' | 'email'; noAccess?: boolean }
 
+function leaveFor(url: string) {
+  window.location.assign(url)
+}
+
 // With a remembered device the page opens on its PIN view; a refused device falls back to the
 // email form inside the same page, with the reason in the toast.
 export function LoginRoute() {
@@ -36,11 +42,13 @@ export function LoginRoute() {
   const goTo = useCallback((path: string) => goSignedIn(navigate, path), [navigate])
   // A sign-in that finished in another tab, or a visitor's home, both leave through goTo.
   useSignInElsewhere(goTo)
+  const google = googleConfig(import.meta.env)
 
   return (
     <LoginPage
       key={device.kind}
       authenticate={authenticate}
+      googleSignIn={google ? () => goToGoogle(google, window.location.origin, leaveFor) : undefined}
       onSignedIn={(home = DASHBOARD_ROUTE) => {
         dropHeldMove()
         announceAuthEvent('login')

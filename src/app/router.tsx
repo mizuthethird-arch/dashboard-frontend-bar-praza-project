@@ -4,6 +4,8 @@ import { MagicLinkRoute } from '../features/auth/MagicLinkRoute'
 import { ResetRoute } from '../features/auth/ResetRoute'
 import { InviteRoute } from '../features/auth/InviteRoute'
 import { PairRoute } from '../features/auth/PairRoute'
+import { GoogleCallbackRoute } from '../features/auth/GoogleCallbackRoute'
+import { googleCallbackLoader } from '../features/auth/google-callback'
 import { magicLinkLoader } from '../features/auth/magic-route'
 import type { ReactNode } from 'react'
 import {
@@ -14,6 +16,7 @@ import {
   INVITE_ROUTE,
   RESET_ROUTE,
   DASHBOARD_ROUTE,
+  GOOGLE_CALLBACK_ROUTE,
   LOGIN_ROUTE,
   MAGIC_LINK_ROUTE,
   OLD_LOGIN_ROUTES,
@@ -75,6 +78,13 @@ export const routes: RouteObject[] = [
     path: INVITE_ROUTE,
     element: <InviteRoute />,
     loader: magicLinkLoader,
+    HydrateFallback: () => null,
+  },
+  // Google sends the visitor back here. The loader takes the code and state out of the address.
+  {
+    path: GOOGLE_CALLBACK_ROUTE,
+    element: <GoogleCallbackRoute />,
+    loader: googleCallbackLoader,
     HydrateFallback: () => null,
   },
   // The tablet pairing screen. Public, as the tablet is not signed in yet.

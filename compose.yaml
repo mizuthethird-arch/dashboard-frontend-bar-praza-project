@@ -26,6 +26,9 @@ services:
       # the container its loopback address is reached through host.docker.internal.
       API_URL: ${API_URL:-http://127.0.0.1:3000/}
       API_HOST_ALIAS: host.docker.internal
+      # Optional Google sign-in on the panel; the button stays off unless both are set (see .env.example).
+      VITE_GOOGLE_AUTHORIZE_URL: ${VITE_GOOGLE_AUTHORIZE_URL:-}
+      VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     # First start installs from the lockfile into the volume; later starts are a no-op.
