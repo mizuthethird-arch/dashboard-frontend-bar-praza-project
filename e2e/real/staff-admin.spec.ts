@@ -50,4 +50,12 @@ test.describe('staff administration against the real API', () => {
 
     expect(statuses).toEqual([403, 403, 403])
   })
+
+  test('a floor member who opens the team page is told there is no access', async ({ page }) => {
+    await signInAs(page, ACCOUNTS.floor.email)
+
+    await page.goto('/ajustes/equipo')
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Sin acceso' })).toBeVisible()
+  })
 })
