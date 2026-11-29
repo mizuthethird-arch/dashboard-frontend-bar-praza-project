@@ -131,17 +131,17 @@ test.describe('magic link: the route', () => {
     expect(new URL(page.url()).hash).toBe('')
     expect(page.url()).not.toContain('abc123')
     release()
-    await expect(page).toHaveURL(/\/console$/)
+    await expect(page).toHaveURL(/\/dashboard$/)
   })
 
   test('a valid link lands on the role home, and a reload keeps the session', async ({ page }) => {
     await mockApi(page, { role: 'kitchen' })
 
     await page.goto('/auth/magic#token=abc123')
-    await expect(page).toHaveURL(/\/console$/)
+    await expect(page).toHaveURL(/\/dashboard$/)
     await page.reload()
 
-    await expect(page).toHaveURL(/\/console$/)
+    await expect(page).toHaveURL(/\/dashboard$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Consola' })).toBeVisible()
   })
 
@@ -199,7 +199,7 @@ test.describe('magic link: the route', () => {
   }) => {
     await mockApi(page, { role: 'kitchen' })
     await page.goto('/auth/magic#token=abc123')
-    await expect(page).toHaveURL(/\/console$/)
+    await expect(page).toHaveURL(/\/dashboard$/)
 
     const stored = await page.evaluate(async () => {
       const databases = indexedDB.databases ? await indexedDB.databases() : []
