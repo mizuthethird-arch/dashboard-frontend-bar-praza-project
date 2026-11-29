@@ -5,7 +5,7 @@ import { goSignedIn } from './sign-in-transition'
 import { login, type AuthOutcome } from './api'
 import { LoginPage } from './LoginPage'
 import { REVOKED_NOTICE } from './PinScreen'
-import { googleConfig } from './google-config'
+import { googleSettings } from './google-config'
 import { goToGoogle } from './google-sign-in'
 import { NO_ACCESS_MESSAGE } from './magic-link'
 import { DASHBOARD_ROUTE } from './routes'
@@ -42,7 +42,7 @@ export function LoginRoute() {
   const goTo = useCallback((path: string) => goSignedIn(navigate, path), [navigate])
   // A sign-in that finished in another tab, or a visitor's home, both leave through goTo.
   useSignInElsewhere(goTo)
-  const google = googleConfig(import.meta.env)
+  const google = googleSettings()
 
   return (
     <LoginPage
