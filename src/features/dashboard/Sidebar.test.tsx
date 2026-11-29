@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Sidebar } from './Sidebar'
 import { visibleNav, NAV_ITEMS } from './nav'
 import { ALL_PERMISSIONS } from './api/permissions'
+import { DASHBOARD_ROUTE } from '../auth/routes'
 
 afterEach(cleanup)
 
@@ -27,7 +28,7 @@ const KITCHEN = {
 
 describe('the sidebar navigation', () => {
   it('shows every item to the owner, with Resumen as the page the visitor is on', () => {
-    render(<Sidebar me={OWNER} onLogout={() => {}} />)
+    render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
 
     for (const item of NAV_ITEMS) {
       expect(screen.getAllByText(item.label).length).toBeGreaterThan(0)
@@ -49,7 +50,7 @@ describe('the sidebar navigation', () => {
   })
 
   it('draws the inactive items as aria-disabled, with no link, and says Próximamente', () => {
-    render(<Sidebar me={OWNER} onLogout={() => {}} />)
+    render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
 
     const stock = screen.getByText('Stock').closest('[aria-disabled]') as HTMLElement
     expect(stock.getAttribute('aria-disabled')).toBe('true')
@@ -62,7 +63,7 @@ describe('the sidebar navigation', () => {
 
   it('does nothing when an inactive item is pressed', () => {
     const before = window.location.href
-    render(<Sidebar me={OWNER} onLogout={() => {}} />)
+    render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
 
     fireEvent.click(screen.getByText('Stock'))
 
@@ -70,7 +71,7 @@ describe('the sidebar navigation', () => {
   })
 
   it('links the logo to the dashboard with the name for screen readers', () => {
-    render(<Sidebar me={OWNER} onLogout={() => {}} />)
+    render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
 
     const logo = screen.getByRole('img', { name: 'Bar Praza' })
     expect(logo.getAttribute('src')).toContain('brand/logo-praza.png')
@@ -80,23 +81,41 @@ describe('the sidebar navigation', () => {
   })
 })
 
+describe('the current page in the sidebar', () => {
+  it('marks only the page the visitor is on', () => {
+    render(<Sidebar current="/ajustes/dispositivos" me={OWNER} onLogout={() => {}} />)
+
+    const settings = screen.getByText('Personal y ajustes').closest('a')
+    expect(settings?.getAttribute('aria-current')).toBe('page')
+    expect(screen.getByText('Resumen').closest('a')?.hasAttribute('aria-current')).toBe(false)
+  })
+
+  it('links Personal y ajustes to the devices page', () => {
+    render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
+
+    expect(screen.getByText('Personal y ajustes').closest('a')?.getAttribute('href')).toBe(
+      '/ajustes/dispositivos',
+    )
+  })
+})
+
 describe('the sidebar footer', () => {
   it('shows the name and the role of the signed-in visitor', () => {
-    render(<Sidebar me={FLOOR} onLogout={() => {}} />)
+    render(<Sidebar current={DASHBOARD_ROUTE} me={FLOOR} onLogout={() => {}} />)
 
     expect(screen.getByText('Lucía Pérez')).toBeTruthy()
     expect(screen.getByText('Sala y barra')).toBeTruthy()
   })
 
   it('shows a name with markup in it as plain text', () => {
-    render(<Sidebar me={{ ...OWNER, displayName: '<b>Ana</b>' }} onLogout={() => {}} />)
+    render(<Sidebar current={DASHBOARD_ROUTE} me={{ ...OWNER, displayName: '<b>Ana</b>' }} onLogout={() => {}} />)
 
     expect(screen.getByText('<b>Ana</b>')).toBeTruthy()
   })
 
   it('calls the sign-out once per press', () => {
     const onLogout = vi.fn()
-    render(<Sidebar me={OWNER} onLogout={onLogout} />)
+    render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={onLogout} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
 
@@ -104,7 +123,7 @@ describe('the sidebar footer', () => {
   })
 
   it('aligns every navigation item to the left, live or inactive', () => {
-    render(<Sidebar me={OWNER} onLogout={() => {}} />)
+    render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
 
     for (const item of visibleNav(OWNER.permissions)) {
       const entry = screen.getAllByText(item.label)[0].closest('a, button')
