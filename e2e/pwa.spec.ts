@@ -8,7 +8,7 @@ const SESSION = {
   user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Ana Ruiz' },
   staff: { id: 's-1', venueId: 'v-1', role: 'owner' },
 }
-const PRIVATE_PATHS = ['/api/', '/auth/magic', '/auth/reset']
+const PRIVATE_PATHS = ['/api/', '/auth/magic', '/auth/reset', '/auth/google']
 
 // Routed on the context, not the page: requests the service worker makes are seen there too.
 async function answerSignedIn(context: BrowserContext) {
@@ -51,6 +51,7 @@ test('after sign-in and dashboard use, Cache Storage holds no API or auth respon
   await page.keyboard.press('Escape')
   await page.goto('/auth/magic#token=abc')
   await page.goto('/auth/reset#token=abc')
+  await page.goto('/auth/google/callback?code=abc&state=def')
   await page.goto('/dashboard')
   await expect(page.getByText('71,50 €')).toBeVisible()
 
@@ -62,7 +63,7 @@ test('after sign-in and dashboard use, Cache Storage holds no API or auth respon
   }
 })
 
-for (const path of ['/auth/magic', '/auth/reset']) {
+for (const path of ['/auth/magic', '/auth/reset', '/auth/google/callback?code=abc&state=def']) {
   test(`${path} always comes from the network, never from the navigation fallback`, async ({
     page,
     context,

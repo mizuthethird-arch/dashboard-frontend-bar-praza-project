@@ -87,11 +87,34 @@ describe('[SEC] REQ-SECRET: no secrets are committed', () => {
     expect(matches(shipped, assignment)).toEqual([])
   })
 
+  // The build variables the client may read by name. Any other import.meta.env name is refused.
+  const CLIENT_ENV = [
+    'BASE_URL',
+    'MODE',
+    'DEV',
+    'PROD',
+    'SSR',
+    'VITE_API_MOCK',
+    'VITE_GOOGLE_CLIENT_ID',
+    'VITE_GOOGLE_AUTHORIZE_URL',
+  ]
+  const otherEnvRead = new RegExp(`import\\.meta\\.env\\.(?!(?:${CLIENT_ENV.join('|')})\\b)\\w+`)
+
   it('reads no environment secret in the client', () => {
-    expect(
-      matches(shipped, /import\.meta\.env\.(?!(?:BASE_URL|MODE|DEV|PROD|SSR|VITE_API_MOCK)\b)\w+/),
-    ).toEqual([])
+    expect(matches(shipped, otherEnvRead)).toEqual([])
     expect(matches(shipped, /import\.meta\.env\s*\[/)).toEqual([])
+  })
+
+  it('still refuses any VITE_ name outside the list, and allows the two Google names', () => {
+    expect(otherEnvRead.test('const key = import.meta.env.VITE_STRIPE_KEY')).toBe(true)
+    expect(otherEnvRead.test('import.meta.env.VITE_GOOGLE_CLIENT_ID')).toBe(false)
+    expect(otherEnvRead.test('import.meta.env.VITE_GOOGLE_AUTHORIZE_URL')).toBe(false)
+  })
+
+  it('passes no whole import.meta.env object on, and reads the Google settings by name', () => {
+    expect(matches(shipped, /import\.meta\.env\s*[,)]/)).toEqual([])
+    expect(matches(shipped, /import\.meta\.env\.VITE_GOOGLE_CLIENT_ID\b/)).not.toEqual([])
+    expect(matches(shipped, /import\.meta\.env\.VITE_GOOGLE_AUTHORIZE_URL\b/)).not.toEqual([])
   })
 })
 

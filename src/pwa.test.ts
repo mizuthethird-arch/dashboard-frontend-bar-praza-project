@@ -119,6 +119,17 @@ describe('web app manifest', () => {
   })
 })
 
+describe('navigation fallback', () => {
+  it('keeps the magic, reset and Google callback links off the navigation fallback', () => {
+    const viteConfig = readFileSync(join(ROOT, 'vite.config.ts'), 'utf8')
+    const denylist = viteConfig.match(/navigateFallbackDenylist:\s*\[([^\]]*)\]/)?.[1] ?? ''
+
+    expect(denylist).toContain('/\\/auth\\/magic/')
+    expect(denylist).toContain('/\\/auth\\/reset/')
+    expect(denylist).toContain('/\\/auth\\/google/')
+  })
+})
+
 describe('page head', () => {
   it('sets the browser toolbar colour for the day and the night theme', () => {
     const colours = tagsOf('meta')

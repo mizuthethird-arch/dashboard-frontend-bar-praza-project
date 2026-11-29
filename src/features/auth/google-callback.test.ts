@@ -10,7 +10,7 @@ import { GOOGLE_ATTEMPT_KEY } from './google-sign-in'
 
 const CALLBACK = '/auth/google/callback'
 const ATTEMPT = { state: 'state-1', nonce: 'nonce-1', verifier: 'v'.repeat(43) }
-const PARAMS: CallbackParams = { code: 'code-1', state: 'state-1', providerError: false }
+const PARAMS: CallbackParams = { code: 'code-1', state: 'state-1', providerError: null }
 
 const json = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status })
@@ -41,7 +41,7 @@ describe('takeCallbackParams', () => {
   it('reads the code and the state from the query', () => {
     window.history.replaceState(null, '', `${CALLBACK}?code=code-1&state=state-1`)
 
-    expect(takeCallbackParams()).toEqual({ code: 'code-1', state: 'state-1', providerError: false })
+    expect(takeCallbackParams()).toEqual({ code: 'code-1', state: 'state-1', providerError: null })
   })
 
   it('removes the query from the address and keeps the path', () => {
@@ -53,19 +53,23 @@ describe('takeCallbackParams', () => {
     expect(window.location.search).toBe('')
   })
 
-  it('reports a provider error without reading its text', () => {
+  it('reports the provider error value without reading its description', () => {
     window.history.replaceState(
       null,
       '',
       `${CALLBACK}?error=access_denied&error_description=secret`,
     )
 
-    expect(takeCallbackParams()).toEqual({ code: null, state: null, providerError: true })
+    expect(takeCallbackParams()).toEqual({
+      code: null,
+      state: null,
+      providerError: 'access_denied',
+    })
     expect(window.location.search).toBe('')
   })
 
   it('reports nothing when the query has no code or state', () => {
-    expect(takeCallbackParams()).toEqual({ code: null, state: null, providerError: false })
+    expect(takeCallbackParams()).toEqual({ code: null, state: null, providerError: null })
   })
 })
 
@@ -125,8 +129,17 @@ describe('finishGoogleSignIn', () => {
     })
   })
 
+  it('answers cancelled, without calling the API, when the visitor cancels at Google', async () => {
+    const fetchMock = answer(() => json(200, profile))
+
+    expect(
+      await finishGoogleSignIn({ ...PARAMS, providerError: 'access_denied' }, ATTEMPT),
+    ).toEqual({ ok: false, kind: 'cancelled' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it.each([
-    ['a provider error', { ...PARAMS, providerError: true }, ATTEMPT],
+    ['another provider error', { ...PARAMS, providerError: 'server_error' }, ATTEMPT],
     ['a missing code', { ...PARAMS, code: null }, ATTEMPT],
     ['a missing state', { ...PARAMS, state: null }, ATTEMPT],
     ['no stored attempt', PARAMS, null],
