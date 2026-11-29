@@ -2,17 +2,33 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { SettingsSubnav } from './SettingsSubnav'
-import { DEVICES_ROUTE, TEAM_ROUTE } from '../auth/routes'
+import { DEVICES_ROUTE, ROLES_ROUTE, TEAM_ROUTE } from '../auth/routes'
 
 afterEach(cleanup)
 
 describe('the settings subnav', () => {
-  it('reaches the team page and the devices page from either one', () => {
+  it('reaches the team, roles and devices pages from any of them', () => {
     render(<SettingsSubnav current={TEAM_ROUTE} />)
 
     const nav = within(screen.getByRole('navigation', { name: 'Subsecciones' }))
     expect(nav.getByRole('link', { name: 'Equipo' }).getAttribute('href')).toBe(TEAM_ROUTE)
+    expect(nav.getByRole('link', { name: 'Roles y permisos' }).getAttribute('href')).toBe(
+      ROLES_ROUTE,
+    )
     expect(nav.getByRole('link', { name: 'Dispositivos' }).getAttribute('href')).toBe(DEVICES_ROUTE)
+  })
+
+  it('lists the tabs in the order of the design', () => {
+    render(<SettingsSubnav current={TEAM_ROUTE} />)
+
+    const links = within(screen.getByRole('navigation', { name: 'Subsecciones' })).getAllByRole(
+      'link',
+    )
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Equipo',
+      'Roles y permisos',
+      'Dispositivos',
+    ])
   })
 
   it('marks only the page the visitor is on', () => {
@@ -21,12 +37,15 @@ describe('the settings subnav', () => {
     expect(screen.getByRole('link', { name: 'Dispositivos' }).hasAttribute('aria-current')).toBe(
       false,
     )
+    expect(
+      screen.getByRole('link', { name: 'Roles y permisos' }).hasAttribute('aria-current'),
+    ).toBe(false)
     unmount()
 
-    render(<SettingsSubnav current={DEVICES_ROUTE} />)
-    expect(screen.getByRole('link', { name: 'Dispositivos' }).getAttribute('aria-current')).toBe(
-      'page',
-    )
+    render(<SettingsSubnav current={ROLES_ROUTE} />)
+    expect(
+      screen.getByRole('link', { name: 'Roles y permisos' }).getAttribute('aria-current'),
+    ).toBe('page')
     expect(screen.getByRole('link', { name: 'Equipo' }).hasAttribute('aria-current')).toBe(false)
   })
 })

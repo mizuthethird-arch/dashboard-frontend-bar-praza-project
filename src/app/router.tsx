@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
 import {
   CONSOLE_ROUTE,
   DEVICES_ROUTE,
+  ROLES_ROUTE,
   TEAM_ROUTE,
   INVITE_ROUTE,
   RESET_ROUTE,
@@ -28,6 +29,7 @@ import { SwitchRoute } from '../features/auth/SwitchRoute'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { DevicesPage } from '../features/dashboard/devices/DevicesPage'
 import { TeamPage } from '../features/dashboard/team/TeamPage'
+import { RolesPage } from '../features/dashboard/roles/RolesPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
 /**
@@ -41,6 +43,7 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [SWITCH_ROUTE]: <SwitchRoute />,
   [DEVICES_ROUTE]: <DevicesPage />,
   [TEAM_ROUTE]: <TeamPage />,
+  [ROLES_ROUTE]: <RolesPage />,
 }
 
 export const routes: RouteObject[] = [
