@@ -46,6 +46,8 @@ export default defineConfig({
     // Vitest owns the unit tests in src. The Playwright suite runs a real browser.
     exclude: [...configDefaults.exclude, 'e2e/**'],
     setupFiles: ['src/test-setup.ts'],
+    // A cold first render with 100+ parallel workers on a CI runner can pass the 5 s default.
+    testTimeout: 20_000,
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
