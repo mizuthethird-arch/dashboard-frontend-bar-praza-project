@@ -8,6 +8,7 @@ import { magicLinkLoader } from '../features/auth/magic-route'
 import type { ReactNode } from 'react'
 import {
   CONSOLE_ROUTE,
+  DEVICES_ROUTE,
   INVITE_ROUTE,
   RESET_ROUTE,
   DASHBOARD_ROUTE,
@@ -24,6 +25,7 @@ import { ConsolePage } from '../features/console/ConsolePage'
 import { PinNewRoute } from '../features/auth/PinNewRoute'
 import { SwitchRoute } from '../features/auth/SwitchRoute'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
+import { DevicesPage } from '../features/dashboard/devices/DevicesPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
 /**
@@ -35,6 +37,7 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [CONSOLE_ROUTE]: <ConsolePage />,
   [PIN_NEW_ROUTE]: <PinNewRoute />,
   [SWITCH_ROUTE]: <SwitchRoute />,
+  [DEVICES_ROUTE]: <DevicesPage />,
 }
 
 export const routes: RouteObject[] = [

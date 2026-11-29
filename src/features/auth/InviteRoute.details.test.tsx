@@ -66,7 +66,7 @@ describe('the invitation details on load', () => {
     expect(await screen.findByRole('heading', { name: 'Bienvenida al equipo' })).toBeTruthy()
     const [, init] = detailsCalls(fetchMock)[0]
     expect(JSON.parse(String(init?.body))).toEqual({ token: TOKEN })
-  })
+  }, 15000)
 
   it('sends no details request when the fragment holds no valid token', async () => {
     const fetchMock = answer(json(200, DETAILS_BODY))

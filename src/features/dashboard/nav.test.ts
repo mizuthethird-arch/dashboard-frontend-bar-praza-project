@@ -22,6 +22,10 @@ describe('the navigation rules', () => {
     expect(NAV_ITEMS.find((item) => item.key === 'console')?.href).toBe(CONSOLE_ROUTE)
   })
 
+  it('links Personal y ajustes to the devices page', () => {
+    expect(NAV_ITEMS.find((item) => item.key === 'staff')?.href).toBe('/ajustes/dispositivos')
+  })
+
   it('names the roles in Spanish and shows an unknown role as its own text', () => {
     expect(roleLabel('owner')).toBe('Encargado')
     expect(roleLabel('floor')).toBe('Sala y barra')
