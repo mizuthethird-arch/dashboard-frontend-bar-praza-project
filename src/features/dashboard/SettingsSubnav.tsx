@@ -1,0 +1,27 @@
+import { DEVICES_ROUTE, TEAM_ROUTE } from '../auth/routes'
+
+const LINKS = [
+  { label: 'Equipo', href: TEAM_ROUTE },
+  { label: 'Dispositivos', href: DEVICES_ROUTE },
+] as const
+
+/** The two settings pages, one tab each. The page the visitor is on is marked by `current`. */
+export function SettingsSubnav({ current }: { current: string }) {
+  return (
+    <nav aria-label="Subsecciones" className="flex flex-wrap border-b-2 border-ink">
+      {LINKS.map((link) => {
+        const isCurrent = link.href === current
+        return (
+          <a
+            key={link.href}
+            href={link.href}
+            aria-current={isCurrent ? 'page' : undefined}
+            className={`inline-flex min-h-11 items-center px-4 [font:var(--text-price)] ${isCurrent ? '-mb-0.5 border-2 border-ink border-b-0 bg-paper-deep text-ink' : 'border-2 border-transparent border-b-0 text-ink-muted'}`}
+          >
+            {link.label}
+          </a>
+        )
+      })}
+    </nav>
+  )
+}

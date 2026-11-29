@@ -13,7 +13,7 @@ const LINK =
 
 function NavEntry({ item, current }: { item: NavItem; current: string }) {
   if (item.href) {
-    const isCurrent = item.href === current
+    const isCurrent = item.pages ? item.pages.includes(current) : item.href === current
     return (
       <a
         href={item.href}

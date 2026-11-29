@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { DevicesPage } from './DevicesPage'
 import { DashboardServices, type DashboardServicesValue } from '../api/services'
 import { createDashboardApi } from '../api/client'
-import { DEVICES_ROUTE, LOGIN_ROUTE } from '../../auth/routes'
+import { DEVICES_ROUTE, LOGIN_ROUTE, TEAM_ROUTE } from '../../auth/routes'
 
 type Call = { method: string; path: string; body?: unknown }
 type Answer = (call: Call) => Response | Promise<Response>
@@ -393,5 +393,18 @@ describe('the devices page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Generar código' }))
 
     expect(await screen.findByText('Login page')).toBeTruthy()
+  })
+})
+
+describe('the settings subnav on the devices page', () => {
+  it('links to the team page, and marks Dispositivos as the current page', async () => {
+    stubDevices(() => listOf([]))
+    renderPage()
+    await screen.findByText('Todavía no hay dispositivos vinculados.')
+
+    expect(screen.getByRole('link', { name: 'Equipo' }).getAttribute('href')).toBe(TEAM_ROUTE)
+    expect(screen.getByRole('link', { name: 'Dispositivos' }).getAttribute('aria-current')).toBe(
+      'page',
+    )
   })
 })
