@@ -144,12 +144,34 @@ describe('loading the team', () => {
     ['an email that is not text', { email: 12 }],
     ['no role', { role: null }],
     ['a role id that is not a uuid', { role: { id: 'x', key: 'floor', name: 'Sala' } }],
+    ['a role that is text', { role: 'Sala y barra' }],
     ['an active flag that is not a boolean', { is_active: 'yes' }],
     ['a missing PIN flag', { has_pin: undefined }],
     ['a last access that is not a date', { last_access_at: 'ayer' }],
   ])('fails the whole list on a row with %s', async (_label, change) => {
     stubApi(lists({ staff: [person(change)] }))
 
+    expect(kindOf(await loadTeam())).toBe('contract')
+  })
+
+  it.each([
+    ['permissions that are not a list', { permissions: 'orders.view' }],
+    ['a permission that is not text', { permissions: [5] }],
+    ['more permissions than the cap', { permissions: Array.from({ length: 201 }, () => 'x') }],
+    ['a system flag that is not a boolean', { is_system: 'yes' }],
+    ['an empty key', { key: '' }],
+    ['a blank name', { name: '   ' }],
+  ])('fails the roles on a role with %s', async (_label, change) => {
+    stubApi(lists({ roles: [role(change)] }))
+
+    expect(kindOf(await loadTeam())).toBe('contract')
+  })
+
+  it('fails the list when a role or a person in it is text, not an object', async () => {
+    stubApi(lists({ roles: ['Sala y barra'] }))
+    expect(kindOf(await loadTeam())).toBe('contract')
+
+    stubApi(lists({ staff: ['Antía Varela'] }))
     expect(kindOf(await loadTeam())).toBe('contract')
   })
 
@@ -248,18 +270,26 @@ describe('inviting a person', () => {
   }
 
   it('posts the trimmed name and email with the chosen role', async () => {
-    const calls = stubApi(() => json(201, { staff_id: OTHER_ID, expires_at: '2026-12-01T21:14:00.000Z' }))
+    const calls = stubApi(() =>
+      json(201, { staff_id: OTHER_ID, expires_at: '2026-12-01T21:14:00.000Z' }),
+    )
 
     expect(await inviteMember(NEW_PERSON)).toEqual({ ok: true })
     expect(calls).toContainEqual({
       method: 'POST',
       path: STAFF_PATH,
-      body: { display_name: 'Lucía Souto', email: 'lucia.souto@correo.example', role_id: FLOOR_ROLE_ID },
+      body: {
+        display_name: 'Lucía Souto',
+        email: 'lucia.souto@correo.example',
+        role_id: FLOOR_ROLE_ID,
+      },
     })
   })
 
   it('sends a name with markup in it as plain data, unchanged', async () => {
-    const calls = stubApi(() => json(201, { staff_id: OTHER_ID, expires_at: '2026-12-01T21:14:00.000Z' }))
+    const calls = stubApi(() =>
+      json(201, { staff_id: OTHER_ID, expires_at: '2026-12-01T21:14:00.000Z' }),
+    )
 
     await inviteMember({ ...NEW_PERSON, name: '<img src=x onerror=alert(1)>' })
 
@@ -287,7 +317,7 @@ describe('inviting a person', () => {
     [422, 'role_not_found'],
     [400, 'invalid'],
   ])('shows the refusal for a %i answer as %s', async (status, refusal) => {
-    stubApi(() => json(status, { error: { code: 'x', message: 'texto del servidor' } }))
+    stubApi(() => json(status, { error: { code: refusal, message: 'texto del servidor' } }))
 
     expect(refusalOf(await inviteMember(NEW_PERSON))).toBe(refusal)
   })
@@ -296,6 +326,12 @@ describe('inviting a person', () => {
     stubApi(() => json(403, { error: { code: 'forbidden' } }))
 
     expect(kindOf(await inviteMember(NEW_PERSON))).toBe('forbidden')
+  })
+
+  it('fails the invitation when the answer is not JSON', async () => {
+    stubApi(() => new Response('ok', { status: 201 }))
+
+    expect(kindOf(await inviteMember(NEW_PERSON))).toBe('contract')
   })
 
   it('fails the invitation when the answer has no valid person id', async () => {
@@ -325,7 +361,9 @@ describe('inviting a person', () => {
 
 describe('changing a person', () => {
   it('sends only the role when only the role changes', async () => {
-    const calls = stubApi(() => json(200, person({ role: { id: KITCHEN_ROLE_ID, key: 'kitchen', name: 'Cocina' } })))
+    const calls = stubApi(() =>
+      json(200, person({ role: { id: KITCHEN_ROLE_ID, key: 'kitchen', name: 'Cocina' } })),
+    )
 
     await updateMember(PERSON_ID, { roleId: KITCHEN_ROLE_ID })
 
@@ -344,7 +382,10 @@ describe('changing a person', () => {
 
   it('sends both when both change, and returns the person as the API now has them', async () => {
     const calls = stubApi(() =>
-      json(200, person({ is_active: false, role: { id: KITCHEN_ROLE_ID, key: 'kitchen', name: 'Cocina' } })),
+      json(
+        200,
+        person({ is_active: false, role: { id: KITCHEN_ROLE_ID, key: 'kitchen', name: 'Cocina' } }),
+      ),
     )
 
     const outcome = await updateMember(PERSON_ID, { roleId: KITCHEN_ROLE_ID, active: false })
@@ -356,6 +397,13 @@ describe('changing a person', () => {
     })
   })
 
+  it('refuses a role id that is not a uuid before any call', async () => {
+    const calls = stubApi(() => json(200, person()))
+
+    expect(refusalOf(await updateMember(PERSON_ID, { roleId: 'floor' }))).toBe('invalid')
+    expect(calls).toEqual([])
+  })
+
   it('refuses a change with nothing in it, before any call', async () => {
     const calls = stubApi(() => json(200, person()))
 
@@ -363,12 +411,15 @@ describe('changing a person', () => {
     expect(calls).toEqual([])
   })
 
-  it.each(['../roles', 'abc', `${PERSON_ID}/pin`])('refuses the id %s before any call', async (id) => {
-    const calls = stubApi(() => json(200, person()))
+  it.each(['../roles', 'abc', `${PERSON_ID}/pin`])(
+    'refuses the id %s before any call',
+    async (id) => {
+      const calls = stubApi(() => json(200, person()))
 
-    expect(refusalOf(await updateMember(id, { active: true }))).toBe('invalid')
-    expect(calls).toEqual([])
-  })
+      expect(refusalOf(await updateMember(id, { active: true }))).toBe('invalid')
+      expect(calls).toEqual([])
+    },
+  )
 
   it('shows the last-owner refusal as last_owner', async () => {
     stubApi(() => json(409, { error: { code: 'last_owner', message: 'texto del servidor' } }))
@@ -408,7 +459,9 @@ describe('setting a PIN', () => {
     const calls = stubApi(() => new Response(null, { status: 204 }))
 
     expect(await setMemberPin(PERSON_ID, '4821')).toEqual({ ok: true })
-    expect(calls).toEqual([{ method: 'PUT', path: `${STAFF_PATH}/${PERSON_ID}/pin`, body: { pin: '4821' } }])
+    expect(calls).toEqual([
+      { method: 'PUT', path: `${STAFF_PATH}/${PERSON_ID}/pin`, body: { pin: '4821' } },
+    ])
   })
 
   it.each(['', '123', '12345', '12a4', '1234 ', ' 1234', '٣٣٣٣'])(
@@ -422,13 +475,15 @@ describe('setting a PIN', () => {
   )
 
   it('keeps only the reason codes that are text when the PIN is weak', async () => {
-    stubApi(() =>
-      json(422, { error: { code: 'weak_pin', reasons: ['sequential', 5, 'common'] } }),
-    )
+    stubApi(() => json(422, { error: { code: 'weak_pin', reasons: ['sequential', 5, 'common'] } }))
 
     const outcome = await setMemberPin(PERSON_ID, '1234')
 
-    expect(outcome).toMatchObject({ ok: false, refusal: 'weak_pin', reasons: ['sequential', 'common'] })
+    expect(outcome).toMatchObject({
+      ok: false,
+      refusal: 'weak_pin',
+      reasons: ['sequential', 'common'],
+    })
   })
 
   it('reports a refused PIN change as forbidden', async () => {
@@ -456,7 +511,9 @@ describe('removing a person', () => {
     const calls = stubApi(() => new Response(null, { status: 204 }))
 
     expect(await removeMember(PERSON_ID)).toEqual({ ok: true })
-    expect(calls).toEqual([{ method: 'DELETE', path: `${STAFF_PATH}/${PERSON_ID}`, body: undefined }])
+    expect(calls).toEqual([
+      { method: 'DELETE', path: `${STAFF_PATH}/${PERSON_ID}`, body: undefined },
+    ])
   })
 
   it('counts a person already gone as removed', async () => {
@@ -482,5 +539,36 @@ describe('removing a person', () => {
 
     expect(refusalOf(await removeMember('../x'))).toBe('invalid')
     expect(calls).toEqual([])
+  })
+})
+
+describe('when the connection drops during a change', () => {
+  // The CSRF request still answers; every call after it fails the way a dropped connection does.
+  function stubOffline() {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string) => {
+        if (path.endsWith('/auth/csrf')) return new Response(null, { status: 204 })
+        throw new TypeError('Failed to fetch')
+      }),
+    )
+  }
+
+  it('reports a dropped role or account change as a network failure', async () => {
+    stubOffline()
+
+    expect(kindOf(await updateMember(PERSON_ID, { active: false }))).toBe('network')
+  })
+
+  it('reports a dropped PIN change as a network failure', async () => {
+    stubOffline()
+
+    expect(kindOf(await setMemberPin(PERSON_ID, '4821'))).toBe('network')
+  })
+
+  it('reports a dropped removal as a network failure', async () => {
+    stubOffline()
+
+    expect(kindOf(await removeMember(PERSON_ID))).toBe('network')
   })
 })

@@ -56,19 +56,20 @@ export function stubTeamApi({
 const json = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status })
 
-const ONE_PERSON = /^\/api\/v1\/staff\/([^/]+)(\/pin)?$/
+// Every role the fake knows, found by its id. The tests only name roles that exist.
+const roleById = (id: string) => ROLES.find((role) => role.id === id) as (typeof ROLES)[number]
 
 function answerFromStore(call: Call, people: StaffRow[]): Response {
   if (call.path === '/api/v1/roles') return json(200, { roles: ROLES, permissions: [] })
   if (call.path === '/api/v1/staff' && call.method === 'GET') return json(200, { staff: people })
-  if (call.path === '/api/v1/staff' && call.method === 'POST') {
+  if (call.path === '/api/v1/staff') {
     const body = call.body as { display_name: string; email: string; role_id: string }
-    const role = ROLES.find((item) => item.id === body.role_id)
+    const role = roleById(body.role_id)
     people.push({
       id: NEW_STAFF_ID,
       display_name: body.display_name,
       email: body.email,
-      role: { id: body.role_id, key: role?.key ?? '', name: role?.name ?? '' },
+      role: { id: role.id, key: role.key, name: role.name },
       is_active: false,
       has_pin: false,
       pin_locked: false,
@@ -76,26 +77,20 @@ function answerFromStore(call: Call, people: StaffRow[]): Response {
     })
     return json(201, { staff_id: NEW_STAFF_ID, expires_at: '2026-12-01T21:14:00.000Z' })
   }
-  const match = ONE_PERSON.exec(call.path)
-  if (!match) return json(404)
-  const [, id, pinPath] = match
+  // The person's id is the fourth segment of /api/v1/staff/:id and of /api/v1/staff/:id/pin.
+  const id = call.path.split('/')[4]
   const index = people.findIndex((person) => person.id === id)
-  if (index === -1) return json(404)
-  if (pinPath) return new Response(null, { status: 204 })
+  if (call.path.endsWith('/pin')) return new Response(null, { status: 204 })
   if (call.method === 'DELETE') {
     people.splice(index, 1)
     return new Response(null, { status: 204 })
   }
-  if (call.method === 'PATCH') {
-    const body = call.body as { role_id?: string; is_active?: boolean }
-    const role = ROLES.find((item) => item.id === body.role_id)
-    const current = people[index]
-    people[index] = {
-      ...current,
-      role: role ? { id: role.id, key: role.key, name: role.name } : current.role,
-      is_active: body.is_active ?? current.is_active,
-    }
-    return json(200, people[index])
+  const body = call.body as { role_id?: string; is_active?: boolean }
+  const current = people[index]
+  people[index] = {
+    ...current,
+    role: body.role_id ? roleById(body.role_id) : current.role,
+    is_active: body.is_active ?? current.is_active,
   }
-  return json(405)
+  return json(200, people[index])
 }

@@ -62,10 +62,10 @@ describe('the team page', () => {
   it('shows a hostile name as plain text, with no markup made from it', async () => {
     const hostile = { ...NOA, display_name: '<img src="x" onerror="alert(1)">' }
     stubTeamApi({ staff: [hostile] })
-    const { container } = renderTeam()
+    renderTeam()
 
     expect(await screen.findByText('<img src="x" onerror="alert(1)">')).toBeTruthy()
-    expect(container.querySelector('img[src="x"]')).toBeNull()
+    expect(document.querySelector('img[src="x"]')).toBeNull()
   })
 
   it('shows the empty words and an invite button when nobody is on the team yet', async () => {
@@ -98,6 +98,17 @@ describe('the team page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
 
     expect(await screen.findByText('Antía Varela')).toBeTruthy()
+  })
+
+  it('shows the rate-limit words as they are, when the people are asked for too often', async () => {
+    stubTeamApi({
+      override: ({ path }) => (path === '/api/v1/staff' ? json(429, { error: {} }) : undefined),
+    })
+    renderTeam()
+
+    expect(
+      await screen.findByText('Demasiados intentos. Vuelve a intentarlo más tarde.'),
+    ).toBeTruthy()
   })
 
   it('shows the sin-permiso words and no retry when the people are refused', async () => {

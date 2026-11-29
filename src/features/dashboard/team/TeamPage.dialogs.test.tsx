@@ -37,7 +37,11 @@ describe('inviting a person', () => {
     await openInvite()
 
     const form = within(dialog('Invitar persona'))
-    expect(form.getByText('Le enviaremos un correo con un enlace de un solo uso válido 48 h. Al abrirlo crea su contraseña y su PIN.')).toBeTruthy()
+    expect(
+      form.getByText(
+        'Le enviaremos un correo con un enlace de un solo uso válido 48 h. Al abrirlo crea su contraseña y su PIN.',
+      ),
+    ).toBeTruthy()
     expect((form.getByLabelText('Nombre visible') as HTMLInputElement).value).toBe('')
     expect((form.getByLabelText('Correo') as HTMLInputElement).value).toBe('')
     expect((form.getByLabelText('Rol') as HTMLSelectElement).value).toBe(FLOOR_ROLE_ID)
@@ -72,7 +76,9 @@ describe('inviting a person', () => {
     const form = within(dialog('Invitar persona'))
 
     fireEvent.change(form.getByLabelText('Nombre visible'), { target: { value: 'Lucía Souto' } })
-    fireEvent.change(form.getByLabelText('Correo'), { target: { value: 'lucia.souto@correo.example' } })
+    fireEvent.change(form.getByLabelText('Correo'), {
+      target: { value: 'lucia.souto@correo.example' },
+    })
     fireEvent.change(form.getByLabelText('Rol'), { target: { value: KITCHEN_ROLE_ID } })
     fireEvent.click(form.getByRole('button', { name: 'Enviar invitación' }))
 
@@ -92,7 +98,8 @@ describe('inviting a person', () => {
   it('shows the already-staff refusal inside the dialog and keeps it open', async () => {
     stubTeamApi({
       staff: [ANTIA],
-      override: ({ method }) => (method === 'POST' ? json(409, { error: { code: 'already_staff' } }) : undefined),
+      override: ({ method }) =>
+        method === 'POST' ? json(409, { error: { code: 'already_staff' } }) : undefined,
     })
     renderTeam()
     await screen.findByText('Antía Varela')
@@ -170,15 +177,17 @@ describe('the member drawer', () => {
     expect(drawer.getByText('Bloqueado')).toBeTruthy()
     const role = drawer.getByLabelText('Rol') as HTMLSelectElement
     expect(role.value).toBe(FLOOR_ROLE_ID)
-    expect(within(role).getAllByRole('option').map((option) => option.textContent)).toEqual([
-      'Encargado',
-      'Sala y barra',
-      'Cocina',
-    ])
+    expect(
+      within(role)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Encargado', 'Sala y barra', 'Cocina'])
     expect(drawer.getByRole('switch', { name: 'Cuenta activa' }).getAttribute('aria-checked')).toBe(
       'true',
     )
-    expect(drawer.getByRole('button', { name: 'Guardar cambios' }).hasAttribute('disabled')).toBe(true)
+    expect(drawer.getByRole('button', { name: 'Guardar cambios' }).hasAttribute('disabled')).toBe(
+      true,
+    )
   })
 
   it('saves a changed role, updates the row, and closes', async () => {
@@ -214,7 +223,9 @@ describe('the member drawer', () => {
     stubTeamApi({
       staff: [ANTIA, IAGO],
       override: ({ method, path }) =>
-        method === 'PATCH' && path.endsWith(IAGO_ID) ? json(409, { error: { code: 'last_owner' } }) : undefined,
+        method === 'PATCH' && path.endsWith(IAGO_ID)
+          ? json(409, { error: { code: 'last_owner' } })
+          : undefined,
     })
     renderTeam()
     await screen.findByText('Iago Lema')
@@ -230,7 +241,9 @@ describe('the member drawer', () => {
   it('moves from the drawer to the removal question for the same person', async () => {
     await openFicha('Noa Fraga')
 
-    fireEvent.click(within(dialog('Noa Fraga')).getByRole('button', { name: 'Eliminar del equipo' }))
+    fireEvent.click(
+      within(dialog('Noa Fraga')).getByRole('button', { name: 'Eliminar del equipo' }),
+    )
 
     expect(screen.queryByRole('dialog', { name: 'Noa Fraga' })).toBeNull()
     expect(dialog('¿Eliminar a Noa Fraga del equipo?')).toBeTruthy()
@@ -264,16 +277,19 @@ describe('resetting a PIN', () => {
     expect(reset.hasAttribute('disabled')).toBe(true)
     fireEvent.click(pad.getByRole('button', { name: 'Borrar' }))
     fireEvent.click(pad.getByRole('button', { name: '9' }))
-    fireEvent.click(pad.getByRole('button', { name: '2' }))
     expect(reset.hasAttribute('disabled')).toBe(true)
 
-    fireEvent.click(pad.getByRole('button', { name: '7' }))
+    fireEvent.click(pad.getByRole('button', { name: '2' }))
     expect(reset.hasAttribute('disabled')).toBe(false)
+    fireEvent.click(pad.getByRole('button', { name: 'Borrar' }))
+    expect(reset.hasAttribute('disabled')).toBe(true)
   })
 
   it('takes digits from the physical keyboard too, and Backspace removes one', async () => {
     await openPin()
-    const reset = within(dialog('Restablecer PIN de Iago')).getByRole('button', { name: 'Restablecer PIN' })
+    const reset = within(dialog('Restablecer PIN de Iago')).getByRole('button', {
+      name: 'Restablecer PIN',
+    })
 
     for (const key of ['5', '5', '5', '5']) fireEvent.keyDown(document, { key })
     expect(reset.hasAttribute('disabled')).toBe(false)
@@ -299,7 +315,9 @@ describe('resetting a PIN', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Restablecer PIN de Iago Lema' }))
     expect(
-      within(dialog('Restablecer PIN de Iago')).getByRole('button', { name: 'Restablecer PIN' }).hasAttribute('disabled'),
+      within(dialog('Restablecer PIN de Iago'))
+        .getByRole('button', { name: 'Restablecer PIN' })
+        .hasAttribute('disabled'),
     ).toBe(true)
   })
 
@@ -307,7 +325,9 @@ describe('resetting a PIN', () => {
     stubTeamApi({
       staff: [ANTIA, IAGO],
       override: ({ method }) =>
-        method === 'PUT' ? json(422, { error: { code: 'weak_pin', reasons: ['sequential', 'common'] } }) : undefined,
+        method === 'PUT'
+          ? json(422, { error: { code: 'weak_pin', reasons: ['sequential', 'common'] } })
+          : undefined,
     })
     renderTeam()
     await screen.findByText('Iago Lema')
@@ -340,7 +360,9 @@ describe('resetting a PIN', () => {
   it('closes on Cancelar without a call', async () => {
     const stub = await openPin()
 
-    fireEvent.click(within(dialog('Restablecer PIN de Iago')).getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(
+      within(dialog('Restablecer PIN de Iago')).getByRole('button', { name: 'Cancelar' }),
+    )
 
     expect(screen.queryByRole('dialog', { name: 'Restablecer PIN de Iago' })).toBeNull()
     expect(stub.calls.some((call) => call.method === 'PUT')).toBe(false)
@@ -353,7 +375,9 @@ describe('removing a person', () => {
     renderTeam()
     await screen.findByText('Noa Fraga')
     fireEvent.click(within(rowOf('Noa Fraga')).getByRole('button', { name: 'Ver ficha' }))
-    fireEvent.click(within(dialog('Noa Fraga')).getByRole('button', { name: 'Eliminar del equipo' }))
+    fireEvent.click(
+      within(dialog('Noa Fraga')).getByRole('button', { name: 'Eliminar del equipo' }),
+    )
     return stub
   }
 
@@ -363,36 +387,49 @@ describe('removing a person', () => {
     const confirm = question.getByRole('button', { name: 'Eliminar persona' })
 
     expect(confirm.hasAttribute('disabled')).toBe(true)
-    fireEvent.change(question.getByLabelText('Escribe ELIMINAR para confirmar'), { target: { value: 'eliminar' } })
+    fireEvent.change(question.getByLabelText('Escribe ELIMINAR para confirmar'), {
+      target: { value: 'eliminar' },
+    })
     expect(confirm.hasAttribute('disabled')).toBe(true)
-    fireEvent.change(question.getByLabelText('Escribe ELIMINAR para confirmar'), { target: { value: 'ELIMINAR' } })
+    fireEvent.change(question.getByLabelText('Escribe ELIMINAR para confirmar'), {
+      target: { value: 'ELIMINAR' },
+    })
     expect(confirm.hasAttribute('disabled')).toBe(false)
   })
 
   it('deletes the person, takes the row away, and closes', async () => {
     const stub = await openRemove()
     const question = within(dialog('¿Eliminar a Noa Fraga del equipo?'))
-    fireEvent.change(question.getByLabelText('Escribe ELIMINAR para confirmar'), { target: { value: 'ELIMINAR' } })
+    fireEvent.change(question.getByLabelText('Escribe ELIMINAR para confirmar'), {
+      target: { value: 'ELIMINAR' },
+    })
 
     fireEvent.click(question.getByRole('button', { name: 'Eliminar persona' }))
 
     await settle()
     expect(screen.queryByText('Noa Fraga')).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(stub.calls.find((call) => call.method === 'DELETE')?.path).toBe(`/api/v1/staff/${NOA_ID}`)
+    expect(stub.calls.find((call) => call.method === 'DELETE')?.path).toBe(
+      `/api/v1/staff/${NOA_ID}`,
+    )
   })
 
   it('shows the last-owner refusal and keeps the question open', async () => {
     stubTeamApi({
       staff: [ANTIA, NOA],
-      override: ({ method }) => (method === 'DELETE' ? json(409, { error: { code: 'last_owner' } }) : undefined),
+      override: ({ method }) =>
+        method === 'DELETE' ? json(409, { error: { code: 'last_owner' } }) : undefined,
     })
     renderTeam()
     await screen.findByText('Noa Fraga')
     fireEvent.click(within(rowOf('Noa Fraga')).getByRole('button', { name: 'Ver ficha' }))
-    fireEvent.click(within(dialog('Noa Fraga')).getByRole('button', { name: 'Eliminar del equipo' }))
+    fireEvent.click(
+      within(dialog('Noa Fraga')).getByRole('button', { name: 'Eliminar del equipo' }),
+    )
     const question = within(dialog('¿Eliminar a Noa Fraga del equipo?'))
-    fireEvent.change(question.getByLabelText('Escribe ELIMINAR para confirmar'), { target: { value: 'ELIMINAR' } })
+    fireEvent.change(question.getByLabelText('Escribe ELIMINAR para confirmar'), {
+      target: { value: 'ELIMINAR' },
+    })
     fireEvent.click(question.getByRole('button', { name: 'Eliminar persona' }))
 
     expect(await question.findByText('Tiene que quedar al menos un encargado activo.')).toBeTruthy()
@@ -402,9 +439,129 @@ describe('removing a person', () => {
   it('closes on Cancelar without a call', async () => {
     const stub = await openRemove()
 
-    fireEvent.click(within(dialog('¿Eliminar a Noa Fraga del equipo?')).getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(
+      within(dialog('¿Eliminar a Noa Fraga del equipo?')).getByRole('button', { name: 'Cancelar' }),
+    )
 
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(stub.calls.some((call) => call.method === 'DELETE')).toBe(false)
+  })
+})
+
+describe('the edges of the dialogs', () => {
+  it('opens the invitation from the button of the empty team', async () => {
+    stubTeamApi({ staff: [] })
+    renderTeam()
+    await screen.findByText('Todavía no hay nadie en el equipo')
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Invitar persona' })[1])
+
+    expect(dialog('Invitar persona')).toBeTruthy()
+  })
+
+  it('opens the invitation with no role chosen while the roles are still on their way', () => {
+    stubTeamApi({ staff: [ANTIA] })
+    renderTeam()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Invitar persona' }))
+
+    expect(
+      (within(dialog('Invitar persona')).getByLabelText('Rol') as HTMLSelectElement).value,
+    ).toBe('')
+  })
+
+  it('closes the confirmation with its own close button', async () => {
+    stubTeamApi({ staff: [ANTIA] })
+    renderTeam()
+    await screen.findByText('Antía Varela')
+    fireEvent.click(screen.getByRole('button', { name: 'Invitar persona' }))
+    const form = within(dialog('Invitar persona'))
+    fireEvent.change(form.getByLabelText('Nombre visible'), { target: { value: 'Lucía Souto' } })
+    fireEvent.change(form.getByLabelText('Correo'), { target: { value: 'lucia@correo.example' } })
+    fireEvent.click(form.getByRole('button', { name: 'Enviar invitación' }))
+    await screen.findByText('Invitación enviada')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+
+    expect(screen.queryByText('Invitación enviada')).toBeNull()
+  })
+
+  it('keeps Tab inside the dialog: from its last control the focus returns to the first', async () => {
+    stubTeamApi({ staff: [ANTIA] })
+    renderTeam()
+    await screen.findByText('Antía Varela')
+    fireEvent.click(screen.getByRole('button', { name: 'Invitar persona' }))
+    const form = within(dialog('Invitar persona'))
+    const last = form.getByRole('button', { name: 'Enviar invitación' })
+    last.focus()
+
+    fireEvent.keyDown(last, { key: 'Tab' })
+
+    expect(document.activeElement).toBe(form.getByRole('button', { name: 'Cerrar' }))
+  })
+
+  it('ends the session when the drawer change is refused as unauthorized', async () => {
+    stubTeamApi({
+      staff: [IAGO],
+      override: ({ method }) => (method === 'PATCH' ? json(401, { error: {} }) : undefined),
+    })
+    renderTeam()
+    await screen.findByText('Iago Lema')
+    fireEvent.click(within(rowOf('Iago Lema')).getByRole('button', { name: 'Ver ficha' }))
+    fireEvent.click(within(dialog('Iago Lema')).getByRole('switch', { name: 'Cuenta activa' }))
+    fireEvent.click(within(dialog('Iago Lema')).getByRole('button', { name: 'Guardar cambios' }))
+
+    expect(await screen.findByText('Login page')).toBeTruthy()
+  })
+
+  it('ignores a fifth digit and sends the first four', async () => {
+    const stub = stubTeamApi({ staff: [IAGO] })
+    renderTeam()
+    await screen.findByText('Iago Lema')
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer PIN de Iago Lema' }))
+    const pad = within(dialog('Restablecer PIN de Iago'))
+
+    for (const key of ['1', '2', '3', '4', '5'])
+      fireEvent.click(pad.getByRole('button', { name: key }))
+    fireEvent.click(pad.getByRole('button', { name: 'Restablecer PIN' }))
+
+    await screen.findByText('PIN restablecido')
+    expect(stub.calls.find((call) => call.method === 'PUT')?.body).toEqual({ pin: '1234' })
+  })
+
+  it('ends the session when the PIN is refused as unauthorized', async () => {
+    stubTeamApi({
+      staff: [IAGO],
+      override: ({ method }) => (method === 'PUT' ? json(401, { error: {} }) : undefined),
+    })
+    renderTeam()
+    await screen.findByText('Iago Lema')
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer PIN de Iago Lema' }))
+    const pad = within(dialog('Restablecer PIN de Iago'))
+    for (const key of ['5', '6', '7', '8']) fireEvent.click(pad.getByRole('button', { name: key }))
+    fireEvent.click(pad.getByRole('button', { name: 'Restablecer PIN' }))
+
+    expect(await screen.findByText('Login page')).toBeTruthy()
+  })
+
+  it('ends the session when the removal is refused as unauthorized', async () => {
+    stubTeamApi({
+      staff: [NOA],
+      override: ({ method }) => (method === 'DELETE' ? json(401, { error: {} }) : undefined),
+    })
+    renderTeam()
+    await screen.findByText('Noa Fraga')
+    fireEvent.click(within(rowOf('Noa Fraga')).getByRole('button', { name: 'Ver ficha' }))
+    fireEvent.click(
+      within(dialog('Noa Fraga')).getByRole('button', { name: 'Eliminar del equipo' }),
+    )
+    const question = within(dialog('¿Eliminar a Noa Fraga del equipo?'))
+    fireEvent.change(question.getByLabelText('Escribe ELIMINAR para confirmar'), {
+      target: { value: 'ELIMINAR' },
+    })
+
+    fireEvent.click(question.getByRole('button', { name: 'Eliminar persona' }))
+
+    expect(await screen.findByText('Login page')).toBeTruthy()
   })
 })

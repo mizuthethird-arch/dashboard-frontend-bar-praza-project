@@ -18,11 +18,15 @@ describe('the settings subnav', () => {
   it('marks only the page the visitor is on', () => {
     const { unmount } = render(<SettingsSubnav current={TEAM_ROUTE} />)
     expect(screen.getByRole('link', { name: 'Equipo' }).getAttribute('aria-current')).toBe('page')
-    expect(screen.getByRole('link', { name: 'Dispositivos' }).hasAttribute('aria-current')).toBe(false)
+    expect(screen.getByRole('link', { name: 'Dispositivos' }).hasAttribute('aria-current')).toBe(
+      false,
+    )
     unmount()
 
     render(<SettingsSubnav current={DEVICES_ROUTE} />)
-    expect(screen.getByRole('link', { name: 'Dispositivos' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Dispositivos' }).getAttribute('aria-current')).toBe(
+      'page',
+    )
     expect(screen.getByRole('link', { name: 'Equipo' }).hasAttribute('aria-current')).toBe(false)
   })
 })

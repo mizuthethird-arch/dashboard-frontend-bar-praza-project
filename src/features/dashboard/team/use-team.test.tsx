@@ -9,6 +9,7 @@ const OTHER_ID = '0b9d6f3a-2c1e-4f5a-8b7c-9d0e1f2a3b4c'
 const FLOOR_ROLE_ID = '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f'
 
 const ROLE: Role = { id: FLOOR_ROLE_ID, key: 'floor', name: 'Sala y barra' }
+const ROLE_ROW = { ...ROLE, is_system: true, permissions: [] }
 
 function row(id: string, name: string) {
   return {
@@ -42,7 +43,7 @@ function stubLists(answers: Array<() => Promise<Response>>) {
     'fetch',
     vi.fn(async (path: string) => {
       if (path.endsWith('/auth/csrf')) return new Response(null, { status: 204 })
-      if (path === '/api/v1/roles') return json(200, { roles: [ROLE], permissions: [] })
+      if (path === '/api/v1/roles') return json(200, { roles: [ROLE_ROW], permissions: [] })
       const answer = answers[Math.min(next, answers.length - 1)]
       next += 1
       return answer()
@@ -104,15 +105,14 @@ describe('the team as the page draws it', () => {
     act(() => result.current.reload())
     await settle()
 
-    expect(result.current.listing.status === 'ready' && result.current.listing.members).toHaveLength(2)
+    expect(
+      result.current.listing.status === 'ready' && result.current.listing.members,
+    ).toHaveLength(2)
   })
 
   it('ignores an older answer that arrives after a newer load has started', async () => {
     const older = deferred<Response>()
-    stubLists([
-      () => older.promise,
-      peopleAnswer([row(OTHER_ID, 'Iago Lema')]),
-    ])
+    stubLists([() => older.promise, peopleAnswer([row(OTHER_ID, 'Iago Lema')])])
 
     const { result } = renderHook(() => useTeam())
     act(() => result.current.reload())
@@ -122,9 +122,9 @@ describe('the team as the page draws it', () => {
     })
     await settle()
 
-    expect(result.current.listing.status === 'ready' && result.current.listing.members[0]?.name).toBe(
-      'Iago Lema',
-    )
+    expect(
+      result.current.listing.status === 'ready' && result.current.listing.members[0]?.name,
+    ).toBe('Iago Lema')
   })
 
   it('replaces one person in place when the API has changed them', async () => {
@@ -144,7 +144,10 @@ describe('the team as the page draws it', () => {
     }
     act(() => result.current.replace(changed))
 
-    expect(result.current.listing.status === 'ready' && result.current.listing.members.map((member) => [member.id, member.active])).toEqual([
+    expect(
+      result.current.listing.status === 'ready' &&
+        result.current.listing.members.map((member) => [member.id, member.active]),
+    ).toEqual([
       [PERSON_ID, true],
       [OTHER_ID, false],
     ])
@@ -157,9 +160,10 @@ describe('the team as the page draws it', () => {
     await settle()
     act(() => result.current.forget(OTHER_ID))
 
-    expect(result.current.listing.status === 'ready' && result.current.listing.members.map((member) => member.id)).toEqual([
-      PERSON_ID,
-    ])
+    expect(
+      result.current.listing.status === 'ready' &&
+        result.current.listing.members.map((member) => member.id),
+    ).toEqual([PERSON_ID])
   })
 
   it('leaves a failed list as it is when a person is replaced or forgotten', async () => {
@@ -168,6 +172,18 @@ describe('the team as the page draws it', () => {
     const { result } = renderHook(() => useTeam())
     await settle()
     act(() => result.current.forget(OTHER_ID))
+    act(() =>
+      result.current.replace({
+        id: OTHER_ID,
+        name: 'Iago Lema',
+        email: 'iago@correo.example',
+        role: ROLE,
+        active: true,
+        hasPin: true,
+        pinLocked: false,
+        lastAccessAt: null,
+      }),
+    )
 
     expect(result.current.listing.status).toBe('failed')
   })

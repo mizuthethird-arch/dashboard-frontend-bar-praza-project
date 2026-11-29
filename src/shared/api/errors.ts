@@ -21,3 +21,11 @@ const MESSAGES: Record<ApiErrorKind, string> = {
   invalid: 'Revisa los datos del dispositivo.',
   'rate-limited': 'Demasiados intentos. Vuelve a intentarlo más tarde.',
 }
+
+/** The error a call answered with this status stands for. A status the page does not know is a server failure. */
+export function errorForStatus(status: number): ApiError {
+  if (status === 401) return new ApiError('unauthorized')
+  if (status === 403) return new ApiError('forbidden')
+  if (status === 429) return new ApiError('rate-limited')
+  return new ApiError('server')
+}

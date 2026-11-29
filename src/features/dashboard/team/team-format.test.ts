@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../../../shared/api/errors'
 import {
+  defaultRoleOf,
   filterMembers,
   firstNameOf,
   initialsOf,
@@ -9,8 +10,8 @@ import {
   pinLabel,
   statusLabel,
   summaryText,
-  type Member,
 } from './team-format'
+import type { Member } from './team'
 
 function member(overrides: Partial<Member> = {}): Member {
   return {
@@ -130,16 +131,25 @@ describe('filtering the people', () => {
   })
 
   it('ignores the spaces at the ends of the search', () => {
-    expect(filterMembers(people, { ...everyone, query: '  antia  ' }).map((item) => item.id)).toEqual(['a'])
+    expect(
+      filterMembers(people, { ...everyone, query: '  antia  ' }).map((item) => item.id),
+    ).toEqual(['a'])
   })
 
   it('keeps the people with the chosen role', () => {
-    expect(filterMembers(people, { ...everyone, roleId: 'k' }).map((item) => item.id)).toEqual(['b', 'c'])
+    expect(filterMembers(people, { ...everyone, roleId: 'k' }).map((item) => item.id)).toEqual([
+      'b',
+      'c',
+    ])
   })
 
   it('keeps only the active people, or only the inactive ones', () => {
-    expect(filterMembers(people, { ...everyone, status: 'active' }).map((item) => item.id)).toEqual(['a', 'c'])
-    expect(filterMembers(people, { ...everyone, status: 'inactive' }).map((item) => item.id)).toEqual(['b'])
+    expect(filterMembers(people, { ...everyone, status: 'active' }).map((item) => item.id)).toEqual(
+      ['a', 'c'],
+    )
+    expect(
+      filterMembers(people, { ...everyone, status: 'inactive' }).map((item) => item.id),
+    ).toEqual(['b'])
   })
 
   it('applies the search, the role and the status together', () => {
@@ -171,5 +181,22 @@ describe('the words for a refused call', () => {
     expect(messageOf({ ok: false, error: new ApiError('network') })).toBe(
       'No pudimos conectar con el servidor.',
     )
+  })
+})
+
+describe('the role an invitation starts with', () => {
+  const owner = { id: 'o', key: 'owner', name: 'Encargado' }
+  const floor = { id: 'f', key: 'floor', name: 'Sala y barra' }
+
+  it('is the first role that is not the owner', () => {
+    expect(defaultRoleOf([owner, floor])).toBe(floor)
+  })
+
+  it('falls back to the owner role when it is the only one', () => {
+    expect(defaultRoleOf([owner])).toBe(owner)
+  })
+
+  it('is nothing when there are no roles yet', () => {
+    expect(defaultRoleOf([])).toBeUndefined()
   })
 })

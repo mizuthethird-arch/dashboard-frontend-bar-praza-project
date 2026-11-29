@@ -3,6 +3,7 @@ import { Navigate } from 'react-router'
 import type { ApiError } from '../../../shared/api/errors'
 import { LOGIN_ROUTE, DEVICES_ROUTE } from '../../auth/routes'
 import { DashboardServices } from '../api/services'
+import { SettingsSubnav } from '../SettingsSubnav'
 import { ACTION } from '../controls'
 import { StaffShell } from '../StaffShell'
 import { useCompactLayout } from '../use-compact'
@@ -58,6 +59,8 @@ export function DevicesPage() {
   return (
     <StaffShell current={DEVICES_ROUTE} me={me} compact={compact}>
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pt-6 pb-10 md:px-8 md:pt-8">
+        <SettingsSubnav current={DEVICES_ROUTE} />
+
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-2">
             <p className="[font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase">

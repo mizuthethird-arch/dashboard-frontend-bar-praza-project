@@ -1,4 +1,4 @@
-import { CONSOLE_ROUTE, DASHBOARD_ROUTE, DEVICES_ROUTE } from '../auth/routes'
+import { CONSOLE_ROUTE, DASHBOARD_ROUTE, DEVICES_ROUTE, TEAM_ROUTE } from '../auth/routes'
 
 /**
  * The sidebar items. An item with a route is live; the others are shown and inactive until their
@@ -10,6 +10,8 @@ export type NavItem = {
   label: string
   group: 'main' | 'bar'
   href?: string
+  /** The pages this item is the current one on, when they are more than its href. */
+  pages?: readonly string[]
   anyOf: readonly string[]
 }
 
@@ -25,7 +27,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     key: 'staff',
     label: 'Personal y ajustes',
     group: 'main',
-    href: DEVICES_ROUTE,
+    href: TEAM_ROUTE,
+    pages: [TEAM_ROUTE, DEVICES_ROUTE],
     anyOf: ['staff.manage', 'settings.manage'],
   },
   {
