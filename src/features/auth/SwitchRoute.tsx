@@ -36,9 +36,8 @@ export function SwitchRoute() {
   }, [])
 
   const switched = async () => {
-    const session = await readSession()
     announceAuthEvent('login')
-    goSignedIn(navigate, homeFor(session?.staff.role ?? ''))
+    goSignedIn(navigate, homeFor())
   }
 
   const signInAgain = () => navigate(LOGIN_ROUTE, { replace: true })

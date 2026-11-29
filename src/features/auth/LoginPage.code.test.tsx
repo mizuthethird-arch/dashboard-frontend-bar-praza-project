@@ -93,7 +93,7 @@ describe('the code screen after the request', () => {
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/verify'))).toHaveLength(0)
     typeCode('123456')
 
-    await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith('/console'), SLOW)
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith('/dashboard'), SLOW)
     const verify = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/verify'))
     expect(JSON.parse((verify?.[1] as RequestInit).body as string)).toEqual({
       email: 'ana@praza.es',

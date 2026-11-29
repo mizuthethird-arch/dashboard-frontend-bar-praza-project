@@ -53,7 +53,7 @@ export function GoogleCallbackRoute() {
       }
       dropHeldMove()
       announceAuthEvent('login')
-      goSignedIn(navigate, homeFor(outcome.session.staff.role))
+      goSignedIn(navigate, homeFor())
     }
     void finishGoogleSignIn(params, takeAttempt()).then(settle)
   }, [params, navigate])

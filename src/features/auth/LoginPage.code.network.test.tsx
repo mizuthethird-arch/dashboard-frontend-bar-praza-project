@@ -80,7 +80,7 @@ describe('a code that could not reach the API', () => {
 
     typeCode('123456')
 
-    await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith('/console'), { timeout: 15_000 })
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith('/dashboard'), { timeout: 15_000 })
   }, 20_000)
 
   it('shows the connection message when /me says no either', async () => {

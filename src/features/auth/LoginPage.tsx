@@ -1261,7 +1261,7 @@ export function LoginPage({
     setCodePending(false)
     if (id !== attempt.current) return
     if (outcome.ok) {
-      landing.current = pinIntent.current ? PIN_NEW_ROUTE : homeFor(outcome.session.staff.role)
+      landing.current = pinIntent.current ? PIN_NEW_ROUTE : homeFor()
       setToast(null)
       return changeView('lock')
     }
@@ -1281,7 +1281,7 @@ export function LoginPage({
       // The request may have gone through: /me says whether the sign-in took.
       const session = await readSession()
       if (session) {
-        landing.current = pinIntent.current ? PIN_NEW_ROUTE : homeFor(session.staff.role)
+        landing.current = pinIntent.current ? PIN_NEW_ROUTE : homeFor()
         return changeView('lock')
       }
       return showToast(UNAVAILABLE_MESSAGE)

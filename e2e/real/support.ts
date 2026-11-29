@@ -1,7 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 
 const DASHBOARD = /\/dashboard$/
-const CONSOLE = /\/console$/
 
 /**
  * The development accounts the backend seed creates, one per role. `home` is where the code and
@@ -9,8 +8,8 @@ const CONSOLE = /\/console$/
  */
 export const ACCOUNTS = {
   owner: { email: 'encargado@example.com', pin: '4321', home: DASHBOARD },
-  floor: { email: 'sala@example.com', pin: '2468', home: CONSOLE },
-  kitchen: { email: 'cocina@example.com', pin: '1357', home: CONSOLE },
+  floor: { email: 'sala@example.com', pin: '2468', home: DASHBOARD },
+  kitchen: { email: 'cocina@example.com', pin: '1357', home: DASHBOARD },
 }
 
 export const PASSWORD_HOME = DASHBOARD

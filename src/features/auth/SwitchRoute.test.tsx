@@ -109,7 +109,7 @@ describe('the switch route', () => {
 
   it.each([
     ['owner', DASHBOARD_ROUTE, 'Dashboard page'],
-    ['kitchen', CONSOLE_ROUTE, 'Console page'],
+    ['kitchen', DASHBOARD_ROUTE, 'Dashboard page'],
   ])('goes to the home of a %s after the switch works', async (role, path, page) => {
     stubApi({ me: () => json(200, session(role)) })
     const router = openSwitch()

@@ -7,7 +7,6 @@ import { SERVER_ERROR_MESSAGE } from './magic-link'
 import { pinReasonMessage, setPin, type SetPinOutcome } from './pin-set'
 import { PIN_LENGTH, PinBoxes, PinKeypad } from './pin-keys'
 import { usePinKeyboard } from './pin-keyboard'
-import { readSession } from './session'
 import { announceAuthEvent } from './auth-sync'
 import { goSignedIn } from './sign-in-transition'
 import { LOGIN_ROUTE } from './routes'
@@ -57,8 +56,7 @@ export function PinNewRoute() {
     if (outcome.ok) {
       showToast('PIN actualizado')
       announceAuthEvent('pin-changed')
-      const session = await readSession()
-      goSignedIn(navigate, homeFor(session?.staff.role ?? ''))
+      goSignedIn(navigate, homeFor())
       return
     }
     setFirst(null)
