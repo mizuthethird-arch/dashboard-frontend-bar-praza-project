@@ -415,10 +415,10 @@ describe('the dashboard viewport', () => {
       removeListener: () => {},
     }))
     renderPage(harness().services)
-    await screen.findByText('Ana Ruiz').catch(() => undefined)
+    const main = await screen.findByRole('main')
 
-    const page = screen.getByRole('main').parentElement as HTMLElement
+    const page = main.parentElement as HTMLElement
     expect(page.className).toContain('flex-col')
-    expect(screen.getByRole('main').className).toContain('flex-1')
+    expect(main.className).toContain('flex-1')
   })
 })
