@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Sidebar } from './Sidebar'
 import { visibleNav, NAV_ITEMS } from './nav'
 import { ALL_PERMISSIONS } from './api/permissions'
-import { DASHBOARD_ROUTE } from '../auth/routes'
+import { DASHBOARD_ROUTE, DEVICES_ROUTE, TEAM_ROUTE } from '../auth/routes'
 
 afterEach(cleanup)
 
@@ -90,11 +90,24 @@ describe('the current page in the sidebar', () => {
     expect(screen.getByText('Resumen').closest('a')?.hasAttribute('aria-current')).toBe(false)
   })
 
-  it('links Personal y ajustes to the devices page', () => {
+  it('links Personal y ajustes to the team page', () => {
     render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
 
     expect(screen.getByText('Personal y ajustes').closest('a')?.getAttribute('href')).toBe(
-      '/ajustes/dispositivos',
+      TEAM_ROUTE,
+    )
+  })
+
+  it('keeps Personal y ajustes marked on the team page and on the devices page', () => {
+    const { unmount } = render(<Sidebar current={TEAM_ROUTE} me={OWNER} onLogout={() => {}} />)
+    expect(screen.getByText('Personal y ajustes').closest('a')?.getAttribute('aria-current')).toBe(
+      'page',
+    )
+    unmount()
+
+    render(<Sidebar current={DEVICES_ROUTE} me={OWNER} onLogout={() => {}} />)
+    expect(screen.getByText('Personal y ajustes').closest('a')?.getAttribute('aria-current')).toBe(
+      'page',
     )
   })
 })

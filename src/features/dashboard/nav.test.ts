@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { NAV_ITEMS, roleLabel, visibleNav } from './nav'
 import { ALL_PERMISSIONS } from './api/permissions'
-import { CONSOLE_ROUTE } from '../auth/routes'
+import { CONSOLE_ROUTE, DEVICES_ROUTE, TEAM_ROUTE } from '../auth/routes'
 
 describe('the navigation rules', () => {
   it('shows only Resumen to someone with no permission', () => {
@@ -22,8 +22,11 @@ describe('the navigation rules', () => {
     expect(NAV_ITEMS.find((item) => item.key === 'console')?.href).toBe(CONSOLE_ROUTE)
   })
 
-  it('links Personal y ajustes to the devices page', () => {
-    expect(NAV_ITEMS.find((item) => item.key === 'staff')?.href).toBe('/ajustes/dispositivos')
+  it('links Personal y ajustes to the team page, and marks it on the devices page too', () => {
+    const settings = NAV_ITEMS.find((item) => item.key === 'staff')
+
+    expect(settings?.href).toBe(TEAM_ROUTE)
+    expect(settings?.pages).toEqual([TEAM_ROUTE, DEVICES_ROUTE])
   })
 
   it('names the roles in Spanish and shows an unknown role as its own text', () => {
