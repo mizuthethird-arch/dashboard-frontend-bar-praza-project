@@ -60,10 +60,12 @@ describe('the invitation details on load', () => {
     )
     openInvite()
 
-    expect((await screen.findByRole('status')).textContent).toBe('Cargando la invitación…')
+    await screen.findByText('Cargando la invitación…')
+    expect(screen.getByRole('status').textContent).toBe('Cargando la invitación…')
     expect(screen.queryByRole('heading')).toBeNull()
     release(json(200, DETAILS_BODY))
-    expect(await screen.findByRole('heading', { name: 'Bienvenida al equipo' })).toBeTruthy()
+    await screen.findByText('Bienvenida al equipo')
+    expect(screen.getByRole('heading', { name: 'Bienvenida al equipo' })).toBeTruthy()
     const [, init] = detailsCalls(fetchMock)[0]
     expect(JSON.parse(String(init?.body))).toEqual({ token: TOKEN })
   }, 15000)
