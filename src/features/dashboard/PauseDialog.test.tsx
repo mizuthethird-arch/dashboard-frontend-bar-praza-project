@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { PauseDialog } from './PauseDialog'
 
 afterEach(cleanup)
@@ -88,5 +88,22 @@ describe('the pause dialog motion', () => {
 
     expect(dialog.getAttribute('data-motion')).toBe('modal')
     expect(dialog.parentElement?.getAttribute('data-motion')).toBe('backdrop')
+  })
+})
+
+describe('the pause dialog closing motion', () => {
+  it('plays the closing motion before it asks to close', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    const props = open()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByRole('dialog').getAttribute('data-leaving')).toBe('true')
+    expect(props.onClose).not.toHaveBeenCalled()
+
+    act(() => vi.advanceTimersByTime(240))
+    expect(props.onClose).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 })

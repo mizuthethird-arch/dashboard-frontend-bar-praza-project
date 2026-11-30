@@ -137,6 +137,29 @@ html[data-sign-in]::view-transition-new(root) {
   animation: modal-in var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
+/* Closing: the same motions run backwards, then the modal is removed (see exit-motion.ts). */
+@keyframes backdrop-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-out {
+  to {
+    opacity: 0;
+    transform: translateY(var(--modal-rise));
+  }
+}
+
+[data-motion='backdrop'][data-leaving] {
+  animation: backdrop-out var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  pointer-events: none;
+}
+
+[data-motion='modal'][data-leaving] {
+  animation: modal-out var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
 /* A wrong PIN shakes the boxes side to side. Reduced motion shortens it to nothing above. */
 @keyframes pin-shake {
   20%,

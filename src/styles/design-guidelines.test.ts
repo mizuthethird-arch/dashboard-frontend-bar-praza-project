@@ -377,3 +377,11 @@ describe('modal and page motion', () => {
     }
   })
 })
+
+describe('modal closing motion', () => {
+  it('defines the leaving state for the backdrop and the modal', () => {
+    const css = sources['src/index.css']
+    expect(css).toMatch(/\[data-motion='backdrop'\]\[data-leaving\]/)
+    expect(css).toMatch(/\[data-motion='modal'\]\[data-leaving\]/)
+  })
+})

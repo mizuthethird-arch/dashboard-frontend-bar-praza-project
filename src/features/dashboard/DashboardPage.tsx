@@ -6,6 +6,7 @@ import { endSession } from '../auth/session'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from '../auth/routes'
 import { DashboardServices } from './api/services'
 import { HoursCard } from './HoursCard'
+import { useExitMotion } from './exit-motion'
 import { keepFocusInside } from './focus-trap'
 import { KpiCards } from './KpiCards'
 import { MenuCard } from './MenuCard'
@@ -58,10 +59,10 @@ export function DashboardPage() {
     if (menuOpen) closeButton.current?.focus()
   }, [menuOpen])
 
-  const closeMenu = () => {
+  const { leaving: menuLeaving, exit: closeMenu } = useExitMotion(() => {
     setMenuOpen(false)
     menuButton.current?.focus()
-  }
+  })
 
   const me = useResource(() => api.me())
   const today = useResource(() => api.today())
@@ -203,6 +204,7 @@ export function DashboardPage() {
         <div
           id="menu-principal"
           data-motion="backdrop"
+          data-leaving={menuLeaving || undefined}
           className="fixed inset-0 z-[var(--z-menu)] flex flex-col bg-band"
           role="dialog"
           aria-modal="true"
