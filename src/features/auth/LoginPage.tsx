@@ -292,7 +292,6 @@ export function ArrowLeftIcon() {
   )
 }
 
-
 function AccessOptions({
   headingRef,
   onEmail,
