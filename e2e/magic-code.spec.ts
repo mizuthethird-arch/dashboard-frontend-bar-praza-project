@@ -68,7 +68,7 @@ test.describe('magic code', () => {
 
     await typeCode(page, '123456')
 
-    await expect(page).toHaveURL(/\/console$/, { timeout: 10_000 })
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
   })
 
   test('a wrong code shows the attempts left, and the fifth one ends the code', async ({
@@ -126,7 +126,7 @@ test.describe('magic code', () => {
   test('nothing the visitor typed or opened is stored in the browser', async ({ page }) => {
     await mockApi(page.context(), 'kitchen')
     await page.goto('/auth/magic#token=abc123')
-    await expect(page).toHaveURL(/\/console$/)
+    await expect(page).toHaveURL(/\/dashboard$/)
 
     const stored = await page.evaluate(async () => {
       const databases = indexedDB.databases ? await indexedDB.databases() : []

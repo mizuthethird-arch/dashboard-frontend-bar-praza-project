@@ -46,7 +46,7 @@ describe('the waiting login tab', () => {
     render(<Waiting goTo={goTo} />)
 
     const other = signInElsewhere()
-    await waitFor(() => expect(goTo).toHaveBeenCalledWith('/console'))
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith('/dashboard'))
     other.close()
   })
 
@@ -110,7 +110,7 @@ describe('the waiting login tab', () => {
     expect(goTo).not.toHaveBeenCalled()
 
     releaseHeld()?.()
-    expect(goTo).toHaveBeenCalledWith('/console')
+    expect(goTo).toHaveBeenCalledWith('/dashboard')
   })
 
   it('drops the held move when a later sign-in finds the visitor signed out', async () => {

@@ -56,13 +56,13 @@ export function MagicLinkRoute() {
     if (!token || started.current) return
     started.current = true
 
-    const goHome = (role: string) => goSignedIn(navigate, homeFor(role))
+    const goHome = () => goSignedIn(navigate, homeFor())
     const settle = async (outcome: MagicVerifyOutcome) => {
       if (!outcome.ok) {
         if (outcome.kind === 'network') {
           // The request may have gone through: /me says whether the sign-in took.
           const session = await readSession()
-          if (session) return goHome(session.staff.role)
+          if (session) return goHome()
           return setShown('unavailable')
         }
         if (outcome.kind === 'invalid') return setShown('invalid')
@@ -74,7 +74,7 @@ export function MagicLinkRoute() {
       if (isIosBrowser()) return setShown('ios')
       const acknowledged = await announceLogin()
       if (acknowledged && (await fetchSessionCheck()).kind === 'in') return setShown('done')
-      goHome(outcome.session.staff.role)
+      goHome()
     }
     void verifyMagicLink(token).then(settle)
   }, [token, navigate])

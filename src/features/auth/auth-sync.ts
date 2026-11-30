@@ -65,7 +65,7 @@ export function decide(check: SessionCheck, rawPath: string): SyncAction | null 
   const protectedPage = PROTECTED_ROUTES.some((route) => route === path)
   switch (check.kind) {
     case 'in':
-      return protectedPage ? null : { to: homeFor(check.role) }
+      return protectedPage ? null : { to: homeFor() }
     case 'out':
       if (protectedPage) return { to: LOGIN_ROUTE }
       return path === LOGIN_ROUTE ? { revalidate: true } : null

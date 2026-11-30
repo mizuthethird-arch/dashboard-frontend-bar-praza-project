@@ -91,11 +91,11 @@ describe('MagicLinkRoute', () => {
     expect(verifies).toHaveLength(1)
   })
 
-  it('sends the kitchen to the console once no other tab answers', async () => {
+  it('sends the kitchen to the dashboard once no other tab answers', async () => {
     answer(json(200, profile('kitchen')))
     const router = openLink('#token=abc123')
 
-    await waitFor(() => expect(router.state.location.pathname).toBe(CONSOLE_ROUTE), {
+    await waitFor(() => expect(router.state.location.pathname).toBe(DASHBOARD_ROUTE), {
       timeout: 3000,
     })
   })
@@ -144,7 +144,7 @@ describe('MagicLinkRoute', () => {
       answerByPath(async () => json(200, profile('kitchen')), 401)
       const router = openLink('#token=abc123')
 
-      await waitFor(() => expect(router.state.location.pathname).toBe(CONSOLE_ROUTE), {
+      await waitFor(() => expect(router.state.location.pathname).toBe(DASHBOARD_ROUTE), {
         timeout: 3000,
       })
       expect(screen.queryByText('Sesión iniciada. Ya puedes cerrar esta pestaña.')).toBeNull()
@@ -159,7 +159,7 @@ describe('MagicLinkRoute', () => {
       answerByPath(async () => json(200, profile('kitchen')), 500)
       const router = openLink('#token=abc123')
 
-      await waitFor(() => expect(router.state.location.pathname).toBe(CONSOLE_ROUTE), {
+      await waitFor(() => expect(router.state.location.pathname).toBe(DASHBOARD_ROUTE), {
         timeout: 3000,
       })
       expect(screen.queryByText('Sesión iniciada. Ya puedes cerrar esta pestaña.')).toBeNull()
@@ -215,7 +215,7 @@ describe('MagicLinkRoute', () => {
     answerByPath(() => Promise.reject(new TypeError('Failed to fetch')), 200)
     const router = openLink('#token=abc123')
 
-    await waitFor(() => expect(router.state.location.pathname).toBe(CONSOLE_ROUTE), {
+    await waitFor(() => expect(router.state.location.pathname).toBe(DASHBOARD_ROUTE), {
       timeout: 3000,
     })
   })

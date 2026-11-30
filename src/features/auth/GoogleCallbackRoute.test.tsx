@@ -110,11 +110,11 @@ describe('GoogleCallbackRoute', () => {
     await waitFor(() => expect(sessionStorage.getItem(GOOGLE_ATTEMPT_KEY)).toBeNull())
   })
 
-  it('sends the kitchen to the console once the session is open', async () => {
+  it('sends the kitchen to the dashboard once the session is open', async () => {
     answer(() => json(200, profile('kitchen')))
     const router = openCallback('?code=code-1&state=state-1')
 
-    await waitFor(() => expect(router.state.location.pathname).toBe(CONSOLE_ROUTE), {
+    await waitFor(() => expect(router.state.location.pathname).toBe(DASHBOARD_ROUTE), {
       timeout: 3000,
     })
   })

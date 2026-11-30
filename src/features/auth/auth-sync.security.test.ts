@@ -147,8 +147,8 @@ describe('[SEC] REQ-ROUTE: deciding where a tab goes', () => {
   it('sends a signed-in visitor on a public page to the home for their role', () => {
     const session: SessionCheck = { kind: 'in', role: 'encargado' }
     expect(decide(session, LOGIN_ROUTE)).toEqual({ to: DASHBOARD_ROUTE })
-    expect(decide({ kind: 'in', role: 'kitchen' }, LOGIN_ROUTE)).toEqual({ to: CONSOLE_ROUTE })
-    expect(decide({ kind: 'in', role: 'floor' }, '/auth/magic')).toEqual({ to: CONSOLE_ROUTE })
+    expect(decide({ kind: 'in', role: 'kitchen' }, LOGIN_ROUTE)).toEqual({ to: DASHBOARD_ROUTE })
+    expect(decide({ kind: 'in', role: 'floor' }, '/auth/magic')).toEqual({ to: DASHBOARD_ROUTE })
   })
 
   it('leaves a signed-in visitor where they are on a protected page', () => {

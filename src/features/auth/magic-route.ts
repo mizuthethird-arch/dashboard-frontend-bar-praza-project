@@ -1,4 +1,4 @@
-import { CONSOLE_ROUTE, DASHBOARD_ROUTE } from './routes'
+import { DASHBOARD_ROUTE } from './routes'
 
 // The token is in the fragment of the address: #token=…. It is read once, and the address is
 // cleaned at once, before anything else runs, so the token never sits in the address bar,
@@ -23,10 +23,8 @@ export function magicLinkLoader() {
 }
 
 // Where a signed-in visitor lands. The API has already decided panel access: a visitor without it
-// gets 403 and never reaches this. Kitchen (Cocina) and floor (Sala y barra) go to the console;
-// everyone else goes to the dashboard.
-export function homeFor(role: string): string {
-  if (role === 'kitchen' || role === 'floor') return CONSOLE_ROUTE
+// gets 403 and never reaches this. Every role lands on the dashboard.
+export function homeFor(): string {
   return DASHBOARD_ROUTE
 }
 
