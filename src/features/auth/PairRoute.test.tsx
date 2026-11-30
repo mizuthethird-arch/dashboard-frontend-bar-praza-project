@@ -290,3 +290,47 @@ describe('the pairing screen at /pair', () => {
     }
   })
 })
+
+describe('opening the pairing link', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it('sends the code of the fragment at once and pairs the tablet', async () => {
+    const { codes } = stubPair()
+    window.history.replaceState(null, '', '/pair#code=482917')
+
+    renderPair()
+
+    expect(await screen.findByText('Tablet terraza')).toBeTruthy()
+    expect(codes).toEqual(['482917'])
+  })
+
+  it('takes the code out of the address before anything else', async () => {
+    stubPair()
+    window.history.replaceState(null, '', '/pair#code=482917')
+
+    renderPair()
+
+    expect(window.location.hash).toBe('')
+    await screen.findByText('Tablet terraza')
+  })
+
+  it('sends nothing for a fragment that is not a six digit code, and cleans it too', async () => {
+    const { fetchMock } = stubPair()
+    window.history.replaceState(null, '', '/pair#code=12ab')
+
+    renderPair()
+
+    expect(await entered(0)).toBeTruthy()
+    expect(window.location.hash).toBe('')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('shows the usual refusal when the code of the link has expired', async () => {
+    stubPair(() => json(410))
+    window.history.replaceState(null, '', '/pair#code=482917')
+
+    renderPair()
+
+    expect(await screen.findByRole('alert')).toBeTruthy()
+  })
+})

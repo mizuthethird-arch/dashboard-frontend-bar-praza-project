@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { isPairCode, pairDevice } from './pair'
+import { codeFromHash, isPairCode, pairDevice, pairingLinkFor } from './pair'
 
 type Call = { path: string; init: RequestInit }
 
@@ -166,5 +166,33 @@ describe('pairDevice', () => {
     const outcome = await pairDevice('000000')
 
     expect(JSON.stringify(outcome)).not.toContain('TEXTO-DEL-SERVIDOR')
+  })
+})
+
+describe('the pairing link', () => {
+  it('puts the code in the fragment of the pair address, never in the query', () => {
+    expect(pairingLinkFor('https://bp.example', '/', '482917')).toBe(
+      'https://bp.example/pair#code=482917',
+    )
+    expect(pairingLinkFor('https://bp.example', '/panel/', '482917')).toBe(
+      'https://bp.example/panel/pair#code=482917',
+    )
+  })
+
+  it('reads the code back from the fragment', () => {
+    expect(codeFromHash('#code=482917')).toBe('482917')
+  })
+
+  it.each([
+    '',
+    '#',
+    '#code=',
+    '#code=12345',
+    '#code=1234567',
+    '#code=12a456',
+    '#x=482917',
+    '#code=482917&a=1',
+  ])('reads no code from %j', (hash) => {
+    expect(codeFromHash(hash)).toBeNull()
   })
 })

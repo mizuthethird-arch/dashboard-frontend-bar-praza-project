@@ -1,5 +1,6 @@
 import { attempt } from '../../shared/api/http'
 import { isRecord, retryAfterSeconds } from './device'
+import { PAIR_ROUTE } from './routes'
 
 // The pairing call: the six digits the panel shows, in the body. The device cookie comes back
 // with the answer; the page never reads a token and never keeps the code.
@@ -13,6 +14,18 @@ const UNNAMED_TABLET = 'Esta tablet'
 
 export function isPairCode(value: string): boolean {
   return PAIR_CODE.test(value)
+}
+
+const PAIR_FRAGMENT = /^#code=([0-9]{6})$/
+
+/** The tablet's address with the code in the fragment, which the browser never sends to a server. */
+export function pairingLinkFor(origin: string, baseUrl: string, code: string): string {
+  return `${origin}${baseUrl.replace(/\/$/, '')}${PAIR_ROUTE}#code=${code}`
+}
+
+/** The six digits of a pairing link's fragment, or null for anything else. */
+export function codeFromHash(hash: string): string | null {
+  return PAIR_FRAGMENT.exec(hash)?.[1] ?? null
 }
 
 export type PairOutcome =

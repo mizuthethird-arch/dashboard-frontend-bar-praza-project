@@ -1,10 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { PairedView, PairEntryView } from './PairViews'
 import { noticeFor, type PairNotice } from './pair-messages'
-import { PAIR_CODE_LENGTH, pairDevice } from './pair'
+import { codeFromHash, PAIR_CODE_LENGTH, pairDevice } from './pair'
 import { usePinKeyboard } from './pin-keyboard'
 
-/** The code lives in this view's state only: never stored, logged or put in the address. */
+/**
+ * The code lives in this view's state only: never stored or logged. A pairing link brings it in
+ * the address fragment; it is taken out of the address at once and sent.
+ */
 export function PairRoute() {
   const [digits, setDigits] = useState('')
   const [pending, setPending] = useState(false)
@@ -52,6 +55,15 @@ export function PairRoute() {
   }
 
   usePinKeyboard(press, deviceName === undefined)
+
+  const openLink = useEffectEvent(() => {
+    const code = codeFromHash(window.location.hash)
+    if (window.location.hash !== '') {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    }
+    if (code !== null && !inFlight.current) void submit(code)
+  })
+  useEffect(() => openLink(), [])
 
   // A paste takes its digits, spaces and dashes left out, and sends the first six.
   useLayoutEffect(() => {
