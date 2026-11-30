@@ -7,7 +7,7 @@ import { NoticeToast } from '../NoticeToast'
 import { SettingsSubnav } from '../SettingsSubnav'
 import { StaffShell } from '../StaffShell'
 import { useCompactLayout } from '../use-compact'
-import { useResource } from '../use-resource'
+import { useLiveResource } from '../use-live-resource'
 import { changesOf, grantedKeys, toggleKey, withoutDrafts, type Drafts } from './role-matrix'
 import { type Failed, type RoleEntry, saveRoles } from './roles'
 import { dirtyText, failureText, summaryText } from './roles-format'
@@ -18,7 +18,7 @@ import { useRoles } from './use-roles'
 export function RolesPage() {
   const { api } = useContext(DashboardServices)
   const compact = useCompactLayout()
-  const me = useResource(() => api.me())
+  const me = useLiveResource(() => api.me())
   const { listing, reload, replace } = useRoles()
   const [drafts, setDrafts] = useState<Drafts>({})
   const [saving, setSaving] = useState(false)

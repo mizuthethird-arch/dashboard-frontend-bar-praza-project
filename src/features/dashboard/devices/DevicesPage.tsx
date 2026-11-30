@@ -7,7 +7,7 @@ import { SettingsSubnav } from '../SettingsSubnav'
 import { ACTION } from '../controls'
 import { StaffShell } from '../StaffShell'
 import { useCompactLayout } from '../use-compact'
-import { useResource } from '../use-resource'
+import { useLiveResource } from '../use-live-resource'
 import { DevicesTable } from './DevicesTable'
 import { deviceName } from './device-format'
 import { revokeDevice, type Device } from './devices'
@@ -19,7 +19,7 @@ import { useDevices } from './use-devices'
 export function DevicesPage() {
   const { api } = useContext(DashboardServices)
   const compact = useCompactLayout()
-  const me = useResource(() => api.me())
+  const me = useLiveResource(() => api.me())
   const { listing, reload, forget } = useDevices()
   const nameField = useRef<HTMLInputElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
