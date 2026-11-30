@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
-import { FLOOR_ROLE_ID, KITCHEN_ROLE_ID, NEW_STAFF_ID, stubTeamApi } from '../../../test/team-api'
+import {
+  FLOOR_ROLE_ID,
+  KITCHEN_ROLE_ID,
+  NEW_STAFF_ID,
+  OWNER_ROLE_ID,
+  stubTeamApi,
+} from '../../../test/team-api'
 import {
   ANTIA,
   ANTIA_ID,
@@ -58,6 +64,17 @@ describe('inviting a person', () => {
     expect(form.getByText('Introduce un correo electrónico válido.')).toBeTruthy()
     expect(stub.calls.some((call) => call.method === 'POST')).toBe(false)
     expect(dialog('Invitar persona')).toBeTruthy()
+  })
+
+  it('does not offer the owner role to an invitation', async () => {
+    await openInvite()
+    const role = within(dialog('Invitar persona')).getByLabelText('Rol') as HTMLSelectElement
+
+    expect(
+      within(role)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Sala y barra', 'Cocina'])
   })
 
   it('refuses a name over 80 characters in the form', async () => {
@@ -181,13 +198,31 @@ describe('the member drawer', () => {
       within(role)
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['Encargado', 'Sala y barra', 'Cocina'])
+    ).toEqual(['Sala y barra', 'Cocina'])
     expect(drawer.getByRole('switch', { name: 'Cuenta activa' }).getAttribute('aria-checked')).toBe(
       'true',
     )
     expect(drawer.getByRole('button', { name: 'Guardar cambios' }).hasAttribute('disabled')).toBe(
       true,
     )
+  })
+
+  it('keeps the owner role in the form of the person who holds it', async () => {
+    const owner = {
+      ...ANTIA,
+      id: '7a7a7a7a-0000-4000-8000-000000000001',
+      display_name: 'Marta Dueña',
+      role: { id: OWNER_ROLE_ID, key: 'owner', name: 'Encargado' },
+    }
+    await openFicha('Marta Dueña', [owner, IAGO])
+    const role = within(dialog('Marta Dueña')).getByLabelText('Rol') as HTMLSelectElement
+
+    expect(role.value).toBe(OWNER_ROLE_ID)
+    expect(
+      within(role)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Encargado', 'Sala y barra', 'Cocina'])
   })
 
   it('saves a changed role, updates the row, and closes', async () => {

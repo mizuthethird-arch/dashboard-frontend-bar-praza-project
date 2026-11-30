@@ -91,9 +91,17 @@ export function filterMembers(members: readonly Member[], filter: MemberFilter):
   })
 }
 
-/** The role an invitation starts with: the first role that is not the owner's. */
+/**
+ * The roles a person can be given: never the owner's, which the developer sets. A person who
+ * already holds the owner role keeps it in their own list, so their form still shows it.
+ */
+export function assignableRoles(roles: readonly Role[], currentRoleId?: string): Role[] {
+  return roles.filter((role) => role.key !== 'owner' || role.id === currentRoleId)
+}
+
+/** The role an invitation starts with: the first one it can be given. */
 export function defaultRoleOf(roles: readonly Role[]): Role | undefined {
-  return roles.find((role) => role.key !== 'owner') ?? roles[0]
+  return assignableRoles(roles)[0]
 }
 
 /** The message for a name that cannot be invited, or null when it can. */
