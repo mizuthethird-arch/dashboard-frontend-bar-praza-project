@@ -6,7 +6,7 @@ import { NoticeToast } from '../NoticeToast'
 import { StaffShell } from '../StaffShell'
 import { SettingsSubnav } from '../SettingsSubnav'
 import { useCompactLayout } from '../use-compact'
-import { useResource } from '../use-resource'
+import { useLiveResource } from '../use-live-resource'
 import { InviteDialog } from './InviteDialog'
 import { MemberDrawer } from './MemberDrawer'
 import { PinDialog } from './PinDialog'
@@ -27,7 +27,7 @@ type Notice = { kind: 'invited'; name: string; email: string } | { kind: 'pinok'
 export function TeamPage() {
   const { api } = useContext(DashboardServices)
   const compact = useCompactLayout()
-  const me = useResource(() => api.me())
+  const me = useLiveResource(() => api.me())
   const { listing, reload, replace, forget } = useTeam()
   const [filter, setFilter] = useState<MemberFilter>({ query: '', roleId: ALL, status: 'all' })
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' })

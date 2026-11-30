@@ -11,6 +11,7 @@ import { PauseControl, VenueBadge } from './VenueStatus'
 import { StaffShell } from './StaffShell'
 import { businessDateLabel } from './format'
 import { useResource } from './use-resource'
+import { useLiveResource } from './use-live-resource'
 import { useCompactLayout } from './use-compact'
 import type { Product } from './api/contracts'
 import type { StreamEvent } from './console-stream'
@@ -55,7 +56,7 @@ export function DashboardPage() {
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
   const inFlight = useRef(new Set<string>())
 
-  const me = useResource(() => api.me())
+  const me = useLiveResource(() => api.me())
   const status = useResource(() => api.venueStatus())
   const orders = useResource(() => api.orders())
   const products = useResource(() => api.products(category), category)
