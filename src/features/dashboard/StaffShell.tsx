@@ -4,6 +4,7 @@ import { Toast } from '../auth/LoginPage'
 import { announceAuthEvent } from '../auth/auth-sync'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from '../auth/routes'
 import { endSession } from '../auth/session'
+import { NoAccess } from './NoAccess'
 import { keepFocusInside } from './focus-trap'
 import { Sidebar } from './Sidebar'
 import type { Me } from './api/contracts'
@@ -130,17 +131,5 @@ export function StaffShell({
         />
       )}
     </div>
-  )
-}
-
-function NoAccess() {
-  return (
-    <main className="flex flex-col items-start gap-4 p-8">
-      <h1 className="[font:var(--text-display-m)] uppercase">Sin acceso</h1>
-      <p>Tu rol no puede abrir esta página.</p>
-      <a href={DASHBOARD_ROUTE} className="underline">
-        Volver al resumen
-      </a>
-    </main>
   )
 }
