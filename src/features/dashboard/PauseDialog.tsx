@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react'
 import { CONTROL } from '../auth/controls'
+import { useExitMotion } from './exit-motion'
 import { keepFocusInside } from './focus-trap'
 import type { Duration } from './api/contracts'
 
@@ -26,23 +27,26 @@ export function PauseDialog({
 }) {
   const titleId = useId()
   const first = useRef<HTMLButtonElement>(null)
+  const { leaving, exit } = useExitMotion(onClose)
 
   useEffect(() => {
     first.current?.focus()
   }, [])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') onClose()
+    if (event.key === 'Escape') exit()
     else keepFocusInside(event)
   }
 
   return (
     <div
       data-motion="backdrop"
+      data-leaving={leaving || undefined}
       className="fixed inset-0 z-[var(--z-dialog)] flex items-end justify-center bg-band/60 p-4 sm:items-center"
     >
       <div
         data-motion="modal"
+        data-leaving={leaving || undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -70,7 +74,7 @@ export function PauseDialog({
         </div>
         <button
           type="button"
-          onClick={onClose}
+          onClick={exit}
           className="[font:var(--text-price)] underline underline-offset-2"
         >
           Cancelar
