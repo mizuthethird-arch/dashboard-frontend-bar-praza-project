@@ -387,7 +387,7 @@ function AccessOptions({
 }: {
   headingRef: HeadingRef
   onEmail: () => void
-  // Set only when Google sign-in is configured; otherwise the Google option is not shown.
+  // Set only when Google sign-in is configured; otherwise the Google option shows inactive.
   onGoogle?: () => Promise<void>
   // True while a Google sign-in is starting: the option reads as busy and takes no second press.
   googleBusy?: boolean
@@ -411,17 +411,16 @@ function AccessOptions({
           Continuar con correo
         </button>
 
-        {onGoogle && (
-          <button
-            type="button"
-            aria-disabled={googleBusy}
-            onClick={() => void onGoogle()}
-            className={QUIET_BUTTON}
-          >
-            <GoogleIcon />
-            Continuar con Google
-          </button>
-        )}
+        <button
+          type="button"
+          disabled={!onGoogle}
+          aria-disabled={googleBusy}
+          onClick={() => void onGoogle?.()}
+          className={onGoogle ? QUIET_BUTTON : SECONDARY_BUTTON}
+        >
+          <GoogleIcon />
+          Continuar con Google
+        </button>
 
         <div className="flex flex-col gap-2">
           <button

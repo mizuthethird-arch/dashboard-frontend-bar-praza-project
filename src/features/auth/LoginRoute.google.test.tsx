@@ -49,14 +49,15 @@ describe('LoginRoute with Google sign-in', () => {
     expect(await screen.findByRole('button', { name: 'Continuar con Google' })).toBeTruthy()
   })
 
-  it('does not show the Google button when the authorize URL is not https or loopback', async () => {
+  it('shows the Google button inactive when the authorize URL is not https or loopback', async () => {
     vi.stubEnv('VITE_GOOGLE_AUTHORIZE_URL', 'http://idp.example.test/authorize')
     vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client-1')
     stubSignedOut()
     renderAt(LOGIN_ROUTE)
 
     await screen.findByRole('button', { name: 'Continuar con correo' })
-    expect(screen.queryByRole('button', { name: 'Continuar con Google' })).toBeNull()
+    const button = screen.getByRole('button', { name: 'Continuar con Google' })
+    expect((button as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('stores the attempt and leaves for the authorization endpoint when the button is pressed', async () => {

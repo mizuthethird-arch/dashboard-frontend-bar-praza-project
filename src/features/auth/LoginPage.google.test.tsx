@@ -12,10 +12,11 @@ afterEach(() => {
 })
 
 describe('LoginPage Google sign-in', () => {
-  it('does not show the Google button when no Google sign-in is configured', () => {
+  it('shows the Google button inactive when no Google sign-in is configured', () => {
     render(<LoginPage authenticate={accept} />)
 
-    expect(screen.queryByRole('button', { name: 'Continuar con Google' })).toBeNull()
+    const button = screen.getByRole('button', { name: 'Continuar con Google' })
+    expect((button as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('shows the Google button between the email and PIN options', () => {
