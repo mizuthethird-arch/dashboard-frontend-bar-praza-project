@@ -3,6 +3,7 @@
 import { UNAVAILABLE_MESSAGE } from './api'
 import { SERVER_ERROR_MESSAGE } from './magic-link'
 import { attempt } from '../../shared/api/http'
+import { MIN_PASSWORD_LENGTH } from './validation'
 
 export const FORGOT_PATH = '/password/forgot'
 
@@ -72,4 +73,4 @@ async function reasonsOf(response: Response): Promise<string[]> {
 }
 
 // The shortest password the reset form accepts. The API checks its own rules and says why in a 422.
-export const RESET_MIN_LENGTH = 10
+export const RESET_MIN_LENGTH = MIN_PASSWORD_LENGTH

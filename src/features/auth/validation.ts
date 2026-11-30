@@ -2,7 +2,7 @@
 // validates again). They keep malformed and hostile-looking values out of the sign-in
 // flow and answer with fixed, generic messages that reveal nothing about accounts.
 
-export const MIN_PASSWORD_LENGTH = 12
+export const MIN_PASSWORD_LENGTH = 8
 export const MAX_PASSWORD_LENGTH = 128
 export const MAX_EMAIL_LENGTH = 254
 

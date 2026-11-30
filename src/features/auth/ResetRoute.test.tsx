@@ -8,7 +8,7 @@ import { LOGIN_ROUTE, RESET_ROUTE } from './routes'
 
 const TOKEN = 'abc123'
 const NEW = 'una-clave-nueva-1'
-const SHORT_MESSAGE = 'La contraseña debe tener al menos 10 caracteres.'
+const SHORT_MESSAGE = 'La contraseña debe tener al menos 8 caracteres.'
 const MISMATCH = 'Las contraseñas no coinciden.'
 const SERVER = 'Algo ha ido mal en el servidor. Inténtalo de nuevo en unos minutos.'
 const UNAVAILABLE = 'No pudimos conectar con el servidor. Inténtalo de nuevo en unos minutos.'
@@ -214,7 +214,7 @@ describe('the reset route', () => {
     expect(await screen.findByText(UNAVAILABLE)).toBeTruthy()
   })
 
-  it('a password shorter than 10 characters is refused in the field, and nothing is sent', async () => {
+  it('a password shorter than 8 characters is refused in the field, and nothing is sent', async () => {
     const fetchMock = answer(json(204))
     openReset()
     await waitFor(() =>
