@@ -80,3 +80,13 @@ describe('the pause dialog', () => {
     )
   })
 })
+
+describe('the pause dialog motion', () => {
+  it('fades its backdrop in and raises the panel', () => {
+    open()
+    const dialog = screen.getByRole('dialog')
+
+    expect(dialog.getAttribute('data-motion')).toBe('modal')
+    expect(dialog.parentElement?.getAttribute('data-motion')).toBe('backdrop')
+  })
+})

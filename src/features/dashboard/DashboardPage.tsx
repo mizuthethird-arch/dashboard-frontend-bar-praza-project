@@ -202,6 +202,7 @@ export function DashboardPage() {
       {compact && menuOpen && (
         <div
           id="menu-principal"
+          data-motion="backdrop"
           className="fixed inset-0 z-[var(--z-menu)] flex flex-col bg-band"
           role="dialog"
           aria-modal="true"
