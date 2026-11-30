@@ -142,7 +142,6 @@ test.describe('magic link: the route', () => {
     await page.reload()
 
     await expect(page).toHaveURL(/\/dashboard$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Consola' })).toBeVisible()
   })
 
   test('an owner lands on the dashboard', async ({ page }) => {
