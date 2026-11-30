@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { ACTION } from '../controls'
 import { updateMember, type Failed, type Member, type MemberChanges, type Role } from './team'
-import { initialsOf, messageOf, pinLabel, statusLabel } from './team-format'
+import { assignableRoles, initialsOf, messageOf, pinLabel, statusLabel } from './team-format'
 import { CloseButton, TeamDialog } from './TeamDialog'
 import { TeamTag } from './TeamTag'
 
@@ -81,7 +81,7 @@ export function MemberDrawer({
           onChange={(event) => setRoleId(event.target.value)}
           className="min-h-12 border-[length:var(--line-hair)] border-ink bg-paper px-3 [font:var(--text-body)]"
         >
-          {roles.map((role) => (
+          {assignableRoles(roles, member.role.id).map((role) => (
             <option key={role.id} value={role.id}>
               {role.name}
             </option>

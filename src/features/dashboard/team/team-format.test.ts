@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../../../shared/api/errors'
 import {
+  assignableRoles,
   defaultRoleOf,
   filterMembers,
   firstNameOf,
@@ -192,11 +193,24 @@ describe('the role an invitation starts with', () => {
     expect(defaultRoleOf([owner, floor])).toBe(floor)
   })
 
-  it('falls back to the owner role when it is the only one', () => {
-    expect(defaultRoleOf([owner])).toBe(owner)
+  it('is nothing when the owner role is the only one', () => {
+    expect(defaultRoleOf([owner])).toBeUndefined()
   })
 
   it('is nothing when there are no roles yet', () => {
     expect(defaultRoleOf([])).toBeUndefined()
+  })
+})
+
+describe('the roles a person can be given', () => {
+  const owner = { id: 'o', key: 'owner', name: 'Encargado' }
+  const floor = { id: 'f', key: 'floor', name: 'Sala y barra' }
+
+  it('leaves the owner role out', () => {
+    expect(assignableRoles([owner, floor])).toEqual([floor])
+  })
+
+  it('keeps the owner role for the person who already holds it', () => {
+    expect(assignableRoles([owner, floor], 'o')).toEqual([owner, floor])
   })
 })

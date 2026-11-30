@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { ACTION } from '../controls'
 import { inviteMember, type Failed, type Role } from './team'
-import { defaultRoleOf, emailMessage, messageOf, nameMessage } from './team-format'
+import { assignableRoles, defaultRoleOf, emailMessage, messageOf, nameMessage } from './team-format'
 import { CloseButton, TeamDialog } from './TeamDialog'
 
 type Problems = { name: string | null; email: string | null }
@@ -103,7 +103,7 @@ export function InviteDialog({
           onChange={(event) => setRoleId(event.target.value)}
           className="min-h-12 border-[length:var(--line-hair)] border-ink bg-paper px-3 [font:var(--text-body)]"
         >
-          {roles.map((role) => (
+          {assignableRoles(roles).map((role) => (
             <option key={role.id} value={role.id}>
               {role.name}
             </option>
