@@ -115,6 +115,28 @@ html[data-sign-in]::view-transition-new(root) {
   animation: panel-enter var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
+/* Modals: the backdrop fades in and the panel rises into place. */
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--modal-rise));
+  }
+}
+
+[data-motion='backdrop'] {
+  animation: backdrop-in var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+[data-motion='modal'] {
+  animation: modal-in var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
 /* A wrong PIN shakes the boxes side to side. Reduced motion shortens it to nothing above. */
 @keyframes pin-shake {
   20%,

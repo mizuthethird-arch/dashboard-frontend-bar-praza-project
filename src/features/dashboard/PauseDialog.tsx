@@ -37,8 +37,12 @@ export function PauseDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-[var(--z-dialog)] flex items-end justify-center bg-band/60 p-4 sm:items-center">
+    <div
+      data-motion="backdrop"
+      className="fixed inset-0 z-[var(--z-dialog)] flex items-end justify-center bg-band/60 p-4 sm:items-center"
+    >
       <div
+        data-motion="modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

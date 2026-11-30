@@ -125,6 +125,7 @@
   --form-max-width: 400px; /* widest form column */
   --panel-shift: 48px; /* how far a form panel travels while it changes view */
   --panel-duration: 240ms; /* one half of the view change: out, then in */
+  --modal-rise: 16px; /* how far a modal panel rises while it opens */
   --shake-duration: 400ms; /* the PIN boxes shaking after a wrong PIN */
   --shake-shift: 8px; /* how far they swing to each side */
   --lock-open-delay: 400ms; /* the closed lock rests this long before the shackle lifts */
