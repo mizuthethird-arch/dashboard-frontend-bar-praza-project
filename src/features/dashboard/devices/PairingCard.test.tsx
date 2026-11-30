@@ -56,6 +56,50 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('the pairing link', () => {
+  it('copies a link that carries the code in its fragment', async () => {
+    useFakeClock(NOW)
+    stubApi(() => json(201, { code: '482917', expires_at: inTenMinutes() }))
+    const writeText = vi.fn(() => Promise.resolve())
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    renderCard()
+    await typeAndGenerate()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }))
+    await settle()
+
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/pair#code=482917`)
+    expect(screen.getByText('Enlace copiado')).toBeTruthy()
+  })
+
+  it('has no link button before a code exists or after it expired', async () => {
+    useFakeClock(NOW)
+    stubApi(() => json(201, { code: '482917', expires_at: inTenMinutes() }))
+    renderCard()
+    expect(screen.queryByRole('button', { name: 'Copiar enlace' })).toBeNull()
+    await typeAndGenerate()
+
+    act(() => {
+      vi.advanceTimersByTime(600_000)
+    })
+
+    expect(screen.queryByRole('button', { name: 'Copiar enlace' })).toBeNull()
+  })
+
+  it('says so when the browser refuses to copy', async () => {
+    useFakeClock(NOW)
+    stubApi(() => json(201, { code: '482917', expires_at: inTenMinutes() }))
+    vi.stubGlobal('navigator', { clipboard: { writeText: () => Promise.reject(new Error('no')) } })
+    renderCard()
+    await typeAndGenerate()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }))
+    await settle()
+
+    expect(screen.getByText('No se pudo copiar el enlace.')).toBeTruthy()
+  })
+})
+
 describe('the pairing card', () => {
   it('counts the time left down every second', async () => {
     useFakeClock(NOW)
