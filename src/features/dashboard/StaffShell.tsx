@@ -5,6 +5,7 @@ import { announceAuthEvent } from '../auth/auth-sync'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from '../auth/routes'
 import { endSession } from '../auth/session'
 import { NoAccess } from './NoAccess'
+import { useExitMotion } from './exit-motion'
 import { keepFocusInside } from './focus-trap'
 import { Sidebar } from './Sidebar'
 import type { Me } from './api/contracts'
@@ -39,10 +40,10 @@ export function StaffShell({
     if (menuOpen) closeButton.current?.focus()
   }, [menuOpen])
 
-  const closeMenu = () => {
+  const { leaving: menuLeaving, exit: closeMenu } = useExitMotion(() => {
     setMenuOpen(false)
     menuButton.current?.focus()
-  }
+  })
 
   const signOut = async () => {
     if (signingOut.current) return
@@ -99,6 +100,8 @@ export function StaffShell({
       {compact && menuOpen && (
         <div
           id="menu-principal"
+          data-motion="backdrop"
+          data-leaving={menuLeaving || undefined}
           className="fixed inset-0 z-[var(--z-menu)] flex flex-col bg-band"
           role="dialog"
           aria-modal="true"

@@ -370,7 +370,7 @@ describe('modal and page motion', () => {
 
   it('gives every dialog in the app the backdrop motion', () => {
     for (const file of [
-      'src/features/dashboard/DashboardPage.tsx',
+      'src/features/dashboard/StaffShell.tsx',
       'src/features/dashboard/PauseDialog.tsx',
     ]) {
       expect(sources[file]).toContain('data-motion="backdrop"')
