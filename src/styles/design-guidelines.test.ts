@@ -359,3 +359,29 @@ describe('sidebar height', () => {
     expect(sidebar).not.toMatch(/\b(?:mt|pt|pb)-(?:3|4|6|8)\b/)
   })
 })
+
+describe('modal and page motion', () => {
+  const css = sources['src/index.css']
+
+  it('defines the backdrop and modal motions with the shared duration', () => {
+    expect(css).toMatch(/\[data-motion='backdrop'\]\s*{[^}]*var\(--panel-duration\)/)
+    expect(css).toMatch(/\[data-motion='modal'\]\s*{[^}]*var\(--panel-duration\)/)
+  })
+
+  it('gives every dialog in the app the backdrop motion', () => {
+    for (const file of [
+      'src/features/dashboard/StaffShell.tsx',
+      'src/features/dashboard/PauseDialog.tsx',
+    ]) {
+      expect(sources[file]).toContain('data-motion="backdrop"')
+    }
+  })
+})
+
+describe('modal closing motion', () => {
+  it('defines the leaving state for the backdrop and the modal', () => {
+    const css = sources['src/index.css']
+    expect(css).toMatch(/\[data-motion='backdrop'\]\[data-leaving\]/)
+    expect(css).toMatch(/\[data-motion='modal'\]\[data-leaving\]/)
+  })
+})

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { PauseDialog } from './PauseDialog'
 
 afterEach(cleanup)
@@ -78,5 +78,32 @@ describe('the pause dialog', () => {
     expect(screen.getByRole('alert').textContent).toBe(
       'No se pudo pausar los pedidos. Inténtalo de nuevo.',
     )
+  })
+})
+
+describe('the pause dialog motion', () => {
+  it('fades its backdrop in and raises the panel', () => {
+    open()
+    const dialog = screen.getByRole('dialog')
+
+    expect(dialog.getAttribute('data-motion')).toBe('modal')
+    expect(dialog.parentElement?.getAttribute('data-motion')).toBe('backdrop')
+  })
+})
+
+describe('the pause dialog closing motion', () => {
+  it('plays the closing motion before it asks to close', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    const props = open()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByRole('dialog').getAttribute('data-leaving')).toBe('true')
+    expect(props.onClose).not.toHaveBeenCalled()
+
+    act(() => vi.advanceTimersByTime(240))
+    expect(props.onClose).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 })
