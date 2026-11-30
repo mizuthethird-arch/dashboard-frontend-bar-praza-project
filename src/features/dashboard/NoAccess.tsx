@@ -9,7 +9,7 @@ export function NoAccess() {
         aria-hidden="true"
         className="flex flex-col items-center gap-2 border-[length:var(--line-hair)] border-ink bg-band px-8 py-6 shadow-block"
       >
-        <span className="text-naranja [font-family:var(--typeface-display)] text-6xl leading-none tracking-[0.2em]">
+        <span className="text-naranja [font-family:var(--typeface-display)] text-[length:var(--wordmark-letter-size)] leading-none">
           PRAZA
         </span>
         <span className="tracking-[var(--wordmark-tracking)] text-on-band [font:var(--text-band-label-mobile)]">
