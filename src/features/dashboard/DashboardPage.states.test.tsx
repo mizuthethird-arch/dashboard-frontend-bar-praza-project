@@ -217,6 +217,22 @@ describe('the live events', () => {
     ).toBeTruthy()
   })
 
+  it('reads everything again when the feed asks for a resync', async () => {
+    const h = harness()
+    renderPage(h.services)
+    await screen.findByText('PEDIDOS ABIERTOS')
+
+    await h.server.fetch('/api/v1/venue/pause', {
+      method: 'POST',
+      body: JSON.stringify({ duration: '30m' }),
+    })
+    act(() => h.emit({ type: 'resync' }))
+
+    expect(
+      await screen.findByText(/PEDIDOS PAUSADOS · hasta/, undefined, { timeout: 2000 }),
+    ).toBeTruthy()
+  })
+
   it('shows a dish that was sold out elsewhere when the availability event arrives', async () => {
     const h = harness()
     renderPage(h.services)

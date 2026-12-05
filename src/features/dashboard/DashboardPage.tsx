@@ -19,7 +19,7 @@ import type { StreamEvent } from './console-stream'
 /** The category the carta opens on, as the design shows it. */
 const DEFAULT_CATEGORY = 'raciones'
 /** Live events arrive in bursts; the page refetches once the burst is over. */
-const STREAM_DEBOUNCE_MS = 500
+const STREAM_DEBOUNCE_MS = 200
 /**
  * The day figures, only for a role that may view reports. Until the permissions are known the
  * block stays loading, so a role without the permission never sends the request.
@@ -43,6 +43,8 @@ function topicsFor(event: StreamEvent): Topic[] {
       return ['status']
     case 'menu.availability':
       return ['products']
+    case 'resync':
+      return ['today', 'orders', 'status', 'products']
   }
 }
 

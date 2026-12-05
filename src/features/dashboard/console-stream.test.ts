@@ -12,6 +12,7 @@ class FakeSocket {
   static instances: FakeSocket[] = []
   onmessage: ((event: { data: unknown }) => void) | null = null
   onclose: (() => void) | null = null
+  onopen: (() => void) | null = null
   closed = false
   readonly url: string
   constructor(url: string) {
@@ -133,6 +134,27 @@ describe('the console stream', () => {
     vi.advanceTimersByTime(reconnectDelay(0))
 
     expect(FakeSocket.instances).toHaveLength(3)
+    stop()
+  })
+
+  it('asks for a reload when it opens again after a drop, not the first time', () => {
+    vi.useFakeTimers()
+    const received: StreamEvent[] = []
+    const stop = connectConsoleStream({
+      url: 'wss://example.test/s',
+      onEvent: (event) => received.push(event),
+      SocketImpl,
+    })
+    FakeSocket.instances[0].onopen?.()
+    expect(received).toEqual([])
+
+    FakeSocket.instances[0].drop()
+    vi.advanceTimersByTime(reconnectDelay(0))
+    FakeSocket.instances[1].onopen?.()
+    FakeSocket.instances[1].onopen?.()
+    FakeSocket.instances[1].receive({ type: 'resync' })
+
+    expect(received).toEqual([{ type: 'resync' }, { type: 'resync' }])
     stop()
   })
 

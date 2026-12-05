@@ -8,7 +8,7 @@ export const RECONNECT_BASE_MS = 1000
 export const RECONNECT_MAX_MS = 30_000
 
 export type StreamEvent = {
-  type: 'order.created' | 'order.status_changed' | 'menu.availability' | 'venue.status'
+  type: 'order.created' | 'order.status_changed' | 'menu.availability' | 'venue.status' | 'resync'
 }
 
 const EVENT_TYPES: readonly string[] = [
@@ -16,6 +16,7 @@ const EVENT_TYPES: readonly string[] = [
   'order.status_changed',
   'menu.availability',
   'venue.status',
+  'resync',
 ]
 
 /** The wait before attempt `attempt` (counted from 0): doubles each time, up to a cap. */
@@ -48,6 +49,7 @@ export function defaultStreamUrl(): string {
 
 type SocketLike = {
   close: () => void
+  onopen: ((event: Event) => void) | null
   onmessage: ((event: MessageEvent) => void) | null
   onclose: ((event: CloseEvent) => void) | null
 }
@@ -71,6 +73,7 @@ export function connectConsoleStream({
   let timer: ReturnType<typeof setTimeout> | undefined
   let attempt = 0
   let stopped = false
+  let dropped = false
 
   const schedule = () => {
     timer = setTimeout(() => {
@@ -83,6 +86,11 @@ export function connectConsoleStream({
   const open = () => {
     const next = new SocketImpl(address)
     socket = next
+    next.onopen = () => {
+      /** Events sent while the feed was down are gone, so a reopened feed asks the page to reload. */
+      if (dropped) onEvent({ type: 'resync' })
+      dropped = false
+    }
     next.onmessage = (message) => {
       attempt = 0
       const event = readEvent(message.data)
@@ -90,6 +98,7 @@ export function connectConsoleStream({
     }
     next.onclose = () => {
       socket = null
+      dropped = true
       if (!stopped) schedule()
     }
   }
