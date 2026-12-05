@@ -44,3 +44,26 @@ describe('the carta formats', () => {
     expect(priceText([450])).toBe('4,50 €')
   })
 })
+
+describe('the 14 EU allergens', () => {
+  it('has a Spanish name for each code the catalog sends', () => {
+    const codes = [
+      'gluten',
+      'crustaceos',
+      'huevo',
+      'pescado',
+      'cacahuetes',
+      'soja',
+      'leche',
+      'frutos_secos',
+      'apio',
+      'mostaza',
+      'sesamo',
+      'sulfitos',
+      'altramuces',
+      'moluscos',
+    ]
+    for (const code of codes) expect(allergenText([code])).toMatch(/^[A-ZÁÉÍÓÚ]/)
+    expect(allergenText(['frutos_secos', 'sesamo'])).toBe('Frutos de cáscara, Sésamo')
+  })
+})
