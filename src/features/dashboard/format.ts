@@ -53,6 +53,15 @@ const ALLERGEN_NAMES: Record<string, string> = {
   gluten: 'Gluten',
   leche: 'Leche',
   pescado: 'Pescado',
+  crustaceos: 'Crustáceos',
+  cacahuetes: 'Cacahuetes',
+  soja: 'Soja',
+  frutos_secos: 'Frutos de cáscara',
+  apio: 'Apio',
+  mostaza: 'Mostaza',
+  sesamo: 'Sésamo',
+  sulfitos: 'Sulfitos',
+  altramuces: 'Altramuces',
 }
 
 /** The allergen names in Spanish, joined the way the design writes them. */
