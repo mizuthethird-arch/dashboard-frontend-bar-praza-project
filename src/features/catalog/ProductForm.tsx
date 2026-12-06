@@ -64,9 +64,12 @@ export function ProductForm({
 
   const toggleAllergen = (code: AllergenCode) => {
     const current = form.allergens ?? []
+    const isOn = current.some((item) => item.code === code)
     set(
       'allergens',
-      current.includes(code) ? current.filter((item) => item !== code) : [...current, code],
+      isOn
+        ? current.filter((item) => item.code !== code)
+        : [...current, { code, may_contain: false }],
     )
   }
 
@@ -237,7 +240,7 @@ export function ProductForm({
           <label key={allergen.code} className="flex items-center gap-2">
             <input
               type="checkbox"
-              checked={form.allergens?.includes(allergen.code) ?? false}
+              checked={form.allergens?.some((item) => item.code === allergen.code) ?? false}
               onChange={() => toggleAllergen(allergen.code)}
             />
             {allergen.label}

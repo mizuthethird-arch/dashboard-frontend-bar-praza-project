@@ -4,6 +4,7 @@ import { ApiError } from '../../shared/api/errors'
 import { emptyDish, type DishForm } from './dish-form'
 import {
   loadCarta,
+  loadDishForm,
   loadTodayPicks,
   saveCategoryOrder,
   saveDailyPicks,
@@ -13,11 +14,25 @@ import {
 
 type Call = { method: string; url: string; body: unknown; headers: Record<string, string> }
 
+const detail = (overrides: Record<string, unknown> = {}) => ({
+  id: 'dish-1',
+  category: 'raciones',
+  name: 'Pulpo á feira',
+  description: 'Con aceite',
+  badge: 'nuevo',
+  channel: 'all',
+  allergens_confirmed: true,
+  variants: [{ name: 'Ración', price_cents: 1100 }],
+  allergens: [{ code: 'moluscos', may_contain: false }],
+  translations: { gl: 'Polbo', en: null },
+  ...overrides,
+})
+
 const dish = (overrides: Partial<DishForm> = {}): DishForm => ({
   ...emptyDish('raciones'),
   name: 'Pulpo á feira',
   variants: [{ name: 'Media', price: '11' }],
-  allergens: ['moluscos'],
+  allergens: [{ code: 'moluscos', may_contain: false }],
   channel: 'app',
   translations: { gl: 'Polbo á feira', en: '', pt: '' },
   ...overrides,
@@ -222,5 +237,44 @@ describe('carta API', () => {
   it('reports a dish answer without an id as a contract error', async () => {
     stubApi(() => Response.json({}))
     await expect(saveDish(dish(), null, null)).rejects.toMatchObject({ kind: 'contract' })
+  })
+
+  it('loads a dish in full, with its prices in euros and its allergens when confirmed', async () => {
+    const calls = stubApi(() => Response.json(detail()))
+    const form = await loadDishForm('dish-1')
+    expect(calls[0]?.url).toBe('/api/v1/admin/products/dish-1')
+    expect(form).toEqual({
+      category: 'raciones',
+      name: 'Pulpo á feira',
+      translations: { gl: 'Polbo', en: '', pt: '' },
+      description: 'Con aceite',
+      badge: 'nuevo',
+      variants: [{ name: 'Ración', price: '11,00' }],
+      allergens: [{ code: 'moluscos', may_contain: false }],
+      channel: 'all',
+    })
+  })
+
+  it('leaves the allergens unknown while they are not confirmed', async () => {
+    stubApi(() =>
+      Response.json(detail({ allergens_confirmed: false, allergens: [], channel: 'hidden' })),
+    )
+    expect((await loadDishForm('dish-1')).allergens).toBeNull()
+  })
+
+  it('shows an empty description, badge and translation when the server has none', async () => {
+    stubApi(() => Response.json(detail({ description: null, badge: null, translations: {} })))
+    expect(await loadDishForm('dish-1')).toMatchObject({
+      description: '',
+      badge: '',
+      translations: { gl: '', en: '', pt: '' },
+    })
+  })
+
+  it('reports a dish answer that is not a dish, or is empty, as a contract error', async () => {
+    stubApi(() => Response.json({ nope: true }))
+    await expect(loadDishForm('dish-1')).rejects.toMatchObject({ kind: 'contract' })
+    stubApi(() => new Response(null, { status: 204 }))
+    await expect(loadDishForm('dish-1')).rejects.toMatchObject({ kind: 'contract' })
   })
 })

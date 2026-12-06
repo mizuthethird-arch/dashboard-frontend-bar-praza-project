@@ -1,6 +1,14 @@
 import { ApiError } from '../../shared/api/errors'
 import { send } from '../../shared/api/http'
-import { typedTranslations, parseEuros, type DishForm } from './dish-form'
+import {
+  formatEuros,
+  parseEuros,
+  typedTranslations,
+  type AllergenRow,
+  type Channel,
+  type DishForm,
+  type TranslatedLocale,
+} from './dish-form'
 
 const CATALOG = '/api/v1'
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
@@ -19,6 +27,20 @@ export type CartaDish = {
 }
 
 export type Carta = { categories: CartaCategory[]; items: CartaDish[] }
+
+/** One dish as the admin detail endpoint returns it, with every field the form needs. */
+export type DishDetail = {
+  id: string
+  category: string
+  name: string
+  description: string | null
+  badge: string | null
+  channel: Channel
+  allergens_confirmed: boolean
+  variants: { name: string; price_cents: number }[]
+  allergens: AllergenRow[]
+  translations: Partial<Record<TranslatedLocale, string | null>>
+}
 
 export type TodayPicks = {
   plato_del_dia: { id: string; name: string } | null
@@ -59,6 +81,34 @@ export async function loadCarta(): Promise<Carta> {
   if (!body || !Array.isArray(body.categories) || !Array.isArray(body.items))
     throw new ApiError('contract')
   return body
+}
+
+function dishFormOf(detail: DishDetail): DishForm {
+  return {
+    category: detail.category,
+    name: detail.name,
+    translations: {
+      gl: detail.translations.gl ?? '',
+      en: detail.translations.en ?? '',
+      pt: detail.translations.pt ?? '',
+    },
+    description: detail.description ?? '',
+    badge: detail.badge ?? '',
+    variants: detail.variants.map((variant) => ({
+      name: variant.name,
+      price: formatEuros(variant.price_cents),
+    })),
+    allergens: detail.allergens_confirmed ? detail.allergens : null,
+    channel: detail.channel,
+  }
+}
+
+/** Reads every field of one dish, so the form never shows a stale or missing value. */
+export async function loadDishForm(id: string): Promise<DishForm> {
+  const detail = (await call(`/admin/products/${id}`)) as DishDetail | null
+  if (!detail || typeof detail.name !== 'string' || !Array.isArray(detail.variants))
+    throw new ApiError('contract')
+  return dishFormOf(detail)
 }
 
 export async function loadTodayPicks(): Promise<TodayPicks> {
@@ -122,7 +172,10 @@ export async function saveDish(
   if (dishId !== null) await call(`/products/${id}`, patch(dishBody(form)))
   await call(`/products/${id}/variants`, json({ variants }))
   if (form.allergens !== null) {
-    const allergens = form.allergens.map((code) => ({ code, may_contain: false }))
+    const allergens = form.allergens.map((row) => ({
+      code: row.code,
+      may_contain: row.may_contain,
+    }))
     await call(`/products/${id}/allergens`, json({ allergens }))
   }
   const translations = typedTranslations(form)

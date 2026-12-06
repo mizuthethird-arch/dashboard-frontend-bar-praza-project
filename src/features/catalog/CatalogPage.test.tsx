@@ -5,21 +5,51 @@ import { ApiError } from '../../shared/api/errors'
 import { CatalogPage } from './CatalogPage'
 import {
   loadCarta,
+  loadDishForm,
   loadTodayPicks,
   saveCategoryOrder,
   saveDailyPicks,
   saveDish,
   setAvailability,
 } from './carta-api'
+import type { DishForm } from './dish-form'
 
 vi.mock('./carta-api', () => ({
   loadCarta: vi.fn(),
+  loadDishForm: vi.fn(),
   loadTodayPicks: vi.fn(),
   saveCategoryOrder: vi.fn(),
   saveDailyPicks: vi.fn(),
   saveDish: vi.fn(),
   setAvailability: vi.fn(),
 }))
+
+/** The full dish, as loadDishForm returns it when the owner opens it. */
+const fullDish: Record<string, DishForm> = {
+  d1: {
+    category: 'raciones',
+    name: 'Pulpo á feira',
+    translations: { gl: 'Polbo á feira', en: '', pt: '' },
+    description: 'Con aceite de oliva',
+    badge: 'nuevo',
+    variants: [{ name: 'Ración', price: '11,00' }],
+    allergens: [{ code: 'moluscos', may_contain: false }],
+    channel: 'all',
+  },
+  d2: {
+    category: 'postres',
+    name: 'Flan',
+    translations: { gl: '', en: '', pt: '' },
+    description: '',
+    badge: '',
+    variants: [
+      { name: 'Media', price: '3,50' },
+      { name: 'Entera', price: '5,00' },
+    ],
+    allergens: null,
+    channel: 'hidden',
+  },
+}
 
 const carta = {
   categories: [
@@ -68,6 +98,9 @@ const renderPage = async () => {
 describe('CatalogPage', () => {
   beforeEach(() => {
     vi.mocked(loadCarta).mockReset().mockResolvedValue(carta)
+    vi.mocked(loadDishForm)
+      .mockReset()
+      .mockImplementation(async (id) => fullDish[id] as DishForm)
     vi.mocked(loadTodayPicks).mockReset().mockResolvedValue({ plato_del_dia: null, specials: [] })
     vi.mocked(saveCategoryOrder).mockReset().mockResolvedValue(undefined)
     vi.mocked(saveDailyPicks).mockReset().mockResolvedValue(null)
@@ -102,6 +135,31 @@ describe('CatalogPage', () => {
     )
   })
 
+  it('moves a category by dragging it onto another and writes the new order', async () => {
+    await renderPage()
+    const raciones = screen.getByText('Raciones').closest('li') as HTMLElement
+    const postres = screen.getByText('Postres').closest('li') as HTMLElement
+    fireEvent.dragStart(raciones)
+    fireEvent.dragOver(postres)
+    fireEvent.drop(postres)
+    await waitFor(() =>
+      expect(saveCategoryOrder).toHaveBeenCalledWith([
+        expect.objectContaining({ slug: 'postres' }),
+        expect.objectContaining({ slug: 'raciones' }),
+      ]),
+    )
+  })
+
+  it('ignores a drop with no dragged category and a drop on the same place', async () => {
+    await renderPage()
+    const raciones = screen.getByText('Raciones').closest('li') as HTMLElement
+    fireEvent.drop(raciones)
+    fireEvent.dragStart(raciones)
+    fireEvent.drop(raciones)
+    await screen.findByRole('heading', { name: 'Carta y productos' })
+    expect(saveCategoryOrder).not.toHaveBeenCalled()
+  })
+
   it('moves a category down and writes the new order', async () => {
     await renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Bajar Raciones' }))
@@ -126,7 +184,7 @@ describe('CatalogPage', () => {
     await renderPage()
     vi.mocked(loadCarta).mockClear()
     fireEvent.click(screen.getByRole('button', { name: 'Editar Pulpo á feira' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar plato' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Guardar plato' }))
     await waitFor(() => expect(loadCarta).toHaveBeenCalledTimes(1))
     expect(await screen.findByRole('heading', { name: 'Carta y productos' })).toBeTruthy()
   })
@@ -153,13 +211,29 @@ describe('CatalogPage', () => {
     expect((screen.getByLabelText('Categoría') as HTMLSelectElement).value).toBe('')
   })
 
-  it('opens a public dish with its allergens confirmed, and a hidden dish with them unknown', async () => {
+  it('opens a public dish with its full detail and allergens confirmed', async () => {
     await renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Editar Pulpo á feira' }))
+    expect(loadDishForm).toHaveBeenCalledWith('d1')
+    expect(((await screen.findByLabelText('Descripción')) as HTMLInputElement).value).toBe(
+      'Con aceite de oliva',
+    )
+    expect((screen.getByLabelText('Nombre del precio 1') as HTMLInputElement).value).toBe('Ración')
     expect(screen.getByText('Alérgenos confirmados.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+  })
+
+  it('opens a hidden dish with its allergens unknown', async () => {
+    await renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Editar Flan' }))
-    expect(screen.getByText('Alérgenos sin confirmar: el plato no se publica.')).toBeTruthy()
+    expect(await screen.findByText('Alérgenos sin confirmar: el plato no se publica.')).toBeTruthy()
+  })
+
+  it('keeps the carta on screen with an error when a dish cannot be loaded', async () => {
+    vi.mocked(loadDishForm).mockRejectedValue(new ApiError('server'))
+    await renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Flan' }))
+    expect(await screen.findByText('El servidor no ha podido responder.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Editar Flan' })).toBeTruthy()
   })
 
   it('saves Hoy en la barra with the plato del día and the chosen specials', async () => {

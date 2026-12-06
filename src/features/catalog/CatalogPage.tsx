@@ -1,47 +1,18 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '../../shared/api/errors'
-import type { AllergenCode } from './allergens'
 import {
   loadCarta,
+  loadDishForm,
   loadTodayPicks,
   saveCategoryOrder,
   saveDailyPicks,
   setAvailability,
   type Carta,
   type CartaCategory,
-  type CartaDish,
   type TodayPicks,
 } from './carta-api'
-import { MAX_SPECIALS, type Channel, type DishForm } from './dish-form'
+import { emptyDish, formatEuros, MAX_SPECIALS, type DishForm } from './dish-form'
 import { ProductForm } from './ProductForm'
-import { emptyDish } from './dish-form'
-
-const formatEuros = (cents: number): string => (cents / 100).toFixed(2).replace('.', ',')
-
-const channelOf = (visibility: string[]): Channel => {
-  if (visibility.includes('app') && visibility.includes('bar')) return 'all'
-  if (visibility.includes('app')) return 'app'
-  if (visibility.includes('bar')) return 'bar'
-  return 'hidden'
-}
-
-/** A dish in the form. Only a public dish is known to have its allergens saved; the others stay unknown. */
-function formOf(dish: CartaDish): DishForm {
-  const single = dish.prices_cents.length === 1
-  return {
-    category: dish.category,
-    name: dish.name,
-    translations: { gl: '', en: '', pt: '' },
-    description: null,
-    badge: dish.badge ?? '',
-    variants: dish.prices_cents.map((cents, index) => ({
-      name: single ? 'Única' : `Precio ${index + 1}`,
-      price: formatEuros(cents),
-    })),
-    allergens: dish.channel_visibility.includes('app') ? (dish.allergens as AllergenCode[]) : null,
-    channel: channelOf(dish.channel_visibility),
-  }
-}
 
 /** The carta and the picks of Hoy en la barra, read together. */
 const loadCartaScreen = async (): Promise<{ carta: Carta; picks: TodayPicks }> => ({
@@ -58,6 +29,8 @@ export function CatalogPage() {
   const [carta, setCarta] = useState<Carta | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<{ dishId: string | null; form: DishForm } | null>(null)
+  const [opening, setOpening] = useState(false)
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null)
   const [specials, setSpecials] = useState<string[]>([])
   const [platoId, setPlatoId] = useState<string | null>(null)
   const [dailyNote, setDailyNote] = useState<string | null>(null)
@@ -78,6 +51,20 @@ export function CatalogPage() {
   }, [])
 
   const run = (action: () => Promise<unknown>) => action().then(reload, showFailure)
+
+  const openDish = (dishId: string) => {
+    setOpening(true)
+    loadDishForm(dishId).then(
+      (form) => {
+        setOpening(false)
+        setEditing({ dishId, form })
+      },
+      (caught: unknown) => {
+        setOpening(false)
+        showFailure(caught)
+      },
+    )
+  }
 
   if (editing !== null && carta !== null) {
     return (
@@ -100,15 +87,17 @@ export function CatalogPage() {
   const firstCategory = categories[0]?.slug ?? ''
   const publicDishes = carta.items.filter((dish) => dish.channel_visibility.includes('app'))
 
-  const moveCategory = (index: number, direction: -1 | 1) => {
+  const moveCategory = (from: number, to: number) => {
+    if (from === to || to < 0 || to >= categories.length) return
     const next = [...categories]
-    const target = index + direction
-    const current = next[index]
-    const other = next[target]
-    if (current === undefined || other === undefined) return
-    next[index] = other
-    next[target] = current
+    const moved = next.splice(from, 1)
+    next.splice(to, 0, ...moved)
     void run(() => saveCategoryOrder(next))
+  }
+
+  const dropCategory = (to: number) => {
+    if (draggedIndex !== null) moveCategory(draggedIndex, to)
+    setDraggedIndex(null)
   }
 
   const toggleSpecial = (id: string) => {
@@ -135,17 +124,30 @@ export function CatalogPage() {
 
       <section className="flex flex-col gap-3" aria-labelledby="categories-title">
         <h2 id="categories-title">Orden de las categorías</h2>
+        <p>Arrastra una categoría para cambiar su lugar, o usa los botones Subir y Bajar.</p>
         <ul className="flex flex-col gap-2">
           {categories.map((category, index) => (
-            <li key={category.id} className="flex items-center gap-3">
+            <li
+              key={category.id}
+              draggable
+              onDragStart={() => setDraggedIndex(index)}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={() => dropCategory(index)}
+              onDragEnd={() => setDraggedIndex(null)}
+              className="flex items-center gap-3"
+            >
               <span>{category.name}</span>
-              <button type="button" disabled={index === 0} onClick={() => moveCategory(index, -1)}>
+              <button
+                type="button"
+                disabled={index === 0}
+                onClick={() => moveCategory(index, index - 1)}
+              >
                 Subir {category.name}
               </button>
               <button
                 type="button"
                 disabled={index === categories.length - 1}
-                onClick={() => moveCategory(index, 1)}
+                onClick={() => moveCategory(index, index + 1)}
               >
                 Bajar {category.name}
               </button>
@@ -164,6 +166,7 @@ export function CatalogPage() {
             Nuevo plato
           </button>
         </div>
+        {opening && <p role="status">Cargando el plato…</p>}
         <ul className="flex flex-col gap-2">
           {carta.items.map((dish) => (
             <li key={dish.id} className="flex flex-wrap items-center gap-3">
@@ -176,10 +179,7 @@ export function CatalogPage() {
               >
                 Disponible
               </button>
-              <button
-                type="button"
-                onClick={() => setEditing({ dishId: dish.id, form: formOf(dish) })}
-              >
+              <button type="button" disabled={opening} onClick={() => openDish(dish.id)}>
                 Editar {dish.name}
               </button>
             </li>

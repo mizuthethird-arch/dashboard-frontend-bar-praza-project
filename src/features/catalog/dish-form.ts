@@ -1,5 +1,8 @@
 import type { AllergenCode } from './allergens'
 
+/** One allergen of a dish: may_contain is kept as the server has it, so saving does not change it. */
+export type AllergenRow = { code: AllergenCode; may_contain: boolean }
+
 export const CHANNELS = ['all', 'app', 'bar', 'hidden'] as const
 export type Channel = (typeof CHANNELS)[number]
 
@@ -37,7 +40,7 @@ export type DishForm = {
   description: string | null
   badge: string
   variants: VariantRow[]
-  allergens: AllergenCode[] | null
+  allergens: AllergenRow[] | null
   channel: Channel
 }
 
@@ -45,6 +48,11 @@ export type DishErrors = Partial<Record<'name' | 'category' | 'variants' | 'publ
 
 export const UNCONFIRMED_ALLERGENS_MESSAGE =
   'Guarda los alérgenos del plato antes de publicarlo. Sin ellos no se muestra en la carta.'
+
+/** Shows whole cents as the euros a person types, such as 12,50. */
+export function formatEuros(cents: number): string {
+  return (cents / 100).toFixed(2).replace('.', ',')
+}
 
 /** Reads a price typed in euros ("12,50" or "12.5") as whole cents. Anything else is not a price. */
 export function parseEuros(text: string): number | null {
