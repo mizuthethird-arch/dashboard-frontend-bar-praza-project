@@ -13,6 +13,9 @@ export const MAGIC_LINK_ROUTE = '/auth/magic'
 // The bar's console, where the kitchen and the floor land.
 export const CONSOLE_ROUTE = '/console'
 
+// The carta screen: categories, dishes, photos, allergens and Hoy en la barra.
+export const CARTA_ROUTE = '/dashboard/carta'
+
 // The address a password-reset link opens: the token is in its fragment, never in the path.
 export const RESET_ROUTE = '/auth/reset'
 
@@ -43,6 +46,7 @@ export const PIN_NEW_ROUTE = '/staff/pin/new'
 /** Every page behind the sign-in. The router's guard route and the tab sync's routing rule both read this list. */
 export const PROTECTED_ROUTES = [
   DASHBOARD_ROUTE,
+  CARTA_ROUTE,
   CONSOLE_ROUTE,
   PIN_NEW_ROUTE,
   SWITCH_ROUTE,

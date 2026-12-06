@@ -1,4 +1,5 @@
 import {
+  CARTA_ROUTE,
   CONSOLE_ROUTE,
   DASHBOARD_ROUTE,
   DEVICES_ROUTE,
@@ -24,7 +25,13 @@ export type NavItem = {
 export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'dashboard', label: 'Resumen', group: 'main', href: DASHBOARD_ROUTE, anyOf: [] },
   { key: 'orders', label: 'Pedidos', group: 'main', anyOf: ['orders.view'] },
-  { key: 'menu', label: 'Carta y productos', group: 'main', anyOf: ['catalog.manage'] },
+  {
+    key: 'menu',
+    label: 'Carta y productos',
+    group: 'main',
+    href: CARTA_ROUTE,
+    anyOf: ['catalog.manage'],
+  },
   { key: 'stock', label: 'Stock', group: 'main', anyOf: ['stock.adjust', 'stock.manage'] },
   { key: 'hours', label: 'Horario y pedidos', group: 'main', anyOf: ['hours.manage'] },
   { key: 'customers', label: 'Clientes', group: 'main', anyOf: ['customers.view'] },

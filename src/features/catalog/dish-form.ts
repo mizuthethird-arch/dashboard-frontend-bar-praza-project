@@ -1,0 +1,98 @@
+import type { AllergenCode } from './allergens'
+
+export const CHANNELS = ['all', 'app', 'bar', 'hidden'] as const
+export type Channel = (typeof CHANNELS)[number]
+
+/** The channels whose guests see the dish. A dish in them needs its allergens saved first. */
+const PUBLIC_CHANNELS: readonly Channel[] = ['all', 'app']
+
+export const TRANSLATED_LOCALES = ['gl', 'en', 'pt'] as const
+export type TranslatedLocale = (typeof TRANSLATED_LOCALES)[number]
+
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+export const MAX_PHOTO_BYTES = 1024 * 1024
+
+/** The photo is only sent when it is one of the three image types and at most 1 MB. */
+export function photoProblem(file: File): string | null {
+  if (!(PHOTO_TYPES as readonly string[]).includes(file.type) || file.size > MAX_PHOTO_BYTES) {
+    return 'La foto tiene que ser JPEG, PNG o WebP de 1 MB como máximo.'
+  }
+  return null
+}
+
+export const MAX_VARIANTS = 10
+export const MAX_SPECIALS = 6
+
+export type VariantRow = { name: string; price: string }
+
+/**
+ * The dish as the form edits it. `allergens` is null until the owner saves them: null means unknown,
+ * an empty list means "no allergens", and the dish stays unpublished while it is null.
+ */
+export type DishForm = {
+  category: string
+  name: string
+  translations: Record<TranslatedLocale, string>
+  /** null when the description was not loaded: it is then left as it is on the server. */
+  description: string | null
+  badge: string
+  variants: VariantRow[]
+  allergens: AllergenCode[] | null
+  channel: Channel
+}
+
+export type DishErrors = Partial<Record<'name' | 'category' | 'variants' | 'publish', string>>
+
+export const UNCONFIRMED_ALLERGENS_MESSAGE =
+  'Guarda los alérgenos del plato antes de publicarlo. Sin ellos no se muestra en la carta.'
+
+/** Reads a price typed in euros ("12,50" or "12.5") as whole cents. Anything else is not a price. */
+export function parseEuros(text: string): number | null {
+  const normalized = text.trim().replace(',', '.')
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(normalized)) return null
+  return Math.round(Number(normalized) * 100)
+}
+
+export function isPublicChannel(channel: Channel): boolean {
+  return PUBLIC_CHANNELS.includes(channel)
+}
+
+/** The first problems of the form, one message per field. An empty object means the form can be saved. */
+export function validateDish(form: DishForm): DishErrors {
+  const errors: DishErrors = {}
+  if (form.name.trim() === '') errors.name = 'Escribe el nombre en español.'
+  if (form.category === '') errors.category = 'Elige una categoría.'
+  if (form.variants.length === 0) {
+    errors.variants = 'Añade al menos un precio.'
+  } else if (
+    form.variants.some((row) => row.name.trim() === '' || parseEuros(row.price) === null)
+  ) {
+    errors.variants = 'Cada precio necesita un nombre y un importe en euros, como 12,50.'
+  }
+  if (isPublicChannel(form.channel) && form.allergens === null)
+    errors.publish = UNCONFIRMED_ALLERGENS_MESSAGE
+  return errors
+}
+
+/** The translated names that were typed, trimmed. An empty name is not sent, so the old name stays. */
+export function typedTranslations(form: DishForm): Partial<Record<TranslatedLocale, string>> {
+  const typed: Partial<Record<TranslatedLocale, string>> = {}
+  for (const locale of TRANSLATED_LOCALES) {
+    const name = form.translations[locale].trim()
+    if (name !== '') typed[locale] = name
+  }
+  return typed
+}
+
+export function emptyDish(category: string): DishForm {
+  return {
+    category,
+    name: '',
+    translations: { gl: '', en: '', pt: '' },
+    description: '',
+    badge: '',
+    variants: [{ name: 'Única', price: '' }],
+    allergens: null,
+    channel: 'hidden',
+  }
+}

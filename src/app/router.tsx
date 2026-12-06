@@ -9,6 +9,7 @@ import { googleCallbackLoader } from '../features/auth/google-callback'
 import { magicLinkLoader } from '../features/auth/magic-route'
 import type { ReactNode } from 'react'
 import {
+  CARTA_ROUTE,
   CONSOLE_ROUTE,
   DEVICES_ROUTE,
   ROLES_ROUTE,
@@ -30,6 +31,7 @@ import { ConsolePage } from '../features/console/ConsolePage'
 import { PinNewRoute } from '../features/auth/PinNewRoute'
 import { SwitchRoute } from '../features/auth/SwitchRoute'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
+import { CatalogPage } from '../features/catalog/CatalogPage'
 import { DevicesPage } from '../features/dashboard/devices/DevicesPage'
 import { TeamPage } from '../features/dashboard/team/TeamPage'
 import { RolesPage } from '../features/dashboard/roles/RolesPage'
@@ -41,6 +43,7 @@ import { ProtectedLayout } from './ProtectedLayout'
  */
 const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [DASHBOARD_ROUTE]: <DashboardPage />,
+  [CARTA_ROUTE]: <CatalogPage />,
   [CONSOLE_ROUTE]: <ConsolePage />,
   [PIN_NEW_ROUTE]: <PinNewRoute />,
   [SWITCH_ROUTE]: <SwitchRoute />,
