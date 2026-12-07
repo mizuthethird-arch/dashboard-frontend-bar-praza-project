@@ -372,6 +372,14 @@ describe('modal and page motion', () => {
     expect(sources['src/features/dashboard/PauseDialog.tsx']).toContain('data-motion="backdrop"')
   })
 
+  it('draws the phone menu scrim and width from tokens, not raw values', () => {
+    const shell = sources['src/features/dashboard/StaffShell.tsx']
+    expect(shell).toContain('bg-[var(--scrim)]')
+    expect(shell).not.toContain('bg-ink/50')
+    expect(shell).not.toContain('85vw')
+    expect(sources['src/styles/tokens.css']).toMatch(/--scrim:/g)
+  })
+
   it('gives the phone menu the drawer motion, with the shared duration', () => {
     const css = sources['src/index.css']
     expect(sources['src/features/dashboard/StaffShell.tsx']).toContain('data-motion="drawer"')

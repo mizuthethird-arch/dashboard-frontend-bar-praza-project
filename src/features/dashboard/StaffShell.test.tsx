@@ -173,6 +173,30 @@ describe('the phone menu drawer', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Menú' }))
   })
 
+  it('does not let a stale close shut a menu reopened while the old one slid out', () => {
+    vi.useFakeTimers()
+    stubMotion(false)
+    renderShell(true)
+    openMenu()
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar menú' }))
+
+    openMenu()
+    openMenu()
+    act(() => vi.advanceTimersByTime(EXIT_MS))
+
+    expect(menu()?.getAttribute('data-leaving')).toBeNull()
+    expect(menu()).toBeTruthy()
+  })
+
+  it('closes with Menú while open', () => {
+    renderShell(true)
+    openMenu()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menú' }))
+
+    expect(menu()).toBeNull()
+  })
+
   it('closes with Escape and gives the focus back to Menú', () => {
     renderShell(true)
     openMenu()
