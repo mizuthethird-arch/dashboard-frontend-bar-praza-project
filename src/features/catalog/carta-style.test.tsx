@@ -133,6 +133,13 @@ describe('carta style guide', () => {
     expect(classesOf(row)).toContain('bg-naranja/25')
   })
 
+  it('keeps the wide dish table inside its own scroll box so the page never scrolls sideways', async () => {
+    await renderPage()
+    const scroller = screen.getByRole('table').parentElement as HTMLElement
+    expect(classesOf(scroller)).toContain('overflow-x-auto')
+    expect(classesOf(scroller)).toContain('relative')
+  })
+
   it('shows the dish name as a link-styled button and the edit button as a small outlined icon', async () => {
     await renderPage()
     expect(classesOf(screen.getByRole('button', { name: 'Pulpo á feira' }))).toContain('underline')
