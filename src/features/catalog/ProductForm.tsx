@@ -368,7 +368,7 @@ export function ProductForm({
                 name={form.name}
                 className="h-24 w-32"
               />
-              <p className={NOTE_TEXT}>JPG, PNG o WebP · máx. 5 MB · mín. 1200 px</p>
+              <p className={NOTE_TEXT}>JPG, PNG o WebP · máx. 8 MB · mín. 1200 px</p>
             </div>
             <label htmlFor={ids.photo} className={FIELD}>
               Foto del plato

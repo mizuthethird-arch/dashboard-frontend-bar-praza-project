@@ -91,16 +91,16 @@ describe('photoProblem', () => {
   it.each([
     ['image/jpeg', 1000],
     ['image/png', 1000],
-    ['image/webp', 5 * 1024 * 1024],
+    ['image/webp', 8 * 1024 * 1024],
   ])('accepts a %s of %i bytes', (type, size) => {
     expect(photoProblem(new File([new Uint8Array(size)], 'plato', { type }))).toBeNull()
   })
 
-  it('refuses another type, and a file over 5 MB', () => {
+  it('refuses another type, and a file over 8 MB', () => {
     expect(photoProblem(new File(['x'], 'plato.gif', { type: 'image/gif' }))).not.toBeNull()
     expect(
       photoProblem(
-        new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'plato.jpg', { type: 'image/jpeg' }),
+        new File([new Uint8Array(8 * 1024 * 1024 + 1)], 'plato.jpg', { type: 'image/jpeg' }),
       ),
     ).not.toBeNull()
   })
