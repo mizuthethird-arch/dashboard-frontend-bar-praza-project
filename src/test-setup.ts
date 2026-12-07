@@ -11,4 +11,3 @@ beforeEach(() => {
     document.cookie = 'bp_csrf=test-csrf; path=/'
   }
 })
-
