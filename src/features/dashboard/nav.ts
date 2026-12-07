@@ -1,4 +1,7 @@
 import {
+  AUDIT_ROUTE,
+  BAR_ORDERS_ROUTE,
+  BAR_ROUTE,
   CARTA_ROUTE,
   CONSOLE_ROUTE,
   DASHBOARD_ROUTE,
@@ -65,12 +68,21 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   { key: 'reports', section: 'El bar', label: 'Informes', group: 'main', anyOf: ['reports.view'] },
   {
+    key: 'bar',
+    section: 'El bar',
+    label: 'Datos del bar',
+    group: 'main',
+    href: BAR_ROUTE,
+    pages: [BAR_ROUTE, BAR_ORDERS_ROUTE],
+    anyOf: ['settings.manage'],
+  },
+  {
     key: 'staff',
     section: 'El bar',
     label: 'Personal y ajustes',
     group: 'main',
     href: TEAM_ROUTE,
-    pages: [TEAM_ROUTE, ROLES_ROUTE, DEVICES_ROUTE],
+    pages: [TEAM_ROUTE, ROLES_ROUTE, DEVICES_ROUTE, AUDIT_ROUTE],
     anyOf: ['staff.manage', 'settings.manage'],
   },
   {
