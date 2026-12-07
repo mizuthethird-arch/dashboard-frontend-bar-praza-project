@@ -16,6 +16,8 @@ export type NavItem = {
   key: string
   label: string
   group: 'main' | 'bar'
+  /** The caption of the group of items it sits under in the main list. */
+  section?: 'Hoy' | 'Carta y almacén' | 'El bar'
   href?: string
   /** The pages this item is the current one on, when they are more than its href. */
   pages?: readonly string[]
@@ -23,21 +25,48 @@ export type NavItem = {
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { key: 'dashboard', label: 'Resumen', group: 'main', href: DASHBOARD_ROUTE, anyOf: [] },
-  { key: 'orders', label: 'Pedidos', group: 'main', anyOf: ['orders.view'] },
+  {
+    key: 'dashboard',
+    section: 'Hoy',
+    label: 'Resumen',
+    group: 'main',
+    href: DASHBOARD_ROUTE,
+    anyOf: [],
+  },
+  { key: 'orders', section: 'Hoy', label: 'Pedidos', group: 'main', anyOf: ['orders.view'] },
   {
     key: 'menu',
+    section: 'Carta y almacén',
     label: 'Carta y productos',
     group: 'main',
     href: CARTA_ROUTE,
     anyOf: ['catalog.manage'],
   },
-  { key: 'stock', label: 'Stock', group: 'main', anyOf: ['stock.adjust', 'stock.manage'] },
-  { key: 'hours', label: 'Horario y pedidos', group: 'main', anyOf: ['hours.manage'] },
-  { key: 'customers', label: 'Clientes', group: 'main', anyOf: ['customers.view'] },
-  { key: 'reports', label: 'Informes', group: 'main', anyOf: ['reports.view'] },
+  {
+    key: 'stock',
+    section: 'Carta y almacén',
+    label: 'Stock',
+    group: 'main',
+    anyOf: ['stock.adjust', 'stock.manage'],
+  },
+  {
+    key: 'hours',
+    section: 'El bar',
+    label: 'Horario y pedidos',
+    group: 'main',
+    anyOf: ['hours.manage'],
+  },
+  {
+    key: 'customers',
+    section: 'El bar',
+    label: 'Clientes',
+    group: 'main',
+    anyOf: ['customers.view'],
+  },
+  { key: 'reports', section: 'El bar', label: 'Informes', group: 'main', anyOf: ['reports.view'] },
   {
     key: 'staff',
+    section: 'El bar',
     label: 'Personal y ajustes',
     group: 'main',
     href: TEAM_ROUTE,

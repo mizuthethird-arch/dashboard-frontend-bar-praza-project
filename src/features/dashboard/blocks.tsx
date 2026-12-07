@@ -84,7 +84,15 @@ export function BlockFailure({
  * A control that is shown but not yet built. It is a native button announced as unavailable: it has
  * no action, and says why on focus or hover.
  */
-export function Inactive({ label, className = '' }: { label: string; className?: string }) {
+export function Inactive({
+  label,
+  className = '',
+  icon,
+}: {
+  label: string
+  className?: string
+  icon?: ReactNode
+}) {
   const id = `inactive-${label.replace(/\s+/g, '-').toLowerCase()}`
   return (
     <button
@@ -93,6 +101,7 @@ export function Inactive({ label, className = '' }: { label: string; className?:
       aria-describedby={id}
       className={`group relative inline-flex cursor-not-allowed items-center text-ink-muted ${className}`}
     >
+      {icon}
       <span>{label}</span>
       <span
         id={id}

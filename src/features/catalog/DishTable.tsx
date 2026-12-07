@@ -9,12 +9,11 @@ import {
   type DishFilter,
 } from './dish-list'
 import { EyeIcon, EyeOffIcon, PencilIcon, SearchIcon } from './icons'
-import { SoonButton } from './SoonButton'
 import { BUTTON_SMALL, CHECK, FIELD, INPUT, LINK, NOTE_TEXT, SWITCH, TAG } from './ui'
 
 const HEADER =
-  'border-b-[length:var(--line-ui)] border-ink bg-paper-deep px-2.5 py-2.5 text-left text-ink-muted [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase whitespace-nowrap'
-const CELL = 'border-b border-ink-muted px-2.5 py-3 align-middle [font:var(--text-small)]'
+  'border-b-[length:var(--line-ui)] border-ink bg-paper-deep px-2 py-2.5 text-left text-ink-muted [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase whitespace-nowrap'
+const CELL = 'border-b border-ink-muted px-2 py-3 align-middle [font:var(--text-small)]'
 
 /** The search and the three selectors above the dishes. */
 export function DishFilters({
@@ -201,12 +200,6 @@ export function DishTable({
                     >
                       <PencilIcon size={18} />
                     </button>
-                    <SoonButton
-                      label={`Más acciones de ${dish.name}`}
-                      className={`${BUTTON_SMALL} size-9 !px-0`}
-                    >
-                      …
-                    </SoonButton>
                   </div>
                 </td>
               </tr>
