@@ -32,6 +32,16 @@ const carta = {
       badge: null,
       channel_visibility: ['app'],
     },
+    {
+      id: 'd2',
+      name: 'Flan',
+      category: 'postres',
+      prices_cents: [350],
+      allergens: [],
+      is_available: false,
+      badge: null,
+      channel_visibility: [],
+    },
   ],
 }
 
@@ -49,65 +59,103 @@ describe('carta style guide', () => {
 
   const renderPage = async () => {
     render(<CatalogPage />)
-    return screen.findByRole('heading', { level: 1, name: 'Carta y productos' })
+    return screen.findByRole('heading', { level: 1, name: 'Carta' })
   }
 
-  it('titles the page with the display type, in capitals', async () => {
+  it('titles the page with the display type, in capitals, above a caption with the counts', async () => {
     const title = await renderPage()
     expect(classesOf(title)).toContain('--text-display-m')
     expect(classesOf(title)).toContain('uppercase')
+    const caption = screen.getByText(/Carta y productos · 2 platos en 2 categorías/)
+    expect(classesOf(caption)).toContain('uppercase')
   })
 
-  it('draws every section as a card: sunken paper, hairline border and block shadow', async () => {
+  it('draws the categories as a bordered panel with the selected one outlined in orange', async () => {
     await renderPage()
-    for (const name of ['Orden de las categorías', 'Platos', 'Hoy en la barra']) {
-      const card = screen.getByRole('heading', { name }).closest('section') as HTMLElement
-      expect(classesOf(card)).toContain('bg-paper-deep')
-      expect(classesOf(card)).toContain('shadow-block')
-      expect(classesOf(card)).toContain('border-ink')
+    const panel = screen
+      .getByRole('heading', { name: 'Categorías' })
+      .closest('section') as HTMLElement
+    expect(classesOf(panel)).toContain('bg-paper-deep')
+    expect(classesOf(panel)).toContain('border-ink')
+    const selected = screen.getByRole('button', { name: 'Raciones' }).closest('li') as HTMLElement
+    expect(classesOf(selected)).toContain('outline-naranja')
+  })
+
+  it('draws Hoy en la barra as a card with the subheading title', async () => {
+    await renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'Hoy en la barra' }))
+    const heading = screen.getByRole('heading', { name: 'Hoy en la barra' })
+    expect(classesOf(heading)).toContain('--text-subheading')
+    const card = heading.closest('section') as HTMLElement
+    expect(classesOf(card)).toContain('shadow-block')
+    const select = screen.getByLabelText('Plato del día')
+    expect(classesOf(select)).toContain('border-ink-muted')
+    expect(classesOf(select)).toContain('min-h-[var(--control-min-height)]')
+  })
+
+  it('shows the tabs of the design, with the unbuilt ones announced as unavailable', async () => {
+    await renderPage()
+    expect(screen.getByRole('tab', { name: 'Platos' }).getAttribute('aria-selected')).toBe('true')
+    for (const name of [
+      'Modificadores',
+      'Menús y combos',
+      'Precios por horario',
+      'Ver como cliente',
+    ]) {
+      expect(screen.getByRole('button', { name }).getAttribute('aria-disabled')).toBe('true')
     }
   })
 
-  it('names each card with the subheading type', async () => {
+  it('makes Añadir plato the one orange block button', async () => {
     await renderPage()
-    const heading = screen.getByRole('heading', { name: 'Platos' })
-    expect(classesOf(heading)).toContain('--text-subheading')
-  })
-
-  it('makes the main action the orange block button', async () => {
-    await renderPage()
-    const add = screen.getByRole('button', { name: 'Nuevo plato' })
+    const add = screen.getByRole('button', { name: 'Añadir plato' })
     expect(classesOf(add)).toContain('bg-action')
     expect(classesOf(add)).toContain('shadow-block')
     expect(classesOf(add)).toContain('min-h-[var(--control-min-height)]')
+    expect(
+      screen.getAllByRole('button').filter((b) => classesOf(b).includes('bg-action')),
+    ).toHaveLength(1)
   })
 
-  it('draws the other buttons as outlined controls with no fill', async () => {
+  it('draws the table with capital column headings and a highlighted sold-out row', async () => {
     await renderPage()
+    const head = screen.getByRole('columnheader', { name: 'Variantes y precios' })
+    expect(classesOf(head)).toContain('uppercase')
+    expect(classesOf(head)).toContain('bg-paper-deep')
+    fireEvent.click(screen.getByRole('button', { name: 'Postres' }))
+    const row = screen.getByRole('button', { name: 'Flan' }).closest('tr') as HTMLElement
+    expect(classesOf(row)).toContain('bg-naranja/25')
+  })
+
+  it('shows the dish name as a link-styled button and the edit button as a small outlined icon', async () => {
+    await renderPage()
+    expect(classesOf(screen.getByRole('button', { name: 'Pulpo á feira' }))).toContain('underline')
     const edit = screen.getByRole('button', { name: 'Editar Pulpo á feira' })
     expect(classesOf(edit)).toContain('border-ink')
-    expect(classesOf(edit)).not.toContain('bg-action')
     expect(classesOf(edit)).toContain('min-h-9')
+    expect(classesOf(edit)).not.toContain('bg-action')
   })
 
-  it('shows the dish availability switch as pressed with the olive fill', async () => {
+  it('shows the availability as a switch that is olive when on', async () => {
     await renderPage()
-    const box = screen.getByRole('button', { name: 'Disponible' })
-    expect(classesOf(box)).toContain('aria-pressed:bg-olive')
+    const box = screen.getByRole('switch', { name: 'Disponible: Pulpo á feira' })
+    expect(classesOf(box)).toContain('aria-checked:bg-olive')
+    expect(classesOf(box)).toContain('rounded-pill')
   })
 
-  it('draws the select and the checkboxes of Hoy en la barra with the field style', async () => {
+  it('draws the filters with the field style', async () => {
     await renderPage()
-    const select = screen.getByLabelText('Plato del día')
-    expect(classesOf(select)).toContain('border-ink-muted')
-    expect(classesOf(select)).toContain('bg-paper')
-    expect(classesOf(select)).toContain('min-h-[var(--control-min-height)]')
+    for (const label of ['Buscar plato', 'Disponibilidad', 'Visible en', 'Alérgeno']) {
+      const field = screen.getByLabelText(label)
+      expect(classesOf(field)).toContain('border-ink-muted')
+      expect(classesOf(field)).toContain('min-h-[var(--control-min-height)]')
+    }
   })
 
   it('shows a failure in the error colour', async () => {
     vi.mocked(setAvailability).mockReset().mockRejectedValue(new Error('boom'))
     await renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Disponible' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Disponible: Pulpo á feira' }))
     const alert = await screen.findByRole('alert')
     expect(classesOf(alert)).toContain('text-vino')
   })
@@ -141,24 +189,35 @@ describe('dish form style guide', () => {
     expect(classesOf(label)).toContain('--text-small')
   })
 
-  it('wraps the form in a card with the block shadow', () => {
+  it('splits the form into cards with the block shadow, and puts the allergens beside them', () => {
     renderForm()
-    const form = screen.getByRole('heading', { name: 'Nuevo plato' }).closest('form') as HTMLElement
-    expect(classesOf(form)).toContain('bg-paper-deep')
-    expect(classesOf(form)).toContain('shadow-block')
+    for (const name of ['Datos del plato', 'Variantes y precios', 'Foto', 'Alérgenos (14 UE)']) {
+      const card = screen.getByRole('heading', { name }).closest('section') as HTMLElement
+      expect(classesOf(card)).toContain('bg-paper-deep')
+      expect(classesOf(card)).toContain('shadow-block')
+    }
   })
 
-  it('makes Guardar plato the orange block button and Cancelar an outlined one', () => {
+  it('titles the editor with the display type and a breadcrumb back to the carta', () => {
     renderForm()
-    expect(classesOf(screen.getByRole('button', { name: 'Guardar plato' }))).toContain('bg-action')
-    const cancel = screen.getByRole('button', { name: 'Cancelar' })
+    const title = screen.getByRole('heading', { level: 1, name: 'Nuevo plato' })
+    expect(classesOf(title)).toContain('--text-display-m')
+    expect(screen.getByRole('navigation', { name: 'Ruta' })).toBeTruthy()
+  })
+
+  it('makes Guardar cambios the orange block button and Cancelar an outlined one', () => {
+    renderForm()
+    expect(classesOf(screen.getByRole('button', { name: 'Guardar cambios' }))).toContain(
+      'bg-action',
+    )
+    const cancel = screen.getByRole('button', { name: 'Descartar' })
     expect(classesOf(cancel)).not.toContain('bg-action')
     expect(classesOf(cancel)).toContain('border-ink')
   })
 
   it('shows field errors in the error colour', () => {
     renderForm()
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar plato' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     const alerts = screen.getAllByRole('alert')
     expect(alerts.length).toBeGreaterThan(0)
     for (const alert of alerts) expect(classesOf(alert)).toContain('text-vino')

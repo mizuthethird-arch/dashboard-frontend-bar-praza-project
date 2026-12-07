@@ -90,9 +90,14 @@ const carta = {
   ],
 }
 
+const openToday = () => fireEvent.click(screen.getByRole('tab', { name: 'Hoy en la barra' }))
+const openCategory = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const handleOf = (name: string) =>
+  screen.getByRole('button', { name: `Arrastrar para reordenar ${name}` })
+
 const renderPage = async () => {
   render(<CatalogPage />)
-  await screen.findByRole('heading', { name: 'Carta y productos' })
+  await screen.findByRole('heading', { level: 1, name: 'Carta' })
 }
 
 describe('CatalogPage', () => {
@@ -110,23 +115,51 @@ describe('CatalogPage', () => {
 
   afterEach(cleanup)
 
-  it('lists the dishes with their prices in euros and their availability', async () => {
+  it('lists the dishes of the first category with prices, allergens and availability', async () => {
     await renderPage()
-    expect(screen.getAllByText('Pulpo á feira').length).toBeGreaterThan(0)
-    expect(screen.getByText('3,50 / 5,00 €')).toBeTruthy()
-    const boxes = screen.getAllByRole('button', { name: 'Disponible' })
-    expect(boxes.map((box) => box.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'true'])
+    expect(screen.getByRole('button', { name: 'Pulpo á feira' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Tortilla' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Flan' })).toBeNull()
+    expect(screen.getByText('11,00 €')).toBeTruthy()
+    expect(screen.getByText('Moluscos')).toBeTruthy()
+    const switches = screen.getAllByRole('switch')
+    expect(switches.map((box) => box.getAttribute('aria-checked'))).toEqual(['true', 'true'])
+  })
+
+  it('shows the dishes of another category when it is picked', async () => {
+    await renderPage()
+    openCategory('Postres')
+    expect(screen.getByText('3,50 € · 5,00 €')).toBeTruthy()
+    expect(
+      screen.getByRole('switch', { name: 'Disponible: Flan' }).getAttribute('aria-checked'),
+    ).toBe('false')
+    expect(screen.getByText('1 plato agotado en Postres.')).toBeTruthy()
+  })
+
+  it('filters the dishes by name, availability, channel and allergen', async () => {
+    await renderPage()
+    fireEvent.change(screen.getByLabelText('Buscar plato'), { target: { value: 'tort' } })
+    expect(screen.queryByRole('button', { name: 'Pulpo á feira' })).toBeNull()
+    fireEvent.change(screen.getByLabelText('Buscar plato'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Visible en'), { target: { value: 'bar' } })
+    expect(screen.getByText('No hay platos con estos filtros.')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Visible en'), { target: { value: 'all' } })
+    fireEvent.change(screen.getByLabelText('Alérgeno'), { target: { value: 'moluscos' } })
+    expect(screen.queryByRole('button', { name: 'Pulpo á feira' })).toBeNull()
+    fireEvent.change(screen.getByLabelText('Alérgeno'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Disponibilidad'), { target: { value: 'soldout' } })
+    expect(screen.getByText('No hay platos con estos filtros.')).toBeTruthy()
   })
 
   it('turns a dish off and back on through the availability box', async () => {
     await renderPage()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Disponible' })[0] as HTMLElement)
+    fireEvent.click(screen.getByRole('switch', { name: 'Disponible: Pulpo á feira' }))
     await waitFor(() => expect(setAvailability).toHaveBeenCalledWith('d1', false))
   })
 
   it('moves a category up and writes the new order', async () => {
     await renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Subir Postres' }))
+    fireEvent.keyDown(handleOf('Postres'), { key: 'ArrowUp', altKey: true })
     await waitFor(() =>
       expect(saveCategoryOrder).toHaveBeenCalledWith([
         expect.objectContaining({ slug: 'postres' }),
@@ -156,13 +189,13 @@ describe('CatalogPage', () => {
     fireEvent.drop(raciones)
     fireEvent.dragStart(raciones)
     fireEvent.drop(raciones)
-    await screen.findByRole('heading', { name: 'Carta y productos' })
+    await screen.findByRole('heading', { level: 1, name: 'Carta' })
     expect(saveCategoryOrder).not.toHaveBeenCalled()
   })
 
   it('moves a category down and writes the new order', async () => {
     await renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Bajar Raciones' }))
+    fireEvent.keyDown(handleOf('Raciones'), { key: 'ArrowDown', altKey: true })
     await waitFor(() =>
       expect(saveCategoryOrder).toHaveBeenCalledWith([
         expect.objectContaining({ slug: 'postres' }),
@@ -173,6 +206,7 @@ describe('CatalogPage', () => {
 
   it('takes a special off the list when it is unchecked again', async () => {
     await renderPage()
+    openToday()
     const box = screen.getByLabelText('Tortilla') as HTMLInputElement
     fireEvent.click(box)
     fireEvent.click(box)
@@ -184,30 +218,31 @@ describe('CatalogPage', () => {
     await renderPage()
     vi.mocked(loadCarta).mockClear()
     fireEvent.click(screen.getByRole('button', { name: 'Editar Pulpo á feira' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Guardar plato' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() => expect(loadCarta).toHaveBeenCalledTimes(1))
-    expect(await screen.findByRole('heading', { name: 'Carta y productos' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Carta' })).toBeTruthy()
   })
 
-  it('does not move the first category up', async () => {
+  it('does not move a category past the ends, or without Alt', async () => {
     await renderPage()
-    expect(
-      (screen.getByRole('button', { name: 'Subir Raciones' }) as HTMLButtonElement).disabled,
-    ).toBe(true)
+    fireEvent.keyDown(handleOf('Raciones'), { key: 'ArrowUp', altKey: true })
+    fireEvent.keyDown(handleOf('Raciones'), { key: 'ArrowDown' })
+    fireEvent.keyDown(handleOf('Postres'), { key: 'ArrowDown', altKey: true })
+    expect(saveCategoryOrder).not.toHaveBeenCalled()
   })
 
   it('opens an empty form for a new dish and returns to the list on cancel', async () => {
     await renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Nuevo plato' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir plato' }))
     expect(screen.getByRole('heading', { name: 'Nuevo plato' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
-    expect(screen.getByRole('heading', { name: 'Carta y productos' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Carta' })).toBeTruthy()
   })
 
   it('opens an empty category for a new dish when the carta has no categories', async () => {
     vi.mocked(loadCarta).mockResolvedValue({ categories: [], items: [] })
     await renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Nuevo plato' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir plato' }))
     expect((screen.getByLabelText('Categoría') as HTMLSelectElement).value).toBe('')
   })
 
@@ -224,6 +259,7 @@ describe('CatalogPage', () => {
 
   it('opens a hidden dish with its allergens unknown', async () => {
     await renderPage()
+    openCategory('Postres')
     fireEvent.click(screen.getByRole('button', { name: 'Editar Flan' }))
     expect(await screen.findByText('Alérgenos sin confirmar: el plato no se publica.')).toBeTruthy()
   })
@@ -231,6 +267,7 @@ describe('CatalogPage', () => {
   it('keeps the carta on screen with an error when a dish cannot be loaded', async () => {
     vi.mocked(loadDishForm).mockRejectedValue(new ApiError('server'))
     await renderPage()
+    openCategory('Postres')
     fireEvent.click(screen.getByRole('button', { name: 'Editar Flan' }))
     expect(await screen.findByText('El servidor no ha podido responder.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Editar Flan' })).toBeTruthy()
@@ -238,6 +275,7 @@ describe('CatalogPage', () => {
 
   it('saves Hoy en la barra with the plato del día and the chosen specials', async () => {
     await renderPage()
+    openToday()
     fireEvent.change(screen.getByLabelText('Plato del día'), { target: { value: 'd1' } })
     fireEvent.click(screen.getByLabelText('Tortilla'))
     fireEvent.click(screen.getByRole('button', { name: 'Guardar Hoy en la barra' }))
@@ -247,6 +285,7 @@ describe('CatalogPage', () => {
 
   it('clears the plato del día when none is chosen', async () => {
     await renderPage()
+    openToday()
     fireEvent.change(screen.getByLabelText('Plato del día'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar Hoy en la barra' }))
     await waitFor(() => expect(saveDailyPicks).toHaveBeenCalledWith(null, []))
@@ -265,6 +304,7 @@ describe('CatalogPage', () => {
     }))
     vi.mocked(loadCarta).mockResolvedValue({ ...carta, items: [...carta.items, ...extra] })
     await renderPage()
+    openToday()
     for (let index = 0; index < 6; index += 1)
       fireEvent.click(screen.getByLabelText(`Plato ${index}`))
     fireEvent.click(screen.getByLabelText('Tortilla'))
@@ -274,6 +314,7 @@ describe('CatalogPage', () => {
   it('shows a fixed message when the picks cannot be saved', async () => {
     vi.mocked(saveDailyPicks).mockRejectedValue(new ApiError('server'))
     await renderPage()
+    openToday()
     fireEvent.click(screen.getByRole('button', { name: 'Guardar Hoy en la barra' }))
     expect(await screen.findByText('El servidor no ha podido responder.')).toBeTruthy()
   })
@@ -287,7 +328,7 @@ describe('CatalogPage', () => {
   it('shows a failed availability change as an error', async () => {
     vi.mocked(setAvailability).mockRejectedValue(new ApiError('forbidden'))
     await renderPage()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Disponible' })[0] as HTMLElement)
+    fireEvent.click(screen.getByRole('switch', { name: 'Disponible: Pulpo á feira' }))
     expect(await screen.findByText('No tienes permiso para esta acción.')).toBeTruthy()
   })
 })

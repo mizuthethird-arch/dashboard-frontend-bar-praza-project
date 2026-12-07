@@ -27,7 +27,7 @@ function renderForm(initial: Partial<DishForm> = {}, dishId: string | null = nul
 
 const fill = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
-const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Guardar plato' }))
+const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
 describe('ProductForm', () => {
   beforeEach(() => {
@@ -221,7 +221,7 @@ describe('ProductForm', () => {
 
   it('cancels without saving', () => {
     const { onCancel } = renderForm()
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }))
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
 })

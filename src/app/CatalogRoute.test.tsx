@@ -40,14 +40,14 @@ const renderRoute = () => {
 describe('the carta route', () => {
   it('draws the carta inside the dashboard frame, with Carta y productos as the current page', async () => {
     renderRoute()
-    expect(await screen.findByRole('heading', { level: 1, name: 'Carta y productos' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Carta' })).toBeTruthy()
     const current = screen.getAllByText('Carta y productos').find((node) => node.closest('a'))
     expect(current?.closest('a')?.getAttribute('aria-current')).toBe('page')
   })
 
   it('pads the content like every other dashboard page', async () => {
     renderRoute()
-    const title = await screen.findByRole('heading', { level: 1, name: 'Carta y productos' })
+    const title = await screen.findByRole('heading', { level: 1, name: 'Carta' })
     expect(title.closest('main')?.className).toContain('md:px-8')
   })
 })
