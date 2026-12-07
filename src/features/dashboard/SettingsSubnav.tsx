@@ -1,9 +1,10 @@
-import { DEVICES_ROUTE, ROLES_ROUTE, TEAM_ROUTE } from '../auth/routes'
+import { AUDIT_ROUTE, DEVICES_ROUTE, ROLES_ROUTE, TEAM_ROUTE } from '../auth/routes'
 
 const LINKS = [
   { label: 'Equipo', href: TEAM_ROUTE },
   { label: 'Roles y permisos', href: ROLES_ROUTE },
   { label: 'Dispositivos', href: DEVICES_ROUTE },
+  { label: 'Auditoría', href: AUDIT_ROUTE },
 ] as const
 
 /** The settings pages, one tab each. The page the visitor is on is marked by `current`. */

@@ -9,6 +9,9 @@ import { googleCallbackLoader } from '../features/auth/google-callback'
 import { magicLinkLoader } from '../features/auth/magic-route'
 import type { ReactNode } from 'react'
 import {
+  AUDIT_ROUTE,
+  BAR_ORDERS_ROUTE,
+  BAR_ROUTE,
   CARTA_ROUTE,
   CONSOLE_ROUTE,
   DEVICES_ROUTE,
@@ -35,6 +38,9 @@ import { CatalogRoute } from './CatalogRoute'
 import { DevicesPage } from '../features/dashboard/devices/DevicesPage'
 import { TeamPage } from '../features/dashboard/team/TeamPage'
 import { RolesPage } from '../features/dashboard/roles/RolesPage'
+import { AuditPage } from '../features/dashboard/bar/AuditPage'
+import { BarDataPage } from '../features/dashboard/bar/BarDataPage'
+import { BarOrdersPage } from '../features/dashboard/bar/BarOrdersPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
 /**
@@ -50,6 +56,9 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [DEVICES_ROUTE]: <DevicesPage />,
   [TEAM_ROUTE]: <TeamPage />,
   [ROLES_ROUTE]: <RolesPage />,
+  [BAR_ROUTE]: <BarDataPage />,
+  [BAR_ORDERS_ROUTE]: <BarOrdersPage />,
+  [AUDIT_ROUTE]: <AuditPage />,
 }
 
 export const routes: RouteObject[] = [

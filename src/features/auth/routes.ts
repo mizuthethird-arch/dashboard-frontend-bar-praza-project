@@ -40,6 +40,13 @@ export const TEAM_ROUTE = '/ajustes/equipo'
 // The settings page where each role's permissions are listed and changed. Signed-in only.
 export const ROLES_ROUTE = '/ajustes/roles'
 
+// The bar data, and its orders, payments and demo switches. Signed-in only.
+export const BAR_ROUTE = '/ajustes/bar'
+export const BAR_ORDERS_ROUTE = '/ajustes/pedidos'
+
+// The settings page that lists who changed what in the bar. Signed-in only.
+export const AUDIT_ROUTE = '/ajustes/auditoria'
+
 // The screen where a visitor sets their PIN: the first time, after a forgot-PIN link, or from the menu.
 export const PIN_NEW_ROUTE = '/staff/pin/new'
 
@@ -53,4 +60,7 @@ export const PROTECTED_ROUTES = [
   DEVICES_ROUTE,
   TEAM_ROUTE,
   ROLES_ROUTE,
+  BAR_ROUTE,
+  BAR_ORDERS_ROUTE,
+  AUDIT_ROUTE,
 ] as const
