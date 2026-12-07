@@ -40,3 +40,23 @@ export const ERROR_TEXT = 'text-vino [font:var(--text-small)]'
 
 /** A calm status line. */
 export const NOTE_TEXT = 'text-ink-muted [font:var(--text-small)]'
+
+/** A small pill: the dish badge, the hidden mark. */
+export const TAG =
+  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill border-[length:var(--line-ui)] border-ink bg-paper px-2.5 py-1 [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase'
+
+/** The caption above a field, in capitals. */
+export const EYEBROW =
+  'text-ink-muted [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase'
+
+/** A text link in the highlighted colour. */
+export const LINK =
+  'text-left text-naranja-text underline underline-offset-4 [font:var(--text-price)]'
+
+/** The warm banner for a warning. */
+export const BANNER =
+  'flex items-center gap-3 border-[length:var(--line-ui)] border-ink bg-naranja/25 px-4 py-3 [font:var(--text-small)]'
+
+/** The on and off switch of a dish. The knob moves with aria-checked. */
+export const SWITCH =
+  'relative h-[30px] w-[52px] flex-none rounded-pill border-[length:var(--line-ui)] border-ink bg-paper-deep aria-checked:bg-olive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink after:absolute after:top-0.5 after:left-0.5 after:size-[22px] after:rounded-pill after:bg-ink after:transition-transform aria-checked:after:translate-x-[22px] aria-checked:after:bg-paper'
