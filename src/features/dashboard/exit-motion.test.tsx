@@ -25,6 +25,20 @@ describe('the exit motion', () => {
     expect(onDone).toHaveBeenCalledTimes(1)
   })
 
+  it('stops leaving once finished, so the modal can open and close again', () => {
+    stubMotion(false)
+    const onDone = vi.fn()
+    const { result } = renderHook(() => useExitMotion(onDone))
+
+    act(() => result.current.exit())
+    act(() => vi.advanceTimersByTime(EXIT_MS))
+    expect(result.current.leaving).toBe(false)
+
+    act(() => result.current.exit())
+    act(() => vi.advanceTimersByTime(EXIT_MS))
+    expect(onDone).toHaveBeenCalledTimes(2)
+  })
+
   it('finishes at once with reduced motion', () => {
     stubMotion(true)
     const onDone = vi.fn()
