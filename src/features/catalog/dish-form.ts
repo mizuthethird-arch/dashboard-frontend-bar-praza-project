@@ -13,18 +13,21 @@ export const TRANSLATED_LOCALES = ['gl', 'en', 'pt'] as const
 export type TranslatedLocale = (typeof TRANSLATED_LOCALES)[number]
 
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
-export const MAX_PHOTO_BYTES = 1024 * 1024
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
-/** The photo is only sent when it is one of the three image types and at most 1 MB. */
+/** The photo is only sent when it is one of the three image types and at most 5 MB. */
 export function photoProblem(file: File): string | null {
   if (!(PHOTO_TYPES as readonly string[]).includes(file.type) || file.size > MAX_PHOTO_BYTES) {
-    return 'La foto tiene que ser JPEG, PNG o WebP de 1 MB como máximo.'
+    return 'La foto tiene que ser JPEG, PNG o WebP de 5 MB como máximo.'
   }
   return null
 }
 
 export const MAX_VARIANTS = 10
-export const MAX_SPECIALS = 6
+export const MAX_PER_KIND = 6
+
+/** The name and description of a dish in one language. */
+export type TranslatedTexts = { name: string; description: string }
 
 export type VariantRow = { name: string; price: string }
 
@@ -35,7 +38,9 @@ export type VariantRow = { name: string; price: string }
 export type DishForm = {
   category: string
   name: string
-  translations: Record<TranslatedLocale, string>
+  translations: Record<TranslatedLocale, TranslatedTexts>
+  /** The 400 px photo already saved, or null when the dish has none. */
+  photoUrl: string | null
   /** null when the description was not loaded: it is then left as it is on the server. */
   description: string | null
   badge: string
@@ -82,21 +87,24 @@ export function validateDish(form: DishForm): DishErrors {
   return errors
 }
 
-/** The translated names that were typed, trimmed. An empty name is not sent, so the old name stays. */
-export function typedTranslations(form: DishForm): Partial<Record<TranslatedLocale, string>> {
-  const typed: Partial<Record<TranslatedLocale, string>> = {}
-  for (const locale of TRANSLATED_LOCALES) {
-    const name = form.translations[locale].trim()
-    if (name !== '') typed[locale] = name
-  }
-  return typed
+const emptyTexts = (): TranslatedTexts => ({ name: '', description: '' })
+
+/** The texts of one language as the translations endpoint takes them. An empty text deletes it. */
+export function translationFields(texts: TranslatedTexts): TranslatedTexts {
+  return { name: texts.name.trim(), description: texts.description.trim() }
+}
+
+/** A language is worth sending when something was typed, or when the dish exists and a text may have been cleared. */
+export function hasTexts(texts: TranslatedTexts): boolean {
+  return texts.name.trim() !== '' || texts.description.trim() !== ''
 }
 
 export function emptyDish(category: string): DishForm {
   return {
     category,
     name: '',
-    translations: { gl: '', en: '', pt: '' },
+    translations: { gl: emptyTexts(), en: emptyTexts(), pt: emptyTexts() },
+    photoUrl: null,
     description: '',
     badge: '',
     variants: [{ name: 'Única', price: '' }],

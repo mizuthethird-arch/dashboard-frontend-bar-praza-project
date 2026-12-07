@@ -3,7 +3,9 @@ import { send } from '../../shared/api/http'
 import {
   formatEuros,
   parseEuros,
-  typedTranslations,
+  hasTexts,
+  translationFields,
+  TRANSLATED_LOCALES,
   type AllergenRow,
   type Channel,
   type DishForm,
@@ -13,6 +15,8 @@ import {
 const CATALOG = '/api/v1'
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
 
+export type Photo = { url: string; thumb_url: string }
+
 export type CartaCategory = { id: string; slug: string; name: string; sort: number; count: number }
 
 export type CartaDish = {
@@ -21,6 +25,8 @@ export type CartaDish = {
   category: string
   prices_cents: number[]
   allergens: string[]
+  allergens_confirmed: boolean
+  photo: Photo | null
   is_available: boolean
   badge: string | null
   channel_visibility: string[]
@@ -39,13 +45,17 @@ export type DishDetail = {
   allergens_confirmed: boolean
   variants: { name: string; price_cents: number }[]
   allergens: AllergenRow[]
-  translations: Partial<Record<TranslatedLocale, string | null>>
+  photo: Photo | null
+  translations: Partial<
+    Record<TranslatedLocale, { name: string | null; description: string | null }>
+  >
 }
 
-export type TodayPicks = {
-  plato_del_dia: { id: string; name: string } | null
-  specials: { id: string; name: string }[]
-}
+export const DAILY_KINDS = ['plato_del_dia', 'temporada', 'de_la_casa'] as const
+export type DailyKind = (typeof DAILY_KINDS)[number]
+
+/** One dish picked for a kind of Hoy en la barra, with the note the guests read next to it. */
+export type DailyPick = { kind: DailyKind; product_id: string; note: string }
 
 async function call(path: string, init: RequestInit = {}): Promise<unknown> {
   const response = await send(`${CATALOG}${path}`, init)
@@ -61,6 +71,11 @@ async function call(path: string, init: RequestInit = {}): Promise<unknown> {
 
 const json = (body: unknown): RequestInit => ({
   method: 'PUT',
+  headers: JSON_HEADERS,
+  body: JSON.stringify(body),
+})
+const post = (body: unknown): RequestInit => ({
+  method: 'POST',
   headers: JSON_HEADERS,
   body: JSON.stringify(body),
 })
@@ -83,15 +98,21 @@ export async function loadCarta(): Promise<Carta> {
   return body
 }
 
+const textsOf = (detail: DishDetail, locale: TranslatedLocale) => ({
+  name: detail.translations[locale]?.name ?? '',
+  description: detail.translations[locale]?.description ?? '',
+})
+
 function dishFormOf(detail: DishDetail): DishForm {
   return {
     category: detail.category,
     name: detail.name,
     translations: {
-      gl: detail.translations.gl ?? '',
-      en: detail.translations.en ?? '',
-      pt: detail.translations.pt ?? '',
+      gl: textsOf(detail, 'gl'),
+      en: textsOf(detail, 'en'),
+      pt: textsOf(detail, 'pt'),
     },
+    photoUrl: detail.photo?.thumb_url ?? null,
     description: detail.description ?? '',
     badge: detail.badge ?? '',
     variants: detail.variants.map((variant) => ({
@@ -111,8 +132,18 @@ export async function loadDishForm(id: string): Promise<DishForm> {
   return dishFormOf(detail)
 }
 
-export async function loadTodayPicks(): Promise<TodayPicks> {
-  return (await call('/menu/today')) as TodayPicks
+/** The dishes picked for one business day. Without a date the API uses the business day of now. */
+export async function loadDailyPicks(date: string): Promise<DailyPick[]> {
+  const query = date === '' ? '' : `?date=${date}`
+  const body = (await call(`/admin/daily-features${query}`)) as {
+    items?: { kind: DailyKind; product_id: string; note: string | null }[]
+  } | null
+  if (!body || !Array.isArray(body.items)) throw new ApiError('contract')
+  return body.items.map((item) => ({
+    kind: item.kind,
+    product_id: item.product_id,
+    note: item.note ?? '',
+  }))
 }
 
 export function setAvailability(id: string, isAvailable: boolean): Promise<unknown> {
@@ -126,8 +157,13 @@ export async function saveCategoryOrder(ordered: CartaCategory[]): Promise<void>
   }
 }
 
-export function saveDailyPicks(platoId: string | null, specialIds: string[]): Promise<unknown> {
-  return call('/daily-features', json({ plato_del_dia: platoId, specials: specialIds }))
+export function saveDailyPicks(date: string, picks: DailyPick[]): Promise<unknown> {
+  const items = picks.map((pick) => ({
+    kind: pick.kind,
+    product_id: pick.product_id,
+    note: pick.note.trim() === '' ? null : pick.note.trim(),
+  }))
+  return call('/daily-features', json(date === '' ? { items } : { date, items }))
 }
 
 function dishBody(form: DishForm): Record<string, unknown> {
@@ -150,9 +186,27 @@ function variantsBody(form: DishForm): { name: string; price_cents: number }[] {
   })
 }
 
+/** Asks for a signed address, sends the file straight to the storage with it and confirms the upload. */
+async function uploadPhoto(productId: string, photo: File): Promise<void> {
+  const ticket = (await call(
+    `/products/${productId}/media`,
+    post({ content_type: photo.type, bytes: photo.size }),
+  )) as { media_id?: string; upload_url?: string } | null
+  if (typeof ticket?.media_id !== 'string' || typeof ticket.upload_url !== 'string')
+    throw new ApiError('contract')
+  const sent = await fetch(ticket.upload_url, {
+    method: 'PUT',
+    headers: { 'Content-Type': photo.type },
+    body: photo,
+  }).catch(() => null)
+  if (sent === null) throw new ApiError('network')
+  if (!sent.ok) throw new ApiError('server')
+  await call(`/products/${productId}/media/${ticket.media_id}/confirm`, post({}))
+}
+
 /**
  * Saves a dish in the order the API needs: a new dish starts hidden, so its allergens can be saved
- * before it is published. Prices, allergens, names and photo follow, and the channel comes last.
+ * before it is published. Prices, allergens, translations and photo follow, and the channel comes last.
  */
 export async function saveDish(
   form: DishForm,
@@ -178,16 +232,12 @@ export async function saveDish(
     }))
     await call(`/products/${id}/allergens`, json({ allergens }))
   }
-  const translations = typedTranslations(form)
-  if (Object.keys(translations).length > 0)
-    await call(`/translations/products/${id}`, json({ translations }))
-  if (photo !== null) {
-    await call(`/products/${id}/media`, {
-      method: 'POST',
-      headers: { 'Content-Type': photo.type },
-      body: photo,
-    })
+  for (const locale of TRANSLATED_LOCALES) {
+    const texts = form.translations[locale]
+    if (dishId === null && !hasTexts(texts)) continue
+    await call(`/translations/product/${id}`, json({ locale, fields: translationFields(texts) }))
   }
+  if (photo !== null) await uploadPhoto(id, photo)
   await call(`/products/${id}`, patch({ channel: form.channel }))
   return id
 }

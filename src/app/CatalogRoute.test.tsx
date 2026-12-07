@@ -9,7 +9,7 @@ import { CatalogRoute } from './CatalogRoute'
 
 vi.mock('../features/catalog/carta-api', () => ({
   loadCarta: vi.fn().mockResolvedValue({ categories: [], items: [] }),
-  loadTodayPicks: vi.fn().mockResolvedValue({ plato_del_dia: null, specials: [] }),
+  loadDailyPicks: vi.fn().mockResolvedValue([]),
   loadDishForm: vi.fn(),
   saveCategoryOrder: vi.fn(),
   saveDailyPicks: vi.fn(),

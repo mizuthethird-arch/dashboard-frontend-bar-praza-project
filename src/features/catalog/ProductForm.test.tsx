@@ -117,14 +117,14 @@ describe('ProductForm', () => {
     expect((screen.getByLabelText('Moluscos') as HTMLInputElement).checked).toBe(false)
   })
 
-  it('refuses a photo that is not an image of the allowed types, or is over 1 MB', () => {
+  it('refuses a photo that is not an image of the allowed types, or is over 5 MB', () => {
     renderForm()
     const input = screen.getByLabelText('Foto del plato') as HTMLInputElement
     fireEvent.change(input, {
       target: { files: [new File(['x'], 'plato.gif', { type: 'image/gif' })] },
     })
     expect(
-      screen.getByText('La foto tiene que ser JPEG, PNG o WebP de 1 MB como máximo.'),
+      screen.getByText('La foto tiene que ser JPEG, PNG o WebP de 5 MB como máximo.'),
     ).toBeTruthy()
   })
 
@@ -172,11 +172,15 @@ describe('ProductForm', () => {
     expect(vi.mocked(saveDish).mock.calls[0]?.[0]).toMatchObject({
       description: 'Con pimentón',
       badge: 'nuevo',
-      translations: { gl: 'Polbo', en: '', pt: '' },
+      translations: {
+        gl: { name: 'Polbo', description: '' },
+        en: { name: '', description: '' },
+        pt: { name: '', description: '' },
+      },
     })
   })
 
-  it('takes a photo that is a JPEG under 1 MB, and drops it when the choice is cleared', () => {
+  it('takes a photo that is a JPEG under 5 MB, and drops it when the choice is cleared', () => {
     renderForm()
     const input = screen.getByLabelText('Foto del plato') as HTMLInputElement
     fireEvent.change(input, {

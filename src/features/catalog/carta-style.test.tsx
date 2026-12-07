@@ -4,12 +4,12 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { CatalogPage } from './CatalogPage'
 import { ProductForm } from './ProductForm'
 import { emptyDish } from './dish-form'
-import { loadCarta, loadDishForm, loadTodayPicks, saveDish, setAvailability } from './carta-api'
+import { loadCarta, loadDishForm, loadDailyPicks, saveDish, setAvailability } from './carta-api'
 
 vi.mock('./carta-api', () => ({
   loadCarta: vi.fn(),
   loadDishForm: vi.fn(),
-  loadTodayPicks: vi.fn(),
+  loadDailyPicks: vi.fn(),
   saveCategoryOrder: vi.fn(),
   saveDailyPicks: vi.fn(),
   saveDish: vi.fn(),
@@ -28,6 +28,8 @@ const carta = {
       category: 'raciones',
       prices_cents: [1100],
       allergens: ['moluscos'],
+      allergens_confirmed: true,
+      photo: null,
       is_available: true,
       badge: null,
       channel_visibility: ['app'],
@@ -38,6 +40,8 @@ const carta = {
       category: 'postres',
       prices_cents: [350],
       allergens: [],
+      allergens_confirmed: true,
+      photo: null,
       is_available: false,
       badge: null,
       channel_visibility: [],
@@ -50,7 +54,7 @@ const classesOf = (element: HTMLElement) => element.className
 describe('carta style guide', () => {
   beforeEach(() => {
     vi.mocked(loadCarta).mockReset().mockResolvedValue(carta)
-    vi.mocked(loadTodayPicks).mockReset().mockResolvedValue({ plato_del_dia: null, specials: [] })
+    vi.mocked(loadDailyPicks).mockReset().mockResolvedValue([])
     vi.mocked(loadDishForm).mockReset()
     vi.mocked(saveDish).mockReset()
   })

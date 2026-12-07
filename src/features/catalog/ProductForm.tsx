@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { ApiError } from '../../shared/api/errors'
+import { DishThumb } from './DishThumb'
 import { CheckIcon, PlusIcon, WarningIcon } from './icons'
 import { EU_ALLERGENS, type AllergenCode } from './allergens'
 import { saveDish, type CartaCategory } from './carta-api'
@@ -77,6 +78,12 @@ export function ProductForm({
 
   const set = <K extends keyof DishForm>(key: K, value: DishForm[K]) =>
     setForm((current) => ({ ...current, [key]: value }))
+
+  const setText = (locale: TranslatedLocale, field: 'name' | 'description', value: string) =>
+    set('translations', {
+      ...form.translations,
+      [locale]: { ...form.translations[locale], [field]: value },
+    })
 
   const toggleAllergen = (code: AllergenCode) => {
     const current = form.allergens ?? []
@@ -209,11 +216,22 @@ export function ProductForm({
                   Nombre en {LOCALE_LABELS[locale].toLowerCase()}
                   <input
                     className={INPUT}
-                    value={form.translations[locale]}
-                    onChange={(e) =>
-                      set('translations', { ...form.translations, [locale]: e.target.value })
-                    }
+                    value={form.translations[locale].name}
+                    onChange={(e) => setText(locale, 'name', e.target.value)}
                     maxLength={80}
+                  />
+                </label>
+              ))}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {TRANSLATED_LOCALES.map((locale) => (
+                <label key={locale} className={FIELD}>
+                  Descripción en {LOCALE_LABELS[locale].toLowerCase()}
+                  <textarea
+                    className={`${INPUT} min-h-24 py-3`}
+                    value={form.translations[locale].description}
+                    onChange={(e) => setText(locale, 'description', e.target.value)}
+                    maxLength={500}
                   />
                 </label>
               ))}
@@ -342,6 +360,16 @@ export function ProductForm({
             <h2 id="dish-photo" className={CARD_TITLE}>
               Foto
             </h2>
+            <div className="flex items-center gap-4">
+              <DishThumb
+                photo={
+                  form.photoUrl === null ? null : { url: form.photoUrl, thumb_url: form.photoUrl }
+                }
+                name={form.name}
+                className="h-24 w-32"
+              />
+              <p className={NOTE_TEXT}>JPG, PNG o WebP · máx. 5 MB · mín. 1200 px</p>
+            </div>
             <label htmlFor={ids.photo} className={FIELD}>
               Foto del plato
               <input

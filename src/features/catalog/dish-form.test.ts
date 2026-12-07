@@ -5,7 +5,8 @@ import {
   UNCONFIRMED_ALLERGENS_MESSAGE,
   emptyDish,
   parseEuros,
-  typedTranslations,
+  hasTexts,
+  translationFields,
   validateDish,
   type DishForm,
 } from './dish-form'
@@ -72,10 +73,17 @@ describe('validateDish', () => {
   })
 })
 
-describe('typedTranslations', () => {
-  it('keeps only the names that were typed, trimmed', () => {
-    const form = filled({ translations: { gl: ' Polbo á feira ', en: '', pt: '   ' } })
-    expect(typedTranslations(form)).toEqual({ gl: 'Polbo á feira' })
+describe('translation texts', () => {
+  it('trims the texts that are sent', () => {
+    expect(translationFields({ name: ' Polbo ', description: '  ' })).toEqual({
+      name: 'Polbo',
+      description: '',
+    })
+  })
+
+  it('counts a language only when something was typed', () => {
+    expect(hasTexts({ name: '  ', description: '' })).toBe(false)
+    expect(hasTexts({ name: '', description: 'Con aceite' })).toBe(true)
   })
 })
 
@@ -83,16 +91,16 @@ describe('photoProblem', () => {
   it.each([
     ['image/jpeg', 1000],
     ['image/png', 1000],
-    ['image/webp', 1024 * 1024],
+    ['image/webp', 5 * 1024 * 1024],
   ])('accepts a %s of %i bytes', (type, size) => {
     expect(photoProblem(new File([new Uint8Array(size)], 'plato', { type }))).toBeNull()
   })
 
-  it('refuses another type, and a file over 1 MB', () => {
+  it('refuses another type, and a file over 5 MB', () => {
     expect(photoProblem(new File(['x'], 'plato.gif', { type: 'image/gif' }))).not.toBeNull()
     expect(
       photoProblem(
-        new File([new Uint8Array(1024 * 1024 + 1)], 'plato.jpg', { type: 'image/jpeg' }),
+        new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'plato.jpg', { type: 'image/jpeg' }),
       ),
     ).not.toBeNull()
   })

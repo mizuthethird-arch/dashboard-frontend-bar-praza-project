@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ApiError } from '../../shared/api/errors'
 import { CatalogPage } from './CatalogPage'
 import {
   loadCarta,
   loadDishForm,
-  loadTodayPicks,
+  loadDailyPicks,
   saveCategoryOrder,
   saveDailyPicks,
   saveDish,
@@ -17,7 +17,7 @@ import type { DishForm } from './dish-form'
 vi.mock('./carta-api', () => ({
   loadCarta: vi.fn(),
   loadDishForm: vi.fn(),
-  loadTodayPicks: vi.fn(),
+  loadDailyPicks: vi.fn(),
   saveCategoryOrder: vi.fn(),
   saveDailyPicks: vi.fn(),
   saveDish: vi.fn(),
@@ -29,17 +29,26 @@ const fullDish: Record<string, DishForm> = {
   d1: {
     category: 'raciones',
     name: 'Pulpo á feira',
-    translations: { gl: 'Polbo á feira', en: '', pt: '' },
+    translations: {
+      gl: { name: 'Polbo á feira', description: '' },
+      en: { name: '', description: '' },
+      pt: { name: '', description: '' },
+    },
     description: 'Con aceite de oliva',
     badge: 'nuevo',
     variants: [{ name: 'Ración', price: '11,00' }],
     allergens: [{ code: 'moluscos', may_contain: false }],
     channel: 'all',
+    photoUrl: null,
   },
   d2: {
     category: 'postres',
     name: 'Flan',
-    translations: { gl: '', en: '', pt: '' },
+    translations: {
+      gl: { name: '', description: '' },
+      en: { name: '', description: '' },
+      pt: { name: '', description: '' },
+    },
     description: '',
     badge: '',
     variants: [
@@ -48,6 +57,7 @@ const fullDish: Record<string, DishForm> = {
     ],
     allergens: null,
     channel: 'hidden',
+    photoUrl: null,
   },
 }
 
@@ -63,6 +73,8 @@ const carta = {
       category: 'raciones',
       prices_cents: [1100],
       allergens: ['moluscos'],
+      allergens_confirmed: true,
+      photo: null,
       is_available: true,
       badge: 'nuevo',
       channel_visibility: ['app', 'bar'],
@@ -73,6 +85,8 @@ const carta = {
       category: 'postres',
       prices_cents: [350, 500],
       allergens: [],
+      allergens_confirmed: true,
+      photo: null,
       is_available: false,
       badge: null,
       channel_visibility: [],
@@ -83,6 +97,8 @@ const carta = {
       category: 'raciones',
       prices_cents: [900],
       allergens: ['huevo'],
+      allergens_confirmed: true,
+      photo: null,
       is_available: true,
       badge: null,
       channel_visibility: ['app'],
@@ -90,6 +106,8 @@ const carta = {
   ],
 }
 
+const inTemporada = () => within(screen.getByRole('group', { name: /Temporada/ }))
+const inDeLaCasa = () => within(screen.getByRole('group', { name: /De la casa/ }))
 const openToday = () => fireEvent.click(screen.getByRole('tab', { name: 'Hoy en la barra' }))
 const openCategory = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 const handleOf = (name: string) =>
@@ -106,7 +124,7 @@ describe('CatalogPage', () => {
     vi.mocked(loadDishForm)
       .mockReset()
       .mockImplementation(async (id) => fullDish[id] as DishForm)
-    vi.mocked(loadTodayPicks).mockReset().mockResolvedValue({ plato_del_dia: null, specials: [] })
+    vi.mocked(loadDailyPicks).mockReset().mockResolvedValue([])
     vi.mocked(saveCategoryOrder).mockReset().mockResolvedValue(undefined)
     vi.mocked(saveDailyPicks).mockReset().mockResolvedValue(null)
     vi.mocked(saveDish).mockReset().mockResolvedValue('d3')
@@ -207,11 +225,11 @@ describe('CatalogPage', () => {
   it('takes a special off the list when it is unchecked again', async () => {
     await renderPage()
     openToday()
-    const box = screen.getByLabelText('Tortilla') as HTMLInputElement
+    const box = inTemporada().getByLabelText('Tortilla') as HTMLInputElement
     fireEvent.click(box)
     fireEvent.click(box)
     fireEvent.click(screen.getByRole('button', { name: 'Guardar Hoy en la barra' }))
-    await waitFor(() => expect(saveDailyPicks).toHaveBeenCalledWith(null, []))
+    await waitFor(() => expect(saveDailyPicks).toHaveBeenCalledWith('', []))
   })
 
   it('reloads the carta after a dish is saved', async () => {
@@ -277,10 +295,77 @@ describe('CatalogPage', () => {
     await renderPage()
     openToday()
     fireEvent.change(screen.getByLabelText('Plato del día'), { target: { value: 'd1' } })
-    fireEvent.click(screen.getByLabelText('Tortilla'))
+    fireEvent.click(inTemporada().getByLabelText('Tortilla'))
     fireEvent.click(screen.getByRole('button', { name: 'Guardar Hoy en la barra' }))
-    await waitFor(() => expect(saveDailyPicks).toHaveBeenCalledWith('d1', ['d3']))
+    await waitFor(() =>
+      expect(saveDailyPicks).toHaveBeenCalledWith('', [
+        { kind: 'plato_del_dia', product_id: 'd1', note: '' },
+        { kind: 'temporada', product_id: 'd3', note: '' },
+      ]),
+    )
     expect(await screen.findByText('Hoy en la barra guardado.')).toBeTruthy()
+  })
+
+  it('saves a de la casa dish with its note, on the day that was chosen', async () => {
+    await renderPage()
+    openToday()
+    fireEvent.change(screen.getByLabelText(/^Día/), { target: { value: '2026-12-08' } })
+    await waitFor(() => expect(loadDailyPicks).toHaveBeenLastCalledWith('2026-12-08'))
+    fireEvent.click(inDeLaCasa().getByLabelText('Tortilla'))
+    fireEvent.change(screen.getByLabelText('Nota de Tortilla en de la casa'), {
+      target: { value: 'Con cebolla' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar Hoy en la barra' }))
+    await waitFor(() =>
+      expect(saveDailyPicks).toHaveBeenCalledWith('2026-12-08', [
+        { kind: 'de_la_casa', product_id: 'd3', note: 'Con cebolla' },
+      ]),
+    )
+  })
+
+  it('shows the picks saved for the day and lets the owner write the plato note', async () => {
+    vi.mocked(loadDailyPicks).mockResolvedValue([
+      { kind: 'plato_del_dia', product_id: 'd1', note: 'Solo hoy' },
+    ])
+    await renderPage()
+    openToday()
+    expect((screen.getByLabelText('Plato del día') as HTMLSelectElement).value).toBe('d1')
+    fireEvent.change(screen.getByLabelText('Nota del plato del día'), {
+      target: { value: 'Fresco' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar Hoy en la barra' }))
+    await waitFor(() =>
+      expect(saveDailyPicks).toHaveBeenCalledWith('', [
+        { kind: 'plato_del_dia', product_id: 'd1', note: 'Fresco' },
+      ]),
+    )
+  })
+
+  it('shows the placeholder of the design for a dish without photo, and the photo when it has one', async () => {
+    vi.mocked(loadCarta).mockResolvedValue({
+      ...carta,
+      items: carta.items.map((item) =>
+        item.id === 'd1'
+          ? { ...item, photo: { url: '/media/a.webp', thumb_url: '/media/a-thumb.webp' } }
+          : item,
+      ),
+    })
+    await renderPage()
+    expect(screen.getByRole('img', { name: 'Pulpo á feira' }).getAttribute('src')).toBe(
+      '/media/a-thumb.webp',
+    )
+    expect(screen.getAllByTestId('photo-placeholder').length).toBeGreaterThan(0)
+  })
+
+  it('flags the dishes whose allergens are not confirmed', async () => {
+    vi.mocked(loadCarta).mockResolvedValue({
+      ...carta,
+      items: carta.items.map((item) =>
+        item.id === 'd1' ? { ...item, allergens_confirmed: false } : item,
+      ),
+    })
+    await renderPage()
+    expect(screen.getAllByText('Alérgenos sin confirmar')).toHaveLength(1)
   })
 
   it('clears the plato del día when none is chosen', async () => {
@@ -288,7 +373,7 @@ describe('CatalogPage', () => {
     openToday()
     fireEvent.change(screen.getByLabelText('Plato del día'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar Hoy en la barra' }))
-    await waitFor(() => expect(saveDailyPicks).toHaveBeenCalledWith(null, []))
+    await waitFor(() => expect(saveDailyPicks).toHaveBeenCalledWith('', []))
   })
 
   it('stops at six specials', async () => {
@@ -298,6 +383,8 @@ describe('CatalogPage', () => {
       category: 'raciones',
       prices_cents: [500],
       allergens: [],
+      allergens_confirmed: true,
+      photo: null,
       is_available: true,
       badge: null,
       channel_visibility: ['app'],
@@ -306,9 +393,9 @@ describe('CatalogPage', () => {
     await renderPage()
     openToday()
     for (let index = 0; index < 6; index += 1)
-      fireEvent.click(screen.getByLabelText(`Plato ${index}`))
-    fireEvent.click(screen.getByLabelText('Tortilla'))
-    expect((screen.getByLabelText('Tortilla') as HTMLInputElement).checked).toBe(false)
+      fireEvent.click(inTemporada().getByLabelText(`Plato ${index}`))
+    fireEvent.click(inTemporada().getByLabelText('Tortilla'))
+    expect((inTemporada().getByLabelText('Tortilla') as HTMLInputElement).checked).toBe(false)
   })
 
   it('shows a fixed message when the picks cannot be saved', async () => {
