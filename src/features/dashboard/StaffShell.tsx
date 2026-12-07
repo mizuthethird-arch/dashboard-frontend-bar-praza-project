@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { Toast } from '../auth/LoginPage'
 import { announceAuthEvent } from '../auth/auth-sync'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from '../auth/routes'
@@ -7,6 +7,7 @@ import { endSession } from '../auth/session'
 import { NoAccess } from './NoAccess'
 import { useExitMotion } from './exit-motion'
 import { keepFocusInside } from './focus-trap'
+import { useScrollLock } from './scroll-lock'
 import { Sidebar } from './Sidebar'
 import type { Me } from './api/contracts'
 import type { Resource } from './use-resource'
@@ -30,7 +31,9 @@ export function StaffShell({
   children: ReactNode
 }) {
   const navigate = useNavigate()
-  const [menuOpen, setMenuOpen] = useState(false)
+  const { pathname } = useLocation()
+  const [menuOpenOn, setMenuOpenOn] = useState<string | undefined>(undefined)
+  const menuOpen = menuOpenOn === pathname
   const [signOutFailed, setSignOutFailed] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
@@ -40,8 +43,10 @@ export function StaffShell({
     if (menuOpen) closeButton.current?.focus()
   }, [menuOpen])
 
+  useScrollLock(compact && menuOpen)
+
   const { leaving: menuLeaving, exit: closeMenu } = useExitMotion(() => {
-    setMenuOpen(false)
+    setMenuOpenOn(undefined)
     menuButton.current?.focus()
   })
 
@@ -90,7 +95,7 @@ export function StaffShell({
             ref={menuButton}
             aria-expanded={menuOpen}
             aria-controls="menu-principal"
-            onClick={() => setMenuOpen((value) => !value)}
+            onClick={() => setMenuOpenOn(menuOpen ? undefined : pathname)}
             className="border-[length:var(--line-hair)] border-on-band px-3 py-2 [font:var(--text-price)] text-on-band"
           >
             Menú
@@ -100,28 +105,37 @@ export function StaffShell({
       {compact && menuOpen && (
         <div
           id="menu-principal"
-          data-motion="backdrop"
+          data-testid="menu-overlay"
+          data-motion="drawer"
           data-leaving={menuLeaving || undefined}
-          className="fixed inset-0 z-[var(--z-menu)] flex flex-col bg-band"
+          className="fixed inset-0 z-[var(--z-menu)] flex bg-ink/50"
           role="dialog"
           aria-modal="true"
           aria-label="Menú principal"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeMenu()
+          }}
           onKeyDown={(event) => {
             if (event.key === 'Escape') closeMenu()
             else keepFocusInside(event)
           }}
         >
-          <div className="flex justify-end p-4">
-            <button
-              ref={closeButton}
-              type="button"
-              onClick={closeMenu}
-              className="border-[length:var(--line-hair)] border-on-band px-3 py-2 [font:var(--text-price)] text-on-band"
-            >
-              Cerrar menú
-            </button>
+          <div
+            data-motion="drawer-panel"
+            className="flex h-full w-[min(85vw,var(--drawer-width))] flex-col overscroll-contain bg-band"
+          >
+            <div className="flex justify-end p-4">
+              <button
+                ref={closeButton}
+                type="button"
+                onClick={closeMenu}
+                className="border-[length:var(--line-hair)] border-on-band px-3 py-2 [font:var(--text-price)] text-on-band"
+              >
+                Cerrar menú
+              </button>
+            </div>
+            <div className="min-h-0 flex-1">{sidebar}</div>
           </div>
-          <div className="min-h-0 flex-1">{sidebar}</div>
         </div>
       )}
 

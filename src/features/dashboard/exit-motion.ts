@@ -9,7 +9,7 @@ const canAnimate = () =>
 
 /**
  * Lets a modal play its closing motion before it goes away. `exit` marks the modal as leaving
- * and calls `onDone` once the motion ends; with reduced motion, or an unknown preference, it
+ * and calls `onDone` once the motion ends and clears the mark, so the modal can open again; with reduced motion, or an unknown preference, it
  * calls `onDone` at once.
  */
 export function useExitMotion(onDone: () => void) {
@@ -22,7 +22,10 @@ export function useExitMotion(onDone: () => void) {
     if (!canAnimate()) return onDone()
     if (leaving) return
     setLeaving(true)
-    timer.current = setTimeout(onDone, EXIT_MS)
+    timer.current = setTimeout(() => {
+      setLeaving(false)
+      onDone()
+    }, EXIT_MS)
   }
 
   return { leaving, exit }

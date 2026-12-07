@@ -160,6 +160,36 @@ html[data-sign-in]::view-transition-new(root) {
   animation: modal-out var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 
+/* The phone menu: the backdrop fades and the panel slides in from the left. Closing runs it backwards. */
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes drawer-out {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+[data-motion='drawer'] {
+  animation: backdrop-in var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+[data-motion='drawer-panel'] {
+  animation: drawer-in var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+[data-motion='drawer'][data-leaving] {
+  animation: backdrop-out var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  pointer-events: none;
+}
+
+[data-motion='drawer'][data-leaving] > [data-motion='drawer-panel'] {
+  animation: drawer-out var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
 /* A wrong PIN shakes the boxes side to side. Reduced motion shortens it to nothing above. */
 @keyframes pin-shake {
   20%,

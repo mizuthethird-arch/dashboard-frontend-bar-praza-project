@@ -369,12 +369,17 @@ describe('modal and page motion', () => {
   })
 
   it('gives every dialog in the app the backdrop motion', () => {
-    for (const file of [
-      'src/features/dashboard/StaffShell.tsx',
-      'src/features/dashboard/PauseDialog.tsx',
-    ]) {
-      expect(sources[file]).toContain('data-motion="backdrop"')
-    }
+    expect(sources['src/features/dashboard/PauseDialog.tsx']).toContain('data-motion="backdrop"')
+  })
+
+  it('gives the phone menu the drawer motion, with the shared duration', () => {
+    const css = sources['src/index.css']
+    expect(sources['src/features/dashboard/StaffShell.tsx']).toContain('data-motion="drawer"')
+    expect(sources['src/features/dashboard/StaffShell.tsx']).toContain('data-motion="drawer-panel"')
+    expect(css).toMatch(/\[data-motion='drawer-panel'\]\s*{[^}]*var\(--panel-duration\)/)
+    expect(css).toMatch(
+      /\[data-motion='drawer'\]\[data-leaving\]\s*>\s*\[data-motion='drawer-panel'\]/,
+    )
   })
 })
 
