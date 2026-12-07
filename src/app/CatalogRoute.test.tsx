@@ -2,12 +2,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { CARTA_ROUTE } from '../auth/routes'
-import { createDashboardApi } from '../dashboard/api/client'
-import { DashboardServices } from '../dashboard/api/services'
+import { CARTA_ROUTE } from '../features/auth/routes'
+import { createDashboardApi } from '../features/dashboard/api/client'
+import { DashboardServices } from '../features/dashboard/api/services'
 import { CatalogRoute } from './CatalogRoute'
 
-vi.mock('./carta-api', () => ({
+vi.mock('../features/catalog/carta-api', () => ({
   loadCarta: vi.fn().mockResolvedValue({ categories: [], items: [] }),
   loadTodayPicks: vi.fn().mockResolvedValue({ plato_del_dia: null, specials: [] }),
   loadDishForm: vi.fn(),
