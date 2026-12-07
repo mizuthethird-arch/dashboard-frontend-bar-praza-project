@@ -34,7 +34,7 @@ export function TeamDialog({
   const frame = drawer ? 'flex justify-end' : 'items-end justify-center p-4 sm:items-center'
   const panelClass = drawer
     ? 'flex h-full w-full max-w-md flex-col gap-5 overflow-y-auto border-l-[length:var(--line-hair)] border-ink bg-paper p-6 text-ink shadow-block'
-    : 'flex w-full max-w-md flex-col gap-4 border-[length:var(--line-hair)] border-ink bg-paper p-6 text-ink shadow-block'
+    : 'flex max-h-full w-full max-w-md flex-col gap-4 overflow-y-auto border-[length:var(--line-hair)] border-ink bg-paper p-6 text-ink shadow-block'
 
   return (
     <div className={`fixed inset-0 z-[var(--z-dialog)] flex bg-band/60 ${frame}`}>
