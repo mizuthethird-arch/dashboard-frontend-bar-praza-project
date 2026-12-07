@@ -134,7 +134,9 @@ export function StaffShell({
                 Cerrar menú
               </button>
             </div>
-            <div className="min-h-0 flex-1">{sidebar}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto [&>aside]:h-auto [&>aside]:min-h-full">
+              {sidebar}
+            </div>
           </div>
         </div>
       )}
