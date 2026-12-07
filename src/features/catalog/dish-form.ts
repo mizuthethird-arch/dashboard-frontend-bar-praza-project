@@ -13,12 +13,12 @@ export const TRANSLATED_LOCALES = ['gl', 'en', 'pt'] as const
 export type TranslatedLocale = (typeof TRANSLATED_LOCALES)[number]
 
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
-export const MAX_PHOTO_BYTES = 5 * 1024 * 1024
+export const MAX_PHOTO_BYTES = 8 * 1024 * 1024
 
-/** The photo is only sent when it is one of the three image types and at most 5 MB. */
+/** The photo is only sent when it is one of the three image types and at most 8 MB. */
 export function photoProblem(file: File): string | null {
   if (!(PHOTO_TYPES as readonly string[]).includes(file.type) || file.size > MAX_PHOTO_BYTES) {
-    return 'La foto tiene que ser JPEG, PNG o WebP de 5 MB como máximo.'
+    return 'La foto tiene que ser JPEG, PNG o WebP de 8 MB como máximo.'
   }
   return null
 }
