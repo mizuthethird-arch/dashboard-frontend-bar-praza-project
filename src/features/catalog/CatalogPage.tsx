@@ -3,16 +3,17 @@ import { ApiError } from '../../shared/api/errors'
 import {
   loadCarta,
   loadDishForm,
-  loadTodayPicks,
+  loadDailyPicks,
   saveCategoryOrder,
   saveDailyPicks,
   setAvailability,
   type Carta,
   type CartaCategory,
-  type TodayPicks,
+  type DailyKind,
+  type DailyPick,
 } from './carta-api'
 import { CategoryPanel } from './CategoryPanel'
-import { emptyDish, MAX_SPECIALS, type DishForm } from './dish-form'
+import { emptyDish, MAX_PER_KIND, type DishForm } from './dish-form'
 import { emptyFilter, filterDishes, type DishFilter } from './dish-list'
 import { DishFilters, DishTable } from './DishTable'
 import { EyeIcon, PlusIcon, SunIcon, WarningIcon } from './icons'
@@ -28,10 +29,10 @@ const TABS_SOON = ['Modificadores', 'Menús y combos', 'Precios por horario']
 
 type Tab = 'dishes' | 'today'
 
-/** The carta and the picks of Hoy en la barra, read together. */
-const loadCartaScreen = async (): Promise<{ carta: Carta; picks: TodayPicks }> => ({
+/** The carta and the picks of Hoy en la barra for one day, read together. */
+const loadCartaScreen = async (date: string): Promise<{ carta: Carta; picks: DailyPick[] }> => ({
   carta: await loadCarta(),
-  picks: await loadTodayPicks(),
+  picks: await loadDailyPicks(date),
 })
 
 const sorted = (categories: CartaCategory[]) => [...categories].sort((a, b) => a.sort - b.sort)
@@ -47,24 +48,35 @@ export function CatalogPage() {
   const [opening, setOpening] = useState(false)
   const [tab, setTab] = useState<Tab>('dishes')
   const [filter, setFilter] = useState<DishFilter>(emptyFilter(''))
-  const [specials, setSpecials] = useState<string[]>([])
-  const [platoId, setPlatoId] = useState<string | null>(null)
+  const [date, setDate] = useState('')
+  const [picks, setPicks] = useState<DailyPick[]>([])
   const [dailyNote, setDailyNote] = useState<string | null>(null)
 
-  const showLoaded = ({ carta: loaded, picks }: { carta: Carta; picks: TodayPicks }) => {
+  const showLoaded = ({
+    carta: loaded,
+    picks: loadedPicks,
+  }: {
+    carta: Carta
+    picks: DailyPick[]
+  }) => {
     setCarta(loaded)
-    setPlatoId(picks.plato_del_dia?.id ?? null)
-    setSpecials(picks.specials.map((item) => item.id))
+    setPicks(loadedPicks)
     setError(null)
   }
 
   const showFailure = (caught: unknown) => setError(failureText(caught))
 
-  const reload = () => loadCartaScreen().then(showLoaded, showFailure)
+  const reload = () => loadCartaScreen(date).then(showLoaded, showFailure)
 
   useEffect(() => {
-    loadCartaScreen().then(showLoaded, showFailure)
+    loadCartaScreen('').then(showLoaded, showFailure)
   }, [])
+
+  const changeDate = (next: string) => {
+    setDate(next)
+    setDailyNote(null)
+    loadDailyPicks(next).then(setPicks, showFailure)
+  }
 
   const run = (action: () => Promise<unknown>) => action().then(reload, showFailure)
 
@@ -122,17 +134,31 @@ export function CatalogPage() {
     void run(() => saveCategoryOrder(next))
   }
 
-  const toggleSpecial = (id: string) => {
-    setSpecials((existing) => {
-      if (existing.includes(id)) return existing.filter((item) => item !== id)
-      return existing.length < MAX_SPECIALS ? [...existing, id] : existing
-    })
+  const setPlato = (id: string | null) => {
+    const others = picks.filter((pick) => pick.kind !== 'plato_del_dia')
+    setPicks(
+      id === null ? others : [{ kind: 'plato_del_dia', product_id: id, note: '' }, ...others],
+    )
   }
+
+  const toggleDish = (kind: DailyKind, id: string) => {
+    const isPicked = (pick: DailyPick) => pick.kind === kind && pick.product_id === id
+    if (picks.some(isPicked)) return setPicks(picks.filter((pick) => !isPicked(pick)))
+    if (picks.filter((pick) => pick.kind === kind).length >= MAX_PER_KIND) return
+    setPicks([...picks, { kind, product_id: id, note: '' }])
+  }
+
+  const setPickNote = (kind: DailyKind, id: string, note: string) =>
+    setPicks(
+      picks.map((pick) =>
+        pick.kind === kind && pick.product_id === id ? { ...pick, note } : pick,
+      ),
+    )
 
   const saveDaily = async () => {
     setDailyNote(null)
     try {
-      await saveDailyPicks(platoId, specials)
+      await saveDailyPicks(date, picks)
       setDailyNote('Hoy en la barra guardado.')
     } catch (caught) {
       setDailyNote(failureText(caught))
@@ -206,11 +232,13 @@ export function CatalogPage() {
       {tab === 'today' && (
         <TodayPanel
           dishes={publicDishes}
-          platoId={platoId}
-          specials={specials}
+          date={date}
+          picks={picks}
           note={dailyNote}
-          onPlato={setPlatoId}
-          onToggleSpecial={toggleSpecial}
+          onDate={changeDate}
+          onPlato={setPlato}
+          onToggle={toggleDish}
+          onNote={setPickNote}
           onSave={() => void saveDaily()}
         />
       )}

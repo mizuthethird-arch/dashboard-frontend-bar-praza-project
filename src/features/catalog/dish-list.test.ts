@@ -8,6 +8,8 @@ const dish = (over: Partial<CartaDish>): CartaDish => ({
   category: 'raciones',
   prices_cents: [1900, 1100],
   allergens: ['moluscos', 'gluten'],
+  allergens_confirmed: true,
+  photo: null,
   is_available: true,
   badge: null,
   channel_visibility: ['app', 'bar'],

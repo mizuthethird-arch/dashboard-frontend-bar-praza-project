@@ -84,3 +84,10 @@ export const CheckIcon = () => (
     <path d="M20 6 9 17l-5-5" />
   </Icon>
 )
+
+export const CameraIcon = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+    <circle cx="12" cy="13" r="3.5" />
+  </Icon>
+)

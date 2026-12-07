@@ -8,7 +8,8 @@ import {
   visibilityOf,
   type DishFilter,
 } from './dish-list'
-import { EyeIcon, EyeOffIcon, PencilIcon, SearchIcon } from './icons'
+import { DishThumb } from './DishThumb'
+import { EyeIcon, EyeOffIcon, PencilIcon, SearchIcon, WarningIcon } from './icons'
 import { BUTTON_SMALL, CHECK, FIELD, INPUT, LINK, NOTE_TEXT, SWITCH, TAG } from './ui'
 
 const HEADER =
@@ -142,18 +143,23 @@ export function DishTable({
               <tr key={dish.id} className={dish.is_available ? '' : 'bg-naranja/25'}>
                 <td className={CELL}>
                   <div className="flex items-center gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className="h-[42px] w-14 flex-none border-[length:var(--line-ui)] border-ink bg-paper-deep"
-                    />
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => onEdit(dish.id)}
-                      className={LINK}
-                    >
-                      {dish.name}
-                    </button>
+                    <DishThumb photo={dish.photo} name={dish.name} className="h-[42px] w-14" />
+                    <div className="flex flex-col items-start gap-1">
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => onEdit(dish.id)}
+                        className={LINK}
+                      >
+                        {dish.name}
+                      </button>
+                      {!dish.allergens_confirmed && (
+                        <span className={TAG}>
+                          <WarningIcon />
+                          Alérgenos sin confirmar
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </td>
                 <td className={CELL}>{priceText(dish)}</td>
