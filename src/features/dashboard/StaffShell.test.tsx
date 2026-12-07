@@ -173,7 +173,7 @@ describe('the phone menu drawer', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Menú' }))
   })
 
-  it('does not let a stale close shut a menu reopened while the old one slid out', () => {
+  it('ignores Menú while the menu slides out, and still opens afterwards', () => {
     vi.useFakeTimers()
     stubMotion(false)
     renderShell(true)
@@ -181,10 +181,11 @@ describe('the phone menu drawer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar menú' }))
 
     openMenu()
+    act(() => vi.advanceTimersByTime(EXIT_MS))
+    expect(menu()).toBeNull()
+
     openMenu()
     act(() => vi.advanceTimersByTime(EXIT_MS))
-
-    expect(menu()?.getAttribute('data-leaving')).toBeNull()
     expect(menu()).toBeTruthy()
   })
 

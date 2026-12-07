@@ -95,7 +95,7 @@ export function StaffShell({
             ref={menuButton}
             aria-expanded={menuOpen}
             aria-controls="menu-principal"
-            onClick={() => setMenuOpenOn(menuOpen ? undefined : pathname)}
+            onClick={menuOpen ? closeMenu : () => setMenuOpenOn(pathname)}
             className="border-[length:var(--line-hair)] border-on-band px-3 py-2 [font:var(--text-price)] text-on-band"
           >
             Menú
@@ -108,7 +108,7 @@ export function StaffShell({
           data-testid="menu-overlay"
           data-motion="drawer"
           data-leaving={menuLeaving || undefined}
-          className="fixed inset-0 z-[var(--z-menu)] flex bg-ink/50"
+          className="fixed inset-0 z-[var(--z-menu)] flex bg-[var(--scrim)]"
           role="dialog"
           aria-modal="true"
           aria-label="Menú principal"
@@ -122,7 +122,7 @@ export function StaffShell({
         >
           <div
             data-motion="drawer-panel"
-            className="flex h-full w-[min(85vw,var(--drawer-width))] flex-col overscroll-contain bg-band"
+            className="flex h-full w-[var(--drawer-width)] flex-col overscroll-contain bg-band"
           >
             <div className="flex justify-end p-4">
               <button

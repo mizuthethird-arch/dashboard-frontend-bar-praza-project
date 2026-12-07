@@ -14,6 +14,7 @@
   --ink: #1c1a17; /* text, borders, drawing lines */
   --ink-muted: #5a5249; /* descriptions, footnotes, secondary text */
   --band: #1c1a17; /* the PRAZA bar and inverted backgrounds */
+  --scrim: rgb(28 26 23 / 50%); /* the dim layer behind the phone menu */
   --on-band: #e9e1d3; /* text and borders on band, both themes */
   --naranja: #e8892b; /* brand accent, fills only, one per screen */
   --on-naranja: #1c1a17; /* text on the brand fill, dark in both themes */
@@ -27,6 +28,7 @@
   --paper: #151412;
   --paper-deep: #221e1b;
   --ink: #efe7d8;
+  --scrim: rgb(0 0 0 / 60%);
   --ink-muted: #b3a998;
   --band: #0c0b09;
   --on-band: #e9e1d3;
@@ -125,7 +127,7 @@
   --form-max-width: 400px; /* widest form column */
   --panel-shift: 48px; /* how far a form panel travels while it changes view */
   --panel-duration: 240ms; /* one half of the view change: out, then in */
-  --drawer-width: 320px; /* the phone menu panel, at most */
+  --drawer-width: min(85vw, 320px); /* the phone menu panel */
   --modal-rise: 16px; /* how far a modal panel rises while it opens */
   --shake-duration: 400ms; /* the PIN boxes shaking after a wrong PIN */
   --shake-shift: 8px; /* how far they swing to each side */
