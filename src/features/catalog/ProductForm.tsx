@@ -15,6 +15,18 @@ import {
   type DishForm,
   type TranslatedLocale,
 } from './dish-form'
+import {
+  BUTTON,
+  BUTTON_PRIMARY,
+  BUTTON_SMALL,
+  CARD,
+  CARD_TITLE,
+  CHECK,
+  ERROR_TEXT,
+  FIELD,
+  INPUT,
+  NOTE_TEXT,
+} from './ui'
 
 const CHANNEL_LABELS: Record<Channel, string> = {
   all: 'Carta completa',
@@ -105,26 +117,30 @@ export function ProductForm({
   const publicChannel = isPublicChannel(form.channel)
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4 [font:var(--text-body)]">
-      <h2 className="[font:var(--text-heading)]">
-        {dishId === null ? 'Nuevo plato' : 'Editar plato'}
-      </h2>
+    <form onSubmit={submit} noValidate className={`${CARD} [font:var(--text-body)]`}>
+      <h2 className={CARD_TITLE}>{dishId === null ? 'Nuevo plato' : 'Editar plato'}</h2>
 
-      <label htmlFor={ids.name} className="flex flex-col gap-1">
+      <label htmlFor={ids.name} className={FIELD}>
         Nombre en español
         <input
+          className={INPUT}
           id={ids.name}
           value={form.name}
           onChange={(e) => set('name', e.target.value)}
           maxLength={80}
         />
-        {errors.name && <span role="alert">{errors.name}</span>}
+        {errors.name && (
+          <span role="alert" className={ERROR_TEXT}>
+            {errors.name}
+          </span>
+        )}
       </label>
 
       {TRANSLATED_LOCALES.map((locale) => (
-        <label key={locale} className="flex flex-col gap-1">
+        <label key={locale} className={FIELD}>
           Nombre en {LOCALE_LABELS[locale].toLowerCase()}
           <input
+            className={INPUT}
             value={form.translations[locale]}
             onChange={(e) =>
               set('translations', { ...form.translations, [locale]: e.target.value })
@@ -134,9 +150,10 @@ export function ProductForm({
         </label>
       ))}
 
-      <label htmlFor={ids.category} className="flex flex-col gap-1">
+      <label htmlFor={ids.category} className={FIELD}>
         Categoría
         <select
+          className={INPUT}
           id={ids.category}
           value={form.category}
           onChange={(e) => set('category', e.target.value)}
@@ -148,12 +165,17 @@ export function ProductForm({
             </option>
           ))}
         </select>
-        {errors.category && <span role="alert">{errors.category}</span>}
+        {errors.category && (
+          <span role="alert" className={ERROR_TEXT}>
+            {errors.category}
+          </span>
+        )}
       </label>
 
-      <label htmlFor={ids.description} className="flex flex-col gap-1">
+      <label htmlFor={ids.description} className={FIELD}>
         Descripción
         <textarea
+          className={`${INPUT} min-h-24 py-3`}
           id={ids.description}
           value={form.description ?? ''}
           onChange={(e) => set('description', e.target.value)}
@@ -161,9 +183,10 @@ export function ProductForm({
         />
       </label>
 
-      <label htmlFor={ids.badge} className="flex flex-col gap-1">
+      <label htmlFor={ids.badge} className={FIELD}>
         Etiqueta
         <input
+          className={INPUT}
           id={ids.badge}
           value={form.badge}
           onChange={(e) => set('badge', e.target.value)}
@@ -172,10 +195,11 @@ export function ProductForm({
       </label>
 
       <fieldset className="flex flex-col gap-2">
-        <legend>Precios en euros</legend>
+        <legend className={FIELD}>Precios en euros</legend>
         {form.variants.map((row, index) => (
-          <div key={index} className="flex gap-2">
+          <div key={index} className="flex flex-wrap gap-2">
             <input
+              className={`${INPUT} min-w-40 flex-1`}
               aria-label={`Nombre del precio ${index + 1}`}
               value={row.name}
               onChange={(e) =>
@@ -188,6 +212,7 @@ export function ProductForm({
               }
             />
             <input
+              className={`${INPUT} min-w-40 flex-1`}
               aria-label={`Importe del precio ${index + 1}`}
               inputMode="decimal"
               value={row.price}
@@ -203,6 +228,7 @@ export function ProductForm({
             {form.variants.length > 1 && (
               <button
                 type="button"
+                className={BUTTON_SMALL}
                 onClick={() =>
                   set(
                     'variants',
@@ -218,28 +244,38 @@ export function ProductForm({
         {form.variants.length < MAX_VARIANTS && (
           <button
             type="button"
+            className={`${BUTTON_SMALL} self-start`}
             onClick={() => set('variants', [...form.variants, { name: '', price: '' }])}
           >
             Añadir precio
           </button>
         )}
-        {errors.variants && <span role="alert">{errors.variants}</span>}
+        {errors.variants && (
+          <span role="alert" className={ERROR_TEXT}>
+            {errors.variants}
+          </span>
+        )}
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
-        <legend>Alérgenos</legend>
-        <p>
+        <legend className={FIELD}>Alérgenos</legend>
+        <p className={NOTE_TEXT}>
           {allergensKnown
             ? 'Alérgenos confirmados.'
             : 'Alérgenos sin confirmar: el plato no se publica.'}
         </p>
-        <button type="button" onClick={() => set('allergens', form.allergens ?? [])}>
+        <button
+          type="button"
+          className={`${BUTTON_SMALL} self-start`}
+          onClick={() => set('allergens', form.allergens ?? [])}
+        >
           Confirmar alérgenos
         </button>
         {EU_ALLERGENS.map((allergen) => (
-          <label key={allergen.code} className="flex items-center gap-2">
+          <label key={allergen.code} className={CHECK}>
             <input
               type="checkbox"
+              className="size-5 accent-olive"
               checked={form.allergens?.some((item) => item.code === allergen.code) ?? false}
               onChange={() => toggleAllergen(allergen.code)}
             />
@@ -248,9 +284,10 @@ export function ProductForm({
         ))}
       </fieldset>
 
-      <label htmlFor={ids.channel} className="flex flex-col gap-1">
+      <label htmlFor={ids.channel} className={FIELD}>
         Dónde se ve
         <select
+          className={INPUT}
           id={ids.channel}
           value={form.channel}
           onChange={(e) => set('channel', e.target.value as Channel)}
@@ -262,29 +299,44 @@ export function ProductForm({
           ))}
         </select>
         {publicChannel && !allergensKnown && (
-          <span role="alert">Confirma los alérgenos antes de publicar.</span>
+          <span role="alert" className={ERROR_TEXT}>
+            Confirma los alérgenos antes de publicar.
+          </span>
         )}
-        {errors.publish && <span role="alert">{errors.publish}</span>}
+        {errors.publish && (
+          <span role="alert" className={ERROR_TEXT}>
+            {errors.publish}
+          </span>
+        )}
       </label>
 
-      <label htmlFor={ids.photo} className="flex flex-col gap-1">
+      <label htmlFor={ids.photo} className={FIELD}>
         Foto del plato
         <input
+          className={INPUT}
           id={ids.photo}
           type="file"
           accept={PHOTO_TYPES.join(',')}
           onChange={(e) => onPhoto(e.target.files?.[0])}
         />
-        {photoError && <span role="alert">{photoError}</span>}
+        {photoError && (
+          <span role="alert" className={ERROR_TEXT}>
+            {photoError}
+          </span>
+        )}
       </label>
 
-      {failure !== null && <p role="alert">{failure}</p>}
+      {failure !== null && (
+        <p role="alert" className={ERROR_TEXT}>
+          {failure}
+        </p>
+      )}
 
-      <div className="flex gap-3">
-        <button type="submit" disabled={saving}>
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" className={BUTTON_PRIMARY} disabled={saving}>
           Guardar plato
         </button>
-        <button type="button" onClick={onCancel}>
+        <button type="button" className={BUTTON} onClick={onCancel}>
           Cancelar
         </button>
       </div>

@@ -13,6 +13,20 @@ import {
 } from './carta-api'
 import { emptyDish, formatEuros, MAX_SPECIALS, type DishForm } from './dish-form'
 import { ProductForm } from './ProductForm'
+import {
+  BUTTON,
+  BUTTON_PRIMARY,
+  BUTTON_SMALL,
+  BUTTON_TOGGLE,
+  CARD,
+  CARD_TITLE,
+  CHECK,
+  ERROR_TEXT,
+  FIELD,
+  INPUT,
+  NOTE_TEXT,
+  PAGE_TITLE,
+} from './ui'
 
 /** The carta and the picks of Hoy en la barra, read together. */
 const loadCartaScreen = async (): Promise<{ carta: Carta; picks: TodayPicks }> => ({
@@ -81,7 +95,12 @@ export function CatalogPage() {
     )
   }
 
-  if (carta === null) return <p role="status">{error ?? 'Cargando la carta…'}</p>
+  if (carta === null)
+    return (
+      <p role="status" className={error === null ? NOTE_TEXT : ERROR_TEXT}>
+        {error ?? 'Cargando la carta…'}
+      </p>
+    )
 
   const categories = sorted(carta.categories)
   const firstCategory = categories[0]?.slug ?? ''
@@ -119,12 +138,20 @@ export function CatalogPage() {
 
   return (
     <div className="flex flex-col gap-8 [font:var(--text-body)]">
-      <h1 className="[font:var(--text-heading)]">Carta y productos</h1>
-      {error !== null && <p role="alert">{error}</p>}
+      <h1 className={PAGE_TITLE}>Carta y productos</h1>
+      {error !== null && (
+        <p role="alert" className={ERROR_TEXT}>
+          {error}
+        </p>
+      )}
 
-      <section className="flex flex-col gap-3" aria-labelledby="categories-title">
-        <h2 id="categories-title">Orden de las categorías</h2>
-        <p>Arrastra una categoría para cambiar su lugar, o usa los botones Subir y Bajar.</p>
+      <section className={CARD} aria-labelledby="categories-title">
+        <h2 id="categories-title" className={CARD_TITLE}>
+          Orden de las categorías
+        </h2>
+        <p className={NOTE_TEXT}>
+          Arrastra una categoría para cambiar su lugar, o usa los botones Subir y Bajar.
+        </p>
         <ul className="flex flex-col gap-2">
           {categories.map((category, index) => (
             <li
@@ -134,11 +161,12 @@ export function CatalogPage() {
               onDragOver={(event) => event.preventDefault()}
               onDrop={() => dropCategory(index)}
               onDragEnd={() => setDraggedIndex(null)}
-              className="flex items-center gap-3"
+              className="flex flex-wrap items-center gap-3 border-[length:var(--line-hair)] border-ink bg-paper px-3 py-2"
             >
-              <span>{category.name}</span>
+              <span className="mr-auto [font:var(--text-price)]">{category.name}</span>
               <button
                 type="button"
+                className={BUTTON_SMALL}
                 disabled={index === 0}
                 onClick={() => moveCategory(index, index - 1)}
               >
@@ -146,6 +174,7 @@ export function CatalogPage() {
               </button>
               <button
                 type="button"
+                className={BUTTON_SMALL}
                 disabled={index === categories.length - 1}
                 onClick={() => moveCategory(index, index + 1)}
               >
@@ -156,30 +185,48 @@ export function CatalogPage() {
         </ul>
       </section>
 
-      <section className="flex flex-col gap-3" aria-labelledby="dishes-title">
+      <section className={CARD} aria-labelledby="dishes-title">
         <div className="flex items-center justify-between">
-          <h2 id="dishes-title">Platos</h2>
+          <h2 id="dishes-title" className={CARD_TITLE}>
+            Platos
+          </h2>
           <button
             type="button"
+            className={BUTTON_PRIMARY}
             onClick={() => setEditing({ dishId: null, form: emptyDish(firstCategory) })}
           >
             Nuevo plato
           </button>
         </div>
-        {opening && <p role="status">Cargando el plato…</p>}
+        {opening && (
+          <p role="status" className={NOTE_TEXT}>
+            Cargando el plato…
+          </p>
+        )}
         <ul className="flex flex-col gap-2">
           {carta.items.map((dish) => (
-            <li key={dish.id} className="flex flex-wrap items-center gap-3">
-              <span>{dish.name}</span>
-              <span>{dish.prices_cents.map(formatEuros).join(' / ')} €</span>
+            <li
+              key={dish.id}
+              className="flex flex-wrap items-center gap-3 border-[length:var(--line-hair)] border-ink bg-paper px-3 py-2"
+            >
+              <span className="mr-auto [font:var(--text-price)]">{dish.name}</span>
+              <span className="text-naranja-text [font:var(--text-price)]">
+                {dish.prices_cents.map(formatEuros).join(' / ')} €
+              </span>
               <button
                 type="button"
+                className={BUTTON_TOGGLE}
                 aria-pressed={dish.is_available}
                 onClick={() => void run(() => setAvailability(dish.id, !dish.is_available))}
               >
                 Disponible
               </button>
-              <button type="button" disabled={opening} onClick={() => openDish(dish.id)}>
+              <button
+                type="button"
+                className={BUTTON_SMALL}
+                disabled={opening}
+                onClick={() => openDish(dish.id)}
+              >
                 Editar {dish.name}
               </button>
             </li>
@@ -187,11 +234,14 @@ export function CatalogPage() {
         </ul>
       </section>
 
-      <section className="flex flex-col gap-3" aria-labelledby="daily-title">
-        <h2 id="daily-title">Hoy en la barra</h2>
-        <label className="flex flex-col gap-1">
+      <section className={CARD} aria-labelledby="daily-title">
+        <h2 id="daily-title" className={CARD_TITLE}>
+          Hoy en la barra
+        </h2>
+        <label className={FIELD}>
           Plato del día
           <select
+            className={INPUT}
             value={platoId ?? ''}
             onChange={(e) => setPlatoId(e.target.value === '' ? null : e.target.value)}
           >
@@ -204,11 +254,12 @@ export function CatalogPage() {
           </select>
         </label>
         <fieldset className="flex flex-col gap-1">
-          <legend>Temporada y de la casa (hasta {MAX_SPECIALS})</legend>
+          <legend className={FIELD}>Temporada y de la casa (hasta {MAX_SPECIALS})</legend>
           {publicDishes.map((dish) => (
-            <label key={dish.id} className="flex items-center gap-2">
+            <label key={dish.id} className={CHECK}>
               <input
                 type="checkbox"
+                className="size-5 accent-olive"
                 checked={specials.includes(dish.id)}
                 onChange={() => toggleSpecial(dish.id)}
               />
@@ -216,10 +267,14 @@ export function CatalogPage() {
             </label>
           ))}
         </fieldset>
-        <button type="button" onClick={() => void saveDaily()}>
+        <button type="button" className={`${BUTTON} self-start`} onClick={() => void saveDaily()}>
           Guardar Hoy en la barra
         </button>
-        {dailyNote !== null && <p role="status">{dailyNote}</p>}
+        {dailyNote !== null && (
+          <p role="status" className={NOTE_TEXT}>
+            {dailyNote}
+          </p>
+        )}
       </section>
     </div>
   )
