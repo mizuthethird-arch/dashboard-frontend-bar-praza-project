@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { CatalogPage } from './CatalogPage'
 import { ProductForm } from './ProductForm'
 import { emptyDish } from './dish-form'
-import { loadCarta, loadDishForm, loadTodayPicks, saveDish } from './carta-api'
+import { loadCarta, loadDishForm, loadTodayPicks, saveDish, setAvailability } from './carta-api'
 
 vi.mock('./carta-api', () => ({
   loadCarta: vi.fn(),
@@ -87,7 +87,7 @@ describe('carta style guide', () => {
     const edit = screen.getByRole('button', { name: 'Editar Pulpo á feira' })
     expect(classesOf(edit)).toContain('border-ink')
     expect(classesOf(edit)).not.toContain('bg-action')
-    expect(classesOf(edit)).toContain('min-h-[var(--control-min-height)]')
+    expect(classesOf(edit)).toContain('min-h-9')
   })
 
   it('shows the dish availability switch as pressed with the olive fill', async () => {
@@ -105,14 +105,11 @@ describe('carta style guide', () => {
   })
 
   it('shows a failure in the error colour', async () => {
-    vi.mocked(loadCarta).mockReset().mockResolvedValue({ ...carta, items: [] })
-    vi.mocked(saveDish).mockRejectedValue(new Error('boom'))
+    vi.mocked(setAvailability).mockReset().mockRejectedValue(new Error('boom'))
     await renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Nuevo plato' }))
-    await screen.findByRole('heading', { name: 'Nuevo plato' })
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar plato' }))
-    const alert = await screen.findByText(/Escribe el nombre|nombre/i)
-    await waitFor(() => expect(classesOf(alert)).toContain('text-vino'))
+    fireEvent.click(screen.getByRole('button', { name: 'Disponible' }))
+    const alert = await screen.findByRole('alert')
+    expect(classesOf(alert)).toContain('text-vino')
   })
 })
 
