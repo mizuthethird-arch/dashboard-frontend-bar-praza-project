@@ -65,7 +65,10 @@ const stubMotion = (reduce: boolean) => vi.stubGlobal('matchMedia', () => ({ mat
 const menu = () => screen.queryByRole('dialog', { name: 'Menú principal' })
 const openMenu = () => fireEvent.click(screen.getByRole('button', { name: 'Menú' }))
 
-beforeEach(() => stubMotion(true))
+beforeEach(() => {
+  stubMotion(true)
+  vi.stubGlobal('scrollTo', vi.fn())
+})
 afterEach(() => {
   cleanup()
   vi.useRealTimers()

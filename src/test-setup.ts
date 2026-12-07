@@ -12,5 +12,3 @@ beforeEach(() => {
   }
 })
 
-// jsdom does not scroll; the menu's scroll lock restores the position through this call.
-if (typeof window !== 'undefined') window.scrollTo = () => undefined
