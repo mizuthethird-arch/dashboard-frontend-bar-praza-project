@@ -1,15 +1,18 @@
 import { CONTROL } from '../auth/controls'
 import { DASHBOARD_ROUTE } from '../auth/routes'
 import { Inactive } from './blocks'
+import { NavIcon } from './nav-icons'
 import { roleLabel, visibleNav, type NavItem } from './nav'
 import type { Me } from './api/contracts'
+
+const SECTIONS = ['Hoy', 'Carta y almacén', 'El bar'] as const
 
 const LOGO = `${import.meta.env.BASE_URL}brand/logo-praza.png`
 
 const CURRENT_LINK =
-  'flex items-center bg-naranja px-4 py-[var(--sidebar-space)] text-left text-on-naranja [font:var(--text-price)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
+  'flex items-center gap-3 bg-naranja px-4 py-[var(--sidebar-space)] text-left text-on-naranja [font:var(--text-price)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
 const LINK =
-  'flex items-center px-4 py-[var(--sidebar-space)] text-left text-on-band [font:var(--text-price)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
+  'flex items-center gap-3 px-4 py-[var(--sidebar-space)] text-left text-on-band [font:var(--text-price)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
 
 function NavEntry({ item, current }: { item: NavItem; current: string }) {
   if (item.href) {
@@ -20,6 +23,7 @@ function NavEntry({ item, current }: { item: NavItem; current: string }) {
         aria-current={isCurrent ? 'page' : undefined}
         className={isCurrent ? CURRENT_LINK : LINK}
       >
+        <NavIcon name={item.key} />
         <span>{item.label}</span>
       </a>
     )
@@ -27,7 +31,8 @@ function NavEntry({ item, current }: { item: NavItem; current: string }) {
   return (
     <Inactive
       label={item.label}
-      className="w-full px-4 py-[var(--sidebar-space)] text-left text-on-band [font:var(--text-price)] opacity-60"
+      icon={<NavIcon name={item.key} />}
+      className="w-full gap-3 px-4 py-[var(--sidebar-space)] text-left text-on-band [font:var(--text-price)] opacity-60"
     />
   )
 }
@@ -65,9 +70,20 @@ export function Sidebar({
         />
       </a>
       <nav aria-label="Principal" className="mt-[var(--sidebar-space)] flex flex-col gap-1">
-        {main.map((item) => (
-          <NavEntry key={item.key} item={item} current={current} />
-        ))}
+        {SECTIONS.map((section) => {
+          const inSection = main.filter((item) => item.section === section)
+          if (inSection.length === 0) return null
+          return (
+            <div key={section} className="flex flex-col gap-1">
+              <p className="mt-2 px-4 text-on-band/70 [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase">
+                {section}
+              </p>
+              {inSection.map((item) => (
+                <NavEntry key={item.key} item={item} current={current} />
+              ))}
+            </div>
+          )
+        })}
       </nav>
       <nav
         aria-label="Salón"
@@ -78,8 +94,20 @@ export function Sidebar({
         ))}
       </nav>
       <div className="mt-[var(--sidebar-space)] flex flex-col gap-1 border-t border-on-band/30 px-4 pt-[var(--sidebar-space)] pb-[var(--sidebar-space)] [font:var(--text-small)]">
-        <p className="[font:var(--text-price)]">{me?.displayName ?? ''}</p>
-        <p>{me ? roleLabel(me.role) : ''}</p>
+        <div className="flex items-center gap-3">
+          {me && (
+            <span
+              aria-hidden="true"
+              className="flex size-10 flex-none items-center justify-center rounded-pill border-[length:var(--line-ui)] border-on-band bg-naranja text-on-naranja [font:var(--text-price)]"
+            >
+              {me.displayName.charAt(0).toUpperCase()}
+            </span>
+          )}
+          <div className="flex min-w-0 flex-col">
+            <p className="[font:var(--text-price)]">{me?.displayName ?? ''}</p>
+            <p>{me ? roleLabel(me.role) : ''}</p>
+          </div>
+        </div>
         {!me && meFailed && onRetryMe && (
           <button
             type="button"

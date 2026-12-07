@@ -149,4 +149,30 @@ describe('the sidebar footer', () => {
       expect(entry?.className, item.label).toContain('text-left')
     }
   })
+
+  it('names the three groups of the design, and drops a group the visitor has nothing in', () => {
+    const { unmount } = render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
+    for (const caption of ['Hoy', 'Carta y almacén', 'El bar']) {
+      expect(screen.getByText(caption)).toBeTruthy()
+    }
+    unmount()
+    render(<Sidebar current={DASHBOARD_ROUTE} me={KITCHEN} onLogout={() => {}} />)
+    expect(screen.queryByText('Carta y almacén')).toBeNull()
+    expect(screen.queryByText('El bar')).toBeNull()
+  })
+
+  it('draws a decorative icon before every item, active or not', () => {
+    render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
+    for (const label of ['Resumen', 'Carta y productos', 'Stock', 'Consola en vivo']) {
+      const item = screen.getByText(label).closest('a, button') as HTMLElement
+      expect(item.querySelector('svg[aria-hidden="true"]')).toBeTruthy()
+    }
+  })
+
+  it('shows the visitor in an orange avatar with their initial', () => {
+    render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
+    const avatar = screen.getByText('A')
+    expect(avatar.className).toContain('bg-naranja')
+    expect(avatar.className).toContain('rounded-pill')
+  })
 })
