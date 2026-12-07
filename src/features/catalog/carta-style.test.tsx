@@ -110,6 +110,8 @@ describe('carta style guide', () => {
     await renderPage()
     const add = screen.getByRole('button', { name: 'Añadir plato' })
     expect(classesOf(add)).toContain('bg-action')
+    expect(classesOf(add)).toContain('text-action-text')
+    expect(classesOf(add).split(' ')).not.toContain('text-ink')
     expect(classesOf(add)).toContain('shadow-block')
     expect(classesOf(add)).toContain('min-h-[var(--control-min-height)]')
     expect(
