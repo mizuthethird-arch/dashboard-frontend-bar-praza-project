@@ -380,6 +380,11 @@ describe('modal and page motion', () => {
     expect(sources['src/styles/tokens.css']).toMatch(/--scrim:/g)
   })
 
+  it('lets the phone menu scroll by itself when its content is taller than the screen', () => {
+    const shell = sources['src/features/dashboard/StaffShell.tsx']
+    expect(shell).toMatch(/min-h-0 flex-1 overflow-y-auto[^"]*\[&>aside\]:h-auto/)
+  })
+
   it('gives the phone menu the drawer motion, with the shared duration', () => {
     expect(sources['src/features/dashboard/StaffShell.tsx']).toContain('data-motion="drawer"')
     expect(sources['src/features/dashboard/StaffShell.tsx']).toContain('data-motion="drawer-panel"')
