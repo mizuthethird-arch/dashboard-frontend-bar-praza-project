@@ -173,6 +173,31 @@ describe('the phone menu drawer', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Menú' }))
   })
 
+  it('ignores Menú while the menu slides out, and still opens afterwards', () => {
+    vi.useFakeTimers()
+    stubMotion(false)
+    renderShell(true)
+    openMenu()
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar menú' }))
+
+    openMenu()
+    act(() => vi.advanceTimersByTime(EXIT_MS))
+    expect(menu()).toBeNull()
+
+    openMenu()
+    act(() => vi.advanceTimersByTime(EXIT_MS))
+    expect(menu()).toBeTruthy()
+  })
+
+  it('closes with Menú while open', () => {
+    renderShell(true)
+    openMenu()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menú' }))
+
+    expect(menu()).toBeNull()
+  })
+
   it('closes with Escape and gives the focus back to Menú', () => {
     renderShell(true)
     openMenu()
