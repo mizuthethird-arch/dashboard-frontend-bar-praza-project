@@ -25,6 +25,7 @@
 }
 
 :root[data-theme='night'] {
+  color-scheme: dark;
   --paper: #151412;
   --paper-deep: #221e1b;
   --ink: #efe7d8;

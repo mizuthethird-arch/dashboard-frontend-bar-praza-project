@@ -70,7 +70,54 @@ describe('weekly hours', () => {
     expect(await screen.findByText('Horario guardado.')).toBeDefined()
     const { days } = sent(fetcher, 'PUT')[0].body
     expect(days).toHaveLength(7)
-    expect(days[0]).toEqual({ weekday: 1, is_open: true, opens_at: '13:00', closes_at: '23:00' })
+    expect(days[0]).toEqual({
+      weekday: 1,
+      is_open: true,
+      opens_at: '13:00',
+      closes_at: '23:00',
+      second_opens_at: null,
+      second_closes_at: null,
+    })
+  })
+
+  it('saves a day with a break as two shifts, and removes the second one', async () => {
+    const fetcher = stubHoursApi()
+    const user = open()
+    await press(user, WEEK_CARD, 'Añadir segundo turno el Martes')
+    set(await find(WEEK_CARD, 'Martes abre'), '10:00')
+    set(await find(WEEK_CARD, 'Martes cierra'), '14:00')
+    set(await find(WEEK_CARD, 'Martes segundo turno abre'), '19:00')
+    set(await find(WEEK_CARD, 'Martes segundo turno cierra'), '02:00')
+    await press(user, WEEK_CARD, 'Guardar horario')
+    expect(sent(fetcher, 'PUT')[0].body.days[1]).toMatchObject({
+      closes_at: '14:00',
+      second_opens_at: '19:00',
+      second_closes_at: '02:00',
+    })
+    await press(user, WEEK_CARD, 'Quitar segundo turno el Martes')
+    await press(user, WEEK_CARD, 'Guardar horario')
+    expect(sent(fetcher, 'PUT')[1].body.days[1]).toMatchObject({
+      second_opens_at: null,
+      second_closes_at: null,
+    })
+  })
+
+  it.each([
+    ['14:00', '', '02:00', 'necesita hora de apertura y de cierre'],
+    ['14:00', '19:00', '', 'necesita hora de apertura y de cierre'],
+    ['14:00', '13:00', '02:00', 'empieza después'],
+    ['09:00', '19:00', '02:00', 'empieza después'],
+  ])('refuses a break closing %s, back "%s" to "%s"', async (closes, from, to, words) => {
+    const fetcher = stubHoursApi()
+    const user = open()
+    await press(user, WEEK_CARD, 'Añadir segundo turno el Martes')
+    set(await find(WEEK_CARD, 'Martes abre'), '10:00')
+    set(await find(WEEK_CARD, 'Martes cierra'), closes)
+    set(await find(WEEK_CARD, 'Martes segundo turno abre'), from)
+    set(await find(WEEK_CARD, 'Martes segundo turno cierra'), to)
+    await press(user, WEEK_CARD, 'Guardar horario')
+    expect(screen.getByRole('alert').textContent).toContain(words)
+    expect(sent(fetcher, 'PUT')).toHaveLength(0)
   })
 
   it('asks for both times of an open day and sends nothing', async () => {

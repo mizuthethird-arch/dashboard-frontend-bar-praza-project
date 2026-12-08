@@ -11,8 +11,91 @@ const fullWeek = (days: Day[]): Day[] =>
       is_open: day?.is_open ?? false,
       opens_at: day?.opens_at ?? null,
       closes_at: day?.closes_at ?? null,
+      second_opens_at: day?.second_opens_at ?? null,
+      second_closes_at: day?.second_closes_at ?? null,
     }
   })
+
+/** A second shift exists when its fields are not null, even while they are still empty. */
+const hasSecond = (day: Day) => day.second_opens_at !== null
+
+function problemOf(days: Day[]): string {
+  const open = days.filter((day) => day.is_open)
+  const second = open.filter(hasSecond)
+  const times = [
+    ...open.flatMap((day) => [day.opens_at, day.closes_at]),
+    ...second.flatMap((day) => [day.second_opens_at, day.second_closes_at]),
+  ]
+  if (times.some((time) => !time)) return 'Cada turno necesita hora de apertura y de cierre.'
+  const overlaps = second.some(
+    (day) =>
+      String(day.closes_at) <= String(day.opens_at) ||
+      String(day.second_opens_at) <= String(day.closes_at),
+  )
+  return overlaps ? 'El segundo turno empieza después de que cierre el primero.' : ''
+}
+
+const ROW = 'col-span-3 grid grid-cols-subgrid items-center gap-2 sm:col-span-4'
+const NAME = 'col-span-3 sm:col-span-1'
+const SIDE_BUTTON = 'size-11 border-2 border-ink bg-paper text-ink [font:var(--text-price)]'
+
+/** The square button beside a pair of times that adds or removes the second shift. */
+function SideButton({
+  label,
+  sign,
+  onClick,
+}: {
+  label: string
+  sign: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className={SIDE_BUTTON}
+    >
+      {sign}
+    </button>
+  )
+}
+
+function TimeRange({
+  name,
+  disabled,
+  opens,
+  closes,
+  onChange,
+}: {
+  name: string
+  disabled: boolean
+  opens: string | null
+  closes: string | null
+  onChange: (opens: string | null, closes: string | null) => void
+}) {
+  return (
+    <>
+      <input
+        type="time"
+        aria-label={`${name} abre`}
+        disabled={disabled}
+        value={opens ?? ''}
+        onChange={(event) => onChange(event.target.value, closes)}
+        className={INPUT}
+      />
+      <input
+        type="time"
+        aria-label={`${name} cierra`}
+        disabled={disabled}
+        value={closes ?? ''}
+        onChange={(event) => onChange(opens, event.target.value)}
+        className={INPUT}
+      />
+    </>
+  )
+}
 
 function WeekForm({ initial }: { initial: Day[] }) {
   const [days, setDays] = useState(() => fullWeek(initial))
@@ -22,11 +105,12 @@ function WeekForm({ initial }: { initial: Day[] }) {
     setDays((all) => all.map((day) => (day.weekday === weekday ? { ...day, ...next } : day)))
 
   const save = () => {
-    if (days.some((day) => day.is_open && !(day.opens_at && day.closes_at))) {
-      refuse('Cada día abierto necesita hora de apertura y de cierre.')
-      return
-    }
-    void run(() => saveWeek(days), 'Horario guardado.')
+    const problem = problemOf(days)
+    if (problem) return refuse(problem)
+    const sent = days.map((day) =>
+      day.is_open ? day : { ...day, second_opens_at: null, second_closes_at: null },
+    )
+    void run(() => saveWeek(sent), 'Horario guardado.')
   }
 
   return (
@@ -34,32 +118,60 @@ function WeekForm({ initial }: { initial: Day[] }) {
       {days.map((day) => {
         const name = WEEKDAYS[day.weekday - 1]
         return (
-          <div key={day.weekday} className="grid grid-cols-2 items-center gap-2 sm:grid-cols-3">
-            <label className={`${CHECK} col-span-2 sm:col-span-1`}>
-              <input
-                type="checkbox"
-                aria-label={`${name} abierto`}
-                checked={day.is_open}
-                onChange={(event) => change(day.weekday, { is_open: event.target.checked })}
+          <div
+            key={day.weekday}
+            className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+          >
+            <div className={ROW}>
+              <label className={`${CHECK} ${NAME}`}>
+                <input
+                  type="checkbox"
+                  aria-label={`${name} abierto`}
+                  checked={day.is_open}
+                  onChange={(event) => change(day.weekday, { is_open: event.target.checked })}
+                />
+                {name}
+              </label>
+              <TimeRange
+                name={name}
+                disabled={!day.is_open}
+                opens={day.opens_at}
+                closes={day.closes_at}
+                onChange={(opens_at, closes_at) => change(day.weekday, { opens_at, closes_at })}
               />
-              {name}
-            </label>
-            <input
-              type="time"
-              aria-label={`${name} abre`}
-              disabled={!day.is_open}
-              value={day.opens_at ?? ''}
-              onChange={(event) => change(day.weekday, { opens_at: event.target.value })}
-              className={INPUT}
-            />
-            <input
-              type="time"
-              aria-label={`${name} cierra`}
-              disabled={!day.is_open}
-              value={day.closes_at ?? ''}
-              onChange={(event) => change(day.weekday, { closes_at: event.target.value })}
-              className={INPUT}
-            />
+              {day.is_open && !hasSecond(day) ? (
+                <SideButton
+                  label={`Añadir segundo turno el ${name}`}
+                  sign="+"
+                  onClick={() => change(day.weekday, { second_opens_at: '', second_closes_at: '' })}
+                />
+              ) : (
+                <span className="w-11" />
+              )}
+            </div>
+            {day.is_open && hasSecond(day) && (
+              <div className={ROW}>
+                <span className={`${NAME} [font:var(--text-small)] text-ink-muted`}>
+                  Segundo turno
+                </span>
+                <TimeRange
+                  name={`${name} segundo turno`}
+                  disabled={false}
+                  opens={day.second_opens_at}
+                  closes={day.second_closes_at}
+                  onChange={(second_opens_at, second_closes_at) =>
+                    change(day.weekday, { second_opens_at, second_closes_at })
+                  }
+                />
+                <SideButton
+                  label={`Quitar segundo turno el ${name}`}
+                  sign="×"
+                  onClick={() =>
+                    change(day.weekday, { second_opens_at: null, second_closes_at: null })
+                  }
+                />
+              </div>
+            )}
           </div>
         )
       })}
