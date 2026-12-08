@@ -104,7 +104,9 @@ export const loadPauses = async () =>
 export const loadZones = async () =>
   listOf<Zone>(await call('/tables'), 'zones', (row) => Array.isArray(row.tables))
 
-export const saveZones = (zones: Zone[]) => call('/tables', 'PUT', { zones })
+/** Saves the floor and answers it as stored, with the ids of what was new. */
+export const saveZones = async (zones: Zone[]) =>
+  listOf<Zone>(await call('/tables', 'PUT', { zones }), 'zones', (row) => Array.isArray(row.tables))
 
 export const loadFaqs = async () =>
   listOf<Faq>(await call('/venue/faqs/all'), 'faqs', (row) => texts(row, 'question', 'answer'))

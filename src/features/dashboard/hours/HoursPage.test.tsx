@@ -267,6 +267,19 @@ describe('tables and zones', () => {
     ])
   })
 
+  it('keeps the saved message and the new ids after adding a zone', async () => {
+    const added = { id: 'zone-2', name: 'Barra', tables: [] }
+    const fetcher = stubHoursApi({ 'PUT /api/v1/tables': json({ zones: [ZONE, added] }) })
+    const user = open()
+    await press(user, FLOOR, 'Añadir zona')
+    await user.type(await find(FLOOR, 'Nombre de la zona 2'), 'Barra')
+    await press(user, FLOOR, 'Guardar mesas')
+    expect(await screen.findByText('Mesas guardadas.')).toBeDefined()
+    await press(user, FLOOR, 'Guardar mesas')
+    expect(sent(fetcher, 'PUT')[1].body.zones[1].id).toBe('zone-2')
+    expect(screen.getByText('Mesas guardadas.')).toBeDefined()
+  })
+
   it('removes a table and a zone', async () => {
     const fetcher = stubHoursApi()
     const user = open()

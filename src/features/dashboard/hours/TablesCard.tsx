@@ -70,15 +70,7 @@ function TableRow({
   )
 }
 
-function Floor({
-  initial,
-  canEdit,
-  reload,
-}: {
-  initial: Zone[]
-  canEdit: boolean
-  reload: () => void
-}) {
+function Floor({ initial, canEdit }: { initial: Zone[]; canEdit: boolean }) {
   const [zones, setZones] = useState(initial)
   const { saving, status, run, refuse } = useSave()
 
@@ -88,10 +80,7 @@ function Floor({
   const save = () => {
     const problem = problemOf(zones)
     if (problem) return refuse(problem)
-    void run(async () => {
-      await saveZones(zones)
-      reload()
-    }, 'Mesas guardadas.')
+    void run(async () => setZones(await saveZones(zones)), 'Mesas guardadas.')
   }
 
   return (
@@ -186,14 +175,7 @@ export function TablesCard({ canEdit }: { canEdit: boolean }) {
       load={loadZones}
       forbidden="No tienes permiso para ver las mesas."
     >
-      {(zones, resource) => (
-        <Floor
-          key={zones.map((zone) => zone.id).join()}
-          initial={zones}
-          canEdit={canEdit}
-          reload={resource.reload}
-        />
-      )}
+      {(zones) => <Floor initial={zones} canEdit={canEdit} />}
     </Card>
   )
 }
