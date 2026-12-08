@@ -85,9 +85,12 @@ export async function loadDevices(): Promise<ListOutcome> {
 }
 
 /** Disconnects a device. A device the API no longer has counts as disconnected too. */
-export async function revokeDevice(id: string): Promise<RevokeOutcome> {
+export async function revokeDevice(id: string, confirmation: string): Promise<RevokeOutcome> {
   if (!DEVICE_ID.test(id)) return failed('invalid')
-  const response = await attempt(`${DEVICES_PATH}/${id}`, { method: 'DELETE' })
+  const response = await attempt(`${DEVICES_PATH}/${id}`, {
+    method: 'DELETE',
+    headers: { 'X-Pin-Confirmation': confirmation },
+  })
   if (!(response instanceof Response)) return failed('network')
   if (response.status === 204 || response.status === 404) return { ok: true }
   return refusal(response)

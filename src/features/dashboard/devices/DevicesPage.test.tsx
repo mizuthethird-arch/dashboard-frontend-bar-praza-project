@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
+import { passPin, pinAccepted, pinPrompt } from '../../../test/pin-prompt'
 import { DevicesPage } from './DevicesPage'
 import { DashboardServices, type DashboardServicesValue } from '../api/services'
 import { createDashboardApi } from '../api/client'
@@ -21,6 +22,7 @@ function stubDevices(answer: Answer) {
         path,
         body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
       }
+      if (path.endsWith('/confirm-pin')) return pinAccepted()
       calls.push(call)
       return answer(call)
     }),
@@ -248,6 +250,7 @@ describe('the devices page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Desconectar Tablet barra' }))
     fireEvent.click(within(dialogOf()).getByRole('button', { name: 'Desconectar' }))
+    await passPin()
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(screen.queryByText('Tablet barra')).toBeNull()
@@ -271,6 +274,7 @@ describe('the devices page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Desconectar Tablet barra' }))
     const confirm = within(dialogOf()).getByRole('button', { name: 'Desconectar' })
     fireEvent.click(confirm)
+    await passPin()
     fireEvent.click(confirm)
     release()
     await settle()
@@ -285,6 +289,7 @@ describe('the devices page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Desconectar Tablet barra' }))
     fireEvent.click(within(dialogOf()).getByRole('button', { name: 'Desconectar' }))
+    await passPin()
 
     expect(await within(dialogOf()).findByRole('alert')).toBeTruthy()
     expect(screen.getByRole('alert').textContent).toBe('No tienes permiso para esta acción.')
@@ -301,9 +306,23 @@ describe('the devices page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Desconectar Tablet barra' }))
     fireEvent.click(within(dialogOf()).getByRole('button', { name: 'Desconectar' }))
+    await passPin()
 
     expect(await screen.findByText('No pudimos conectar con el servidor.')).toBeTruthy()
     expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('disconnects nothing when the PIN prompt is cancelled', async () => {
+    const calls = stubDevices(() => listOf([device()]))
+    renderPage()
+    await screen.findByText('Tablet barra')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Desconectar Tablet barra' }))
+    fireEvent.click(within(dialogOf()).getByRole('button', { name: 'Desconectar' }))
+    fireEvent.click(within(pinPrompt()).getByRole('button', { name: 'Cancelar' }))
+
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
+    expect(dialogOf().textContent).toContain('Tablet barra')
   })
 
   it('closes the disconnect dialog on Escape without sending anything', async () => {
@@ -325,6 +344,7 @@ describe('the devices page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Desconectar Tablet barra' }))
     fireEvent.click(within(dialogOf()).getByRole('button', { name: 'Desconectar' }))
+    await passPin()
 
     expect(await screen.findByText('Login page')).toBeTruthy()
   })

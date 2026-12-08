@@ -3,6 +3,7 @@ import { Navigate } from 'react-router'
 import type { ApiError } from '../../../shared/api/errors'
 import { LOGIN_ROUTE, DEVICES_ROUTE } from '../../auth/routes'
 import { DashboardServices } from '../api/services'
+import { OwnerPinDialog } from '../bar/OwnerPinDialog'
 import { SettingsSubnav } from '../SettingsSubnav'
 import { ACTION } from '../controls'
 import { StaffShell } from '../StaffShell'
@@ -27,6 +28,7 @@ export function DevicesPage() {
   const [revokeBusy, setRevokeBusy] = useState(false)
   const [revokeError, setRevokeError] = useState<ApiError | null>(null)
   const [sessionEnded, setSessionEnded] = useState(false)
+  const [askingPin, setAskingPin] = useState(false)
 
   const askRevoke = (device: Device) => {
     setRevokeError(null)
@@ -38,9 +40,10 @@ export function DevicesPage() {
     heading.current?.focus()
   }
 
-  const confirmRevoke = async (device: Device) => {
+  const confirmRevoke = async (device: Device, confirmation: string) => {
+    setAskingPin(false)
     setRevokeBusy(true)
-    const outcome = await revokeDevice(device.id)
+    const outcome = await revokeDevice(device.id, confirmation)
     setRevokeBusy(false)
     if (outcome.ok) {
       closeRevoke()
@@ -94,8 +97,15 @@ export function DevicesPage() {
           name={deviceName(revoking.name)}
           busy={revokeBusy}
           error={revokeError}
-          onConfirm={() => void confirmRevoke(revoking)}
+          onConfirm={() => setAskingPin(true)}
           onClose={closeRevoke}
+        />
+      )}
+      {revoking && askingPin && (
+        <OwnerPinDialog
+          onConfirmed={(confirmation) => void confirmRevoke(revoking, confirmation)}
+          onClose={() => setAskingPin(false)}
+          onSessionEnded={() => setSessionEnded(true)}
         />
       )}
     </StaffShell>

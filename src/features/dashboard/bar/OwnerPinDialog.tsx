@@ -69,9 +69,7 @@ export function OwnerPinDialog({
         </div>
         <CloseButton onClick={onClose} />
       </div>
-      <p className="[font:var(--text-body)]">
-        Este cambio afecta a la web pública y a los pedidos.
-      </p>
+      <p className="[font:var(--text-body)]">Este cambio es delicado y queda registrado.</p>
       <PinBoxes filled={digits.length} invalid={refused !== null} busy={busy} />
       <PinKeypad disabled={disabled} onKey={press} />
       {refused && (
