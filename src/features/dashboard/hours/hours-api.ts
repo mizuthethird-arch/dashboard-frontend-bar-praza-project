@@ -7,6 +7,8 @@ export type Day = {
   is_open: boolean
   opens_at: string | null
   closes_at: string | null
+  second_opens_at: string | null
+  second_closes_at: string | null
 }
 export type Closure = {
   id: string
