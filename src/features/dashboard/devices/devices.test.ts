@@ -162,7 +162,7 @@ describe('revokeDevice', () => {
   it('deletes the device by its id with the CSRF header and the visitor cookies', async () => {
     const calls = stubApi(() => new Response(null, { status: 204 }))
 
-    expect(await revokeDevice(ID)).toEqual({ ok: true })
+    expect(await revokeDevice(ID, 'proof')).toEqual({ ok: true })
 
     expect(calls[0].path).toBe(`/api/v1/devices/${ID}`)
     expect(calls[0].init.method).toBe('DELETE')
@@ -172,13 +172,13 @@ describe('revokeDevice', () => {
   it('counts a device the API no longer has as disconnected', async () => {
     stubApi(() => new Response(null, { status: 404 }))
 
-    expect(await revokeDevice(ID)).toEqual({ ok: true })
+    expect(await revokeDevice(ID, 'proof')).toEqual({ ok: true })
   })
 
   it('refuses an id that is not a uuid before any call is made', async () => {
     const calls = stubApi(() => new Response(null, { status: 204 }))
 
-    expect(await revokeDevice('../devices')).toMatchObject({
+    expect(await revokeDevice('../devices', 'proof')).toMatchObject({
       ok: false,
       error: { kind: 'invalid' },
     })
@@ -193,7 +193,7 @@ describe('revokeDevice', () => {
   ])('answers %i as %s', async (status, kind) => {
     stubApi(() => json(status))
 
-    expect(await revokeDevice(ID)).toMatchObject({ ok: false, error: { kind } })
+    expect(await revokeDevice(ID, 'proof')).toMatchObject({ ok: false, error: { kind } })
   })
 
   it('answers a call that never reached the API as a network failure', async () => {
@@ -201,7 +201,7 @@ describe('revokeDevice', () => {
       throw new TypeError('Failed to fetch')
     })
 
-    expect(await revokeDevice(ID)).toMatchObject({ ok: false, error: { kind: 'network' } })
+    expect(await revokeDevice(ID, 'proof')).toMatchObject({ ok: false, error: { kind: 'network' } })
   })
 })
 

@@ -196,7 +196,7 @@ describe('saving the permissions of one role', () => {
       json(200, roleRow({ permissions: ['orders.view', 'catalog.manage'] })),
     )
 
-    const outcome = await saveRolePermissions(ROLE_ID, ['orders.view', 'catalog.manage'])
+    const outcome = await saveRolePermissions(ROLE_ID, ['orders.view', 'catalog.manage'], 'proof')
 
     expect(calls).toEqual([
       {
@@ -220,7 +220,7 @@ describe('saving the permissions of one role', () => {
   it('refuses an id that is not a uuid without calling the API', async () => {
     const calls = stubApi(() => json(200, roleRow()))
 
-    expect(await saveRolePermissions('../roles', [])).toMatchObject({
+    expect(await saveRolePermissions('../roles', [], 'proof')).toMatchObject({
       ok: false,
       refusal: 'invalid',
     })
@@ -237,7 +237,7 @@ describe('saving the permissions of one role', () => {
   ])('refuses a list with %s without calling the API', async (_, permissions) => {
     const calls = stubApi(() => json(200, roleRow()))
 
-    expect(await saveRolePermissions(ROLE_ID, permissions)).toMatchObject({
+    expect(await saveRolePermissions(ROLE_ID, permissions, 'proof')).toMatchObject({
       ok: false,
       refusal: 'invalid',
     })
@@ -251,7 +251,7 @@ describe('saving the permissions of one role', () => {
       }),
     )
 
-    const outcome = await saveRolePermissions(ROLE_ID, ['orders.view'])
+    const outcome = await saveRolePermissions(ROLE_ID, ['orders.view'], 'proof')
 
     expect(outcome).toMatchObject({ ok: false, refusal: 'owner_locked' })
     expect(outcome.ok === false && outcome.error.kind).toBe('server')
@@ -265,7 +265,7 @@ describe('saving the permissions of one role', () => {
   ])('answers a %s with code %s as the %s refusal', async (status, code, refusal) => {
     stubApi(() => json(status, { error: { code, message: 'x' } }))
 
-    expect(await saveRolePermissions(ROLE_ID, ['orders.view'])).toMatchObject({
+    expect(await saveRolePermissions(ROLE_ID, ['orders.view'], 'proof')).toMatchObject({
       ok: false,
       refusal,
     })
@@ -280,7 +280,7 @@ describe('saving the permissions of one role', () => {
   ])('answers a %s without a known refusal code by its kind', async (status, kind) => {
     stubApi(() => json(status, { error: { code: 'other', message: 'x' } }))
 
-    const outcome = await saveRolePermissions(ROLE_ID, ['orders.view'])
+    const outcome = await saveRolePermissions(ROLE_ID, ['orders.view'], 'proof')
 
     expect(outcome).toMatchObject({ ok: false, error: { kind } })
     expect(outcome.ok === false && outcome.refusal).toBeUndefined()
@@ -289,7 +289,7 @@ describe('saving the permissions of one role', () => {
   it('fails with a contract error when the saved role is malformed', async () => {
     stubApi(() => json(200, { id: ROLE_ID }))
 
-    expect(await saveRolePermissions(ROLE_ID, ['orders.view'])).toMatchObject({
+    expect(await saveRolePermissions(ROLE_ID, ['orders.view'], 'proof')).toMatchObject({
       ok: false,
       error: { kind: 'contract' },
     })
@@ -304,7 +304,7 @@ describe('saving the permissions of one role', () => {
       }),
     )
 
-    expect(await saveRolePermissions(ROLE_ID, ['orders.view'])).toMatchObject({
+    expect(await saveRolePermissions(ROLE_ID, ['orders.view'], 'proof')).toMatchObject({
       ok: false,
       error: { kind: 'network' },
     })
@@ -315,10 +315,13 @@ describe('saving several roles', () => {
   it('saves each role in order and returns them all', async () => {
     const calls = stubApi((call) => json(200, roleRow({ id: call.path.split('/')[4] })))
 
-    const outcome = await saveRoles([
-      { id: ROLE_ID, permissions: ['orders.view'] },
-      { id: OTHER_ROLE_ID, permissions: [] },
-    ])
+    const outcome = await saveRoles(
+      [
+        { id: ROLE_ID, permissions: ['orders.view'] },
+        { id: OTHER_ROLE_ID, permissions: [] },
+      ],
+      'proof',
+    )
 
     expect(calls.map((call) => call.path)).toEqual([
       `${ROLES_PATH}/${ROLE_ID}/permissions`,
@@ -336,11 +339,14 @@ describe('saving several roles', () => {
       return json(200, roleRow())
     })
 
-    const outcome = await saveRoles([
-      { id: ROLE_ID, permissions: ['orders.view'] },
-      { id: OTHER_ROLE_ID, permissions: [] },
-      { id: uuidOf(9), permissions: [] },
-    ])
+    const outcome = await saveRoles(
+      [
+        { id: ROLE_ID, permissions: ['orders.view'] },
+        { id: OTHER_ROLE_ID, permissions: [] },
+        { id: uuidOf(9), permissions: [] },
+      ],
+      'proof',
+    )
 
     expect(calls).toHaveLength(2)
     expect(outcome.saved).toHaveLength(1)
@@ -350,7 +356,7 @@ describe('saving several roles', () => {
   it('calls nothing and reports no failure when there is nothing to save', async () => {
     const calls = stubApi(() => json(200, roleRow()))
 
-    expect(await saveRoles([])).toEqual({ saved: [] })
+    expect(await saveRoles([], 'proof')).toEqual({ saved: [] })
     expect(calls).toHaveLength(0)
   })
 })

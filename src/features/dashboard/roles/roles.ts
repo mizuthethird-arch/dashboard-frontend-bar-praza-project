@@ -114,11 +114,15 @@ export async function loadRoles(): Promise<LoadOutcome> {
 }
 
 /** Replaces the keys one role holds with this list. The API answers with the role as it now is. */
-export async function saveRolePermissions(id: string, permissions: string[]): Promise<RoleOutcome> {
+export async function saveRolePermissions(
+  id: string,
+  permissions: string[],
+  confirmation: string,
+): Promise<RoleOutcome> {
   if (!isUuid(id) || !isKeyList(permissions, MAX_SAVED_PERMISSIONS)) return refused('invalid')
   const response = await attempt(`${ROLES_PATH}/${id}/permissions`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Pin-Confirmation': confirmation },
     body: JSON.stringify({ permissions }),
   })
   if (!(response instanceof Response)) return failed('network')
@@ -128,10 +132,10 @@ export async function saveRolePermissions(id: string, permissions: string[]): Pr
 }
 
 /** Saves the roles one after another, and stops at the first failure. */
-export async function saveRoles(changes: RoleChange[]): Promise<SaveOutcome> {
+export async function saveRoles(changes: RoleChange[], confirmation: string): Promise<SaveOutcome> {
   const saved: RoleEntry[] = []
   for (const change of changes) {
-    const outcome = await saveRolePermissions(change.id, change.permissions)
+    const outcome = await saveRolePermissions(change.id, change.permissions, confirmation)
     if (!outcome.ok) return { saved, failure: outcome }
     saved.push(outcome.role)
   }

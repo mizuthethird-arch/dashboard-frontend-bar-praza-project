@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { LOGIN_ROUTE } from '../../auth/routes'
 import { stubRolesApi, type Call } from '../../../test/roles-api'
+import { passPin, pinPrompt } from '../../../test/pin-prompt'
 import { permissionRow, renderRoles, settle } from '../../../test/roles-page-harness'
 
 const json = (status: number, body?: unknown) =>
@@ -109,7 +110,7 @@ describe('changing and saving the permissions', () => {
     expect(saveButton().getAttribute('aria-disabled')).toBe('false')
 
     fireEvent.click(saveButton())
-    await settle()
+    await passPin()
 
     expect(putCalls(api.calls)).toEqual([
       {
@@ -127,17 +128,28 @@ describe('changing and saving the permissions', () => {
     fireEvent.click(toggleOf('Cancelar pedidos', 'Sala y barra'))
 
     fireEvent.click(saveButton())
+    await passPin()
     fireEvent.click(saveButton())
-    await settle()
 
     expect(putCalls(api.calls)).toHaveLength(1)
+  })
+
+  it('saves nothing when the PIN prompt is cancelled', async () => {
+    const api = await openPage()
+    fireEvent.click(toggleOf('Cancelar pedidos', 'Sala y barra'))
+
+    fireEvent.click(saveButton())
+    fireEvent.click(within(pinPrompt()).getByRole('button', { name: 'Cancelar' }))
+
+    expect(putCalls(api.calls)).toHaveLength(0)
+    expect(screen.getByText('1 cambio sin guardar')).toBeTruthy()
   })
 
   it('closes the saved notice when the visitor closes it', async () => {
     await openPage()
     fireEvent.click(toggleOf('Cancelar pedidos', 'Sala y barra'))
     fireEvent.click(saveButton())
-    await settle()
+    await passPin()
     expect(screen.getByText('Permisos guardados')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
@@ -169,7 +181,7 @@ describe('changing and saving the permissions', () => {
     fireEvent.click(toggleOf('Cancelar pedidos', 'Sala y barra'))
 
     fireEvent.click(saveButton())
-    await settle()
+    await passPin()
 
     expect(screen.getByRole('alert').textContent).toBe(
       'El propietario debe conservar sus permisos bloqueados. No se ha guardado este rol.',
@@ -185,7 +197,7 @@ describe('changing and saving the permissions', () => {
     fireEvent.click(toggleOf('Cancelar pedidos', 'Sala y barra'))
 
     fireEvent.click(saveButton())
-    await settle()
+    await passPin()
 
     expect(router.router.state.location.pathname).toBe(LOGIN_ROUTE)
   })

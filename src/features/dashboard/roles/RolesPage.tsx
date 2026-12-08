@@ -2,6 +2,7 @@ import { useContext, useRef, useState } from 'react'
 import { Navigate } from 'react-router'
 import { LOGIN_ROUTE, ROLES_ROUTE } from '../../auth/routes'
 import { DashboardServices } from '../api/services'
+import { OwnerPinDialog } from '../bar/OwnerPinDialog'
 import { ACTION } from '../controls'
 import { NoticeToast } from '../NoticeToast'
 import { SettingsSubnav } from '../SettingsSubnav'
@@ -25,6 +26,7 @@ export function RolesPage() {
   const [failure, setFailure] = useState<Failed | null>(null)
   const [notice, setNotice] = useState(false)
   const [sessionEnded, setSessionEnded] = useState(false)
+  const [askingPin, setAskingPin] = useState(false)
   // A second press before the first save answers would send the same list again.
   const pending = useRef(false)
 
@@ -46,13 +48,17 @@ export function RolesPage() {
     setFailure(null)
   }
 
-  const save = async () => {
-    if (pending.current || changes.length === 0) return
+  const askToSave = () => {
+    if (!pending.current && changes.length > 0) setAskingPin(true)
+  }
+
+  const save = async (confirmation: string) => {
+    setAskingPin(false)
     pending.current = true
     setSaving(true)
     setFailure(null)
     setNotice(false)
-    const outcome = await saveRoles(changes)
+    const outcome = await saveRoles(changes, confirmation)
     pending.current = false
     setSaving(false)
     replace(outcome.saved)
@@ -117,7 +123,7 @@ export function RolesPage() {
             <button
               type="button"
               aria-disabled={idle}
-              onClick={() => void save()}
+              onClick={askToSave}
               className={`${ACTION} border-[length:var(--line-hair)] border-ink bg-naranja text-on-naranja shadow-block aria-disabled:opacity-40`}
             >
               Guardar permisos
@@ -133,6 +139,14 @@ export function RolesPage() {
           />
         )}
       </main>
+
+      {askingPin && (
+        <OwnerPinDialog
+          onConfirmed={(confirmation) => void save(confirmation)}
+          onClose={() => setAskingPin(false)}
+          onSessionEnded={() => setSessionEnded(true)}
+        />
+      )}
     </StaffShell>
   )
 }

@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import { pinAccepted } from './pin-prompt'
 
 // Stands in for the roles endpoints the roles page calls. It keeps the roles in memory, so a save
 // shows in the next list, and it refuses the owner's locked permissions the way the API does.
@@ -78,6 +79,7 @@ export function stubRolesApi({
     'fetch',
     vi.fn(async (path: string, init: RequestInit = {}) => {
       if (path.endsWith('/auth/csrf')) return new Response(null, { status: 204 })
+      if (path.endsWith('/confirm-pin')) return pinAccepted()
       const call: Call = {
         method: init.method ?? 'GET',
         path,
