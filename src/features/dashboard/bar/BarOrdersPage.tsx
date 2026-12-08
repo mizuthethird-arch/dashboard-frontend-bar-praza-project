@@ -79,11 +79,11 @@ export function BarOrdersPage() {
   const [failure, setFailure] = useState('')
   const [sessionEnded, setSessionEnded] = useState(false)
 
-  const save = async (change: Partial<Settings>) => {
+  const save = async (change: Partial<Settings>, confirmation: string) => {
     setPending(null)
     setSaving(true)
     try {
-      settings.update(await saveSettings(change))
+      settings.update(await saveSettings(change, confirmation))
     } catch (error) {
       if ((error as ApiError).kind === 'unauthorized') setSessionEnded(true)
       else setFailure('No se pudo guardar el cambio. Inténtalo de nuevo.')
@@ -146,7 +146,7 @@ export function BarOrdersPage() {
 
       {pending && (
         <OwnerPinDialog
-          onConfirmed={() => void save(pending)}
+          onConfirmed={(confirmation) => void save(pending, confirmation)}
           onClose={() => setPending(null)}
           onSessionEnded={() => setSessionEnded(true)}
         />

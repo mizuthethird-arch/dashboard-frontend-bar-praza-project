@@ -72,6 +72,7 @@ describe('Datos del bar', () => {
     await typePin(user)
     expect(await screen.findByText('Cambios guardados.')).toBeDefined()
     expect(sent(fetcher, 'PATCH')[0][1]?.body).toBe('{"city":"Vigo"}')
+    expect(sent(fetcher, 'PATCH')[0][1]?.headers).toMatchObject({ 'X-Pin-Confirmation': 'proof' })
   })
 
   it('sends nothing when the PIN dialog is cancelled', async () => {

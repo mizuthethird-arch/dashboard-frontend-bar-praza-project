@@ -78,11 +78,11 @@ function BarFields({ profile, onSaved }: { profile: Profile; onSaved: (next: Pro
     else setPending(changes)
   }
 
-  const save = async (changes: ProfileChange) => {
+  const save = async (changes: ProfileChange, confirmation: string) => {
     setPending(null)
     setSaving(true)
     try {
-      const saved = await saveProfile(changes)
+      const saved = await saveProfile(changes, confirmation)
       setForm(toForm(saved))
       onSaved(saved)
       setNotice('Cambios guardados.')
@@ -223,7 +223,7 @@ function BarFields({ profile, onSaved }: { profile: Profile; onSaved: (next: Pro
 
       {pending && (
         <OwnerPinDialog
-          onConfirmed={() => void save(pending)}
+          onConfirmed={(confirmation) => void save(pending, confirmation)}
           onClose={() => setPending(null)}
           onSessionEnded={() => setSessionEnded(true)}
         />

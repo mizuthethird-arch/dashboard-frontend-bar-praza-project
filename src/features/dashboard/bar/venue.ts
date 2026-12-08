@@ -49,7 +49,7 @@ export type AuditEntry = {
 }
 
 export type PinOutcome =
-  | { ok: true }
+  | { ok: true; confirmation: string }
   | { ok: false; kind: 'wrong'; attemptsLeft: number | null }
   | { ok: false; kind: 'locked'; lockedUntil: Date | null }
   | { ok: false; kind: 'rate-limited' | 'session-ended' | 'forbidden' | 'failed' }
@@ -62,10 +62,10 @@ async function call(path: string, init: RequestInit = {}): Promise<unknown> {
   return response.json().catch(() => undefined)
 }
 
-const patch = (path: string, change: object) =>
+const patch = (path: string, change: object, confirmation: string) =>
   call(path, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Pin-Confirmation': confirmation },
     body: JSON.stringify(change),
   })
 
@@ -101,13 +101,13 @@ function isEntry(row: unknown): row is AuditEntry {
 
 export const loadProfile = async () => toProfile(await call(`${VENUE_PATH}/profile`))
 
-export const saveProfile = async (change: ProfileChange) =>
-  toProfile(await patch(VENUE_PATH, change))
+export const saveProfile = async (change: ProfileChange, confirmation: string) =>
+  toProfile(await patch(VENUE_PATH, change, confirmation))
 
 export const loadSettings = async () => toSettings(await call(`${VENUE_PATH}/settings`))
 
-export const saveSettings = async (change: Partial<Settings>) =>
-  toSettings(await patch(`${VENUE_PATH}/settings`, change))
+export const saveSettings = async (change: Partial<Settings>, confirmation: string) =>
+  toSettings(await patch(`${VENUE_PATH}/settings`, change, confirmation))
 
 /** The latest 100 changes of the bar, newest first. */
 export async function loadAudit(): Promise<AuditEntry[]> {
@@ -140,6 +140,7 @@ export async function confirmPin(pin: string): Promise<PinOutcome> {
     body: JSON.stringify({ pin }),
   })
   if (!(response instanceof Response)) return { ok: false, kind: 'failed' }
-  if (response.status === 204) return { ok: true }
+  const confirmation = response.headers.get('X-Pin-Confirmation')
+  if (response.status === 204 && confirmation) return { ok: true, confirmation }
   return pinRefusal(response.status, await response.json().catch(() => undefined))
 }
