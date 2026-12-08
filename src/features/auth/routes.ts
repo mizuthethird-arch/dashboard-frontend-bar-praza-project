@@ -16,6 +16,9 @@ export const CONSOLE_ROUTE = '/console'
 // The carta screen: categories, dishes, photos, allergens and Hoy en la barra.
 export const CARTA_ROUTE = '/dashboard/carta'
 
+// Opening hours, closures, order rules, pauses, tables, questions and test codes. Signed-in only.
+export const HOURS_ROUTE = '/dashboard/horario'
+
 // The address a password-reset link opens: the token is in its fragment, never in the path.
 export const RESET_ROUTE = '/auth/reset'
 
@@ -54,6 +57,7 @@ export const PIN_NEW_ROUTE = '/staff/pin/new'
 export const PROTECTED_ROUTES = [
   DASHBOARD_ROUTE,
   CARTA_ROUTE,
+  HOURS_ROUTE,
   CONSOLE_ROUTE,
   PIN_NEW_ROUTE,
   SWITCH_ROUTE,
