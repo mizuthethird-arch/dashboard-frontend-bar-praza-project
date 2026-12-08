@@ -31,13 +31,17 @@ export function HoursPage() {
           </h1>
         </div>
         <div className="grid items-start gap-5 xl:grid-cols-2">
-          <WeekCard />
-          <ClosuresCard />
-          <RulesCard />
-          <PausesCard />
-          <TablesCard canEdit={permissions.includes('settings.manage')} />
-          <FaqCard />
-          <DemoCodesCard />
+          <div className="flex min-w-0 flex-col gap-5">
+            <WeekCard />
+            <RulesCard />
+            <TablesCard canEdit={permissions.includes('settings.manage')} />
+            <DemoCodesCard />
+          </div>
+          <div className="flex min-w-0 flex-col gap-5">
+            <ClosuresCard />
+            <PausesCard />
+            <FaqCard />
+          </div>
         </div>
       </main>
     </StaffShell>
