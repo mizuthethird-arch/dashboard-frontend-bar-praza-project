@@ -15,6 +15,7 @@ import {
   CARTA_ROUTE,
   CONSOLE_ROUTE,
   DEVICES_ROUTE,
+  HOURS_ROUTE,
   ROLES_ROUTE,
   TEAM_ROUTE,
   INVITE_ROUTE,
@@ -35,6 +36,7 @@ import { PinNewRoute } from '../features/auth/PinNewRoute'
 import { SwitchRoute } from '../features/auth/SwitchRoute'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { CatalogRoute } from './CatalogRoute'
+import { HoursPage } from '../features/dashboard/hours/HoursPage'
 import { DevicesPage } from '../features/dashboard/devices/DevicesPage'
 import { TeamPage } from '../features/dashboard/team/TeamPage'
 import { RolesPage } from '../features/dashboard/roles/RolesPage'
@@ -50,6 +52,7 @@ import { ProtectedLayout } from './ProtectedLayout'
 const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [DASHBOARD_ROUTE]: <DashboardPage />,
   [CARTA_ROUTE]: <CatalogRoute />,
+  [HOURS_ROUTE]: <HoursPage />,
   [CONSOLE_ROUTE]: <ConsolePage />,
   [PIN_NEW_ROUTE]: <PinNewRoute />,
   [SWITCH_ROUTE]: <SwitchRoute />,

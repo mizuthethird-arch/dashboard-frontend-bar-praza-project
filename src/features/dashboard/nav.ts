@@ -6,6 +6,7 @@ import {
   CONSOLE_ROUTE,
   DASHBOARD_ROUTE,
   DEVICES_ROUTE,
+  HOURS_ROUTE,
   ROLES_ROUTE,
   TEAM_ROUTE,
 } from '../auth/routes'
@@ -57,6 +58,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     section: 'El bar',
     label: 'Horario y pedidos',
     group: 'main',
+    href: HOURS_ROUTE,
     anyOf: ['hours.manage'],
   },
   {

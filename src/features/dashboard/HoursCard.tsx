@@ -1,6 +1,8 @@
+import { HOURS_ROUTE } from '../auth/routes'
 import type { Hours, Settings } from './api/contracts'
 import type { ApiError } from './api/client'
-import { Block, BlockFailure, Inactive, Skeleton } from './blocks'
+import { Block, BlockFailure, Skeleton } from './blocks'
+import { ACTION } from './controls'
 
 /**
  * The ordering hours by day group, and the least time a dish takes to prepare. Each part loads and
@@ -62,10 +64,12 @@ export function HoursCard({
           onRetry={onRetrySettings}
         />
       )}
-      <Inactive
-        label="Editar horario"
-        className="w-full justify-center border-[length:var(--line-hair)] border-ink bg-paper py-3 shadow-block [font:var(--text-price)]"
-      />
+      <a
+        href={HOURS_ROUTE}
+        className={`${ACTION} border-[length:var(--line-hair)] border-ink bg-paper shadow-block`}
+      >
+        Editar horario
+      </a>
     </Block>
   )
 }
