@@ -109,7 +109,7 @@ export function DishTable({
   onToggle: (dish: CartaDish) => void
 }) {
   return (
-    <div className="overflow-x-auto border-[length:var(--line-ui)] border-ink">
+    <div className="relative overflow-x-auto border-[length:var(--line-ui)] border-ink">
       <table className="w-full border-collapse">
         <thead>
           <tr>
