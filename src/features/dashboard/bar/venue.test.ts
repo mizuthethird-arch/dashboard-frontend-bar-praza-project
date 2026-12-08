@@ -10,9 +10,9 @@ import {
 } from './venue'
 import { AUDIT_ENTRY, PROFILE, SETTINGS } from '../../../test/bar-api'
 
-function answer(status: number, body?: unknown) {
+function answer(status: number, body?: unknown, headers?: Record<string, string>) {
   const fetcher = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(
-    async () => new Response(body === undefined ? null : JSON.stringify(body), { status }),
+    async () => new Response(body === undefined ? null : JSON.stringify(body), { status, headers }),
   )
   vi.stubGlobal('fetch', fetcher)
   return fetcher
@@ -74,25 +74,29 @@ describe('reading the bar', () => {
 describe('changing the bar', () => {
   it('sends only the changes with PATCH', async () => {
     const fetcher = answer(200, PROFILE)
-    await saveProfile({ city: 'Vigo' })
+    await saveProfile({ city: 'Vigo' }, 'proof')
     expect(fetcher.mock.calls.at(-1)).toMatchObject([
       '/api/v1/venue',
-      { method: 'PATCH', body: '{"city":"Vigo"}' },
+      {
+        method: 'PATCH',
+        body: '{"city":"Vigo"}',
+        headers: { 'X-Pin-Confirmation': 'proof' },
+      },
     ])
     answer(200, SETTINGS)
-    await expect(saveSettings({ demo_mode: true })).resolves.toEqual(SETTINGS)
+    await expect(saveSettings({ demo_mode: true }, 'proof')).resolves.toEqual(SETTINGS)
   })
 
   it('calls a refused change invalid', async () => {
     answer(422)
-    await expect(saveProfile({ city: 'x' })).rejects.toMatchObject({ kind: 'invalid' })
+    await expect(saveProfile({ city: 'x' }, 'proof')).rejects.toMatchObject({ kind: 'invalid' })
   })
 })
 
 describe('confirming the PIN', () => {
-  it('accepts a 204', async () => {
-    const fetcher = answer(204)
-    await expect(confirmPin('4821')).resolves.toEqual({ ok: true })
+  it('accepts a 204 and keeps its confirmation', async () => {
+    const fetcher = answer(204, undefined, { 'X-Pin-Confirmation': 'proof' })
+    await expect(confirmPin('4821')).resolves.toEqual({ ok: true, confirmation: 'proof' })
     expect(fetcher.mock.calls.at(-1)).toMatchObject([
       '/api/v1/staff/auth/confirm-pin',
       { method: 'POST', body: '{"pin":"4821"}' },
@@ -114,6 +118,11 @@ describe('confirming the PIN', () => {
   ])('reads a %i refusal', async (status, error, expected) => {
     answer(status, { error })
     await expect(confirmPin('4821')).resolves.toEqual({ ok: false, ...expected })
+  })
+
+  it('fails when a 204 brings no confirmation', async () => {
+    answer(204)
+    await expect(confirmPin('4821')).resolves.toEqual({ ok: false, kind: 'failed' })
   })
 
   it('fails without sending a PIN of the wrong shape, or without a server', async () => {

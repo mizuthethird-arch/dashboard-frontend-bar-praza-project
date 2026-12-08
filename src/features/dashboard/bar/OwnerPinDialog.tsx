@@ -32,7 +32,7 @@ export function OwnerPinDialog({
   onClose,
   onSessionEnded,
 }: {
-  onConfirmed: () => void
+  onConfirmed: (confirmation: string) => void
   onClose: () => void
   onSessionEnded: () => void
 }) {
@@ -53,7 +53,7 @@ export function OwnerPinDialog({
     const outcome = await confirmPin(digits)
     setDigits('')
     setBusy(false)
-    if (outcome.ok) onConfirmed()
+    if (outcome.ok) onConfirmed(outcome.confirmation)
     else if (outcome.kind === 'session-ended') onSessionEnded()
     else setRefused(outcome)
   }

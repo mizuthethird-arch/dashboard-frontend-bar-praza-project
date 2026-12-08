@@ -51,7 +51,8 @@ export function stubBarApi(overrides: Record<string, Answer> = {}) {
     'GET /api/v1/venue/settings': json(SETTINGS),
     'PATCH /api/v1/venue/settings': json({ ...SETTINGS, demo_mode: true }),
     'GET /api/v1/venue/audit?limit=100': json({ entries: [AUDIT_ENTRY] }),
-    'POST /api/v1/staff/auth/confirm-pin': () => new Response(null, { status: 204 }),
+    'POST /api/v1/staff/auth/confirm-pin': () =>
+      new Response(null, { status: 204, headers: { 'X-Pin-Confirmation': 'proof' } }),
     ...overrides,
   }
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
