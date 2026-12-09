@@ -8,12 +8,19 @@ export const RECONNECT_BASE_MS = 1000
 export const RECONNECT_MAX_MS = 30_000
 
 export type StreamEvent = {
-  type: 'order.created' | 'order.status_changed' | 'menu.availability' | 'venue.status' | 'resync'
+  type:
+    | 'order.created'
+    | 'order.status_changed'
+    | 'order.items_sent'
+    | 'menu.availability'
+    | 'venue.status'
+    | 'resync'
 }
 
 const EVENT_TYPES: readonly string[] = [
   'order.created',
   'order.status_changed',
+  'order.items_sent',
   'menu.availability',
   'venue.status',
   'resync',
@@ -24,20 +31,23 @@ export function reconnectDelay(attempt: number): number {
   return Math.min(RECONNECT_BASE_MS * 2 ** attempt, RECONNECT_MAX_MS)
 }
 
-function readEvent(data: unknown): StreamEvent | undefined {
+type RawMessage = { type?: unknown; at?: unknown }
+
+function parse(data: unknown): RawMessage | undefined {
   if (typeof data !== 'string') return undefined
   try {
     const message: unknown = JSON.parse(data)
-    const type =
-      typeof message === 'object' && message !== null
-        ? (message as { type?: unknown }).type
-        : undefined
-    return typeof type === 'string' && EVENT_TYPES.includes(type)
-      ? ({ type } as StreamEvent)
-      : undefined
+    return typeof message === 'object' && message !== null ? (message as RawMessage) : undefined
   } catch {
     return undefined
   }
+}
+
+function readEvent(message: RawMessage | undefined): StreamEvent | undefined {
+  const type = message?.type
+  return typeof type === 'string' && EVENT_TYPES.includes(type)
+    ? ({ type } as StreamEvent)
+    : undefined
 }
 
 /** The address of the stream on this page's host, with the WebSocket scheme. */
@@ -49,7 +59,6 @@ export function defaultStreamUrl(): string {
 
 type SocketLike = {
   close: () => void
-  onopen: ((event: Event) => void) | null
   onmessage: ((event: MessageEvent) => void) | null
   onclose: ((event: CloseEvent) => void) | null
 }
@@ -62,7 +71,10 @@ export type StreamOptions = {
   SocketImpl?: SocketConstructor
 }
 
-/** Opens the stream and returns the stop. A stopped stream never reconnects. */
+/**
+ * Opens the stream and returns the stop. A stopped stream never reconnects. A reopened stream sends
+ * the time of the last message it got; the server answers with a resync so the page reloads.
+ */
 export function connectConsoleStream({
   url,
   onEvent,
@@ -73,7 +85,7 @@ export function connectConsoleStream({
   let timer: ReturnType<typeof setTimeout> | undefined
   let attempt = 0
   let stopped = false
-  let dropped = false
+  let since: string | null = null
 
   const schedule = () => {
     timer = setTimeout(() => {
@@ -84,21 +96,20 @@ export function connectConsoleStream({
   }
 
   const open = () => {
-    const next = new SocketImpl(address)
+    const next = new SocketImpl(
+      since === null ? address : `${address}?since=${encodeURIComponent(since)}`,
+    )
     socket = next
-    next.onopen = () => {
-      /** Events sent while the feed was down are gone, so a reopened feed asks the page to reload. */
-      if (dropped) onEvent({ type: 'resync' })
-      dropped = false
-    }
     next.onmessage = (message) => {
       attempt = 0
-      const event = readEvent(message.data)
+      const parsed = parse(message.data)
+      if (typeof parsed?.at === 'string') since = parsed.at
+      const event = readEvent(parsed)
       if (event) onEvent(event)
     }
     next.onclose = () => {
       socket = null
-      dropped = true
+      since ??= new Date().toISOString()
       if (!stopped) schedule()
     }
   }
