@@ -28,6 +28,9 @@ const DONE: Record<EventStatus, string> = {
   published: 'Evento publicado. Ya aparece en la agenda de la web.',
 }
 
+/** The public site, where published events show. Vite reads VITE_PUBLIC_SITE_URL at build time. */
+const PUBLIC_SITE = import.meta.env.VITE_PUBLIC_SITE_URL ?? 'https://pedir.bp.localhost'
+
 const CHIP = 'min-h-11 border-2 border-ink px-3 [font:var(--text-small)]'
 
 function Chips<T extends string>({
@@ -112,7 +115,7 @@ function Agenda({ initial }: { initial: AgendaEvent[] }) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <a href="/agenda" target="_blank" rel="noopener" className={SECONDARY}>
+        <a href={`${PUBLIC_SITE}/agenda`} target="_blank" rel="noopener" className={SECONDARY}>
           Ver en la web
         </a>
         <button type="button" onClick={() => setEditing('new')} className={PRIMARY}>
