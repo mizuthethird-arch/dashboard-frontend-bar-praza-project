@@ -54,6 +54,9 @@ export const AUDIT_ROUTE = '/ajustes/auditoria'
 export const AGENDA_ROUTE = '/contenido/agenda'
 export const HISTORIA_ROUTE = '/contenido/historia'
 
+// The customers who order at the bar, with masked phones. Signed-in only.
+export const CUSTOMERS_ROUTE = '/clientes'
+
 // The screen where a visitor sets their PIN: the first time, after a forgot-PIN link, or from the menu.
 export const PIN_NEW_ROUTE = '/staff/pin/new'
 
@@ -73,4 +76,5 @@ export const PROTECTED_ROUTES = [
   AUDIT_ROUTE,
   AGENDA_ROUTE,
   HISTORIA_ROUTE,
+  CUSTOMERS_ROUTE,
 ] as const
