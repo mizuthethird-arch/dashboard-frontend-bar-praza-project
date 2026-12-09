@@ -97,6 +97,7 @@ describe('[SEC] REQ-SECRET: no secrets are committed', () => {
     'VITE_API_MOCK',
     'VITE_GOOGLE_CLIENT_ID',
     'VITE_GOOGLE_AUTHORIZE_URL',
+    'VITE_PUBLIC_SITE_URL',
   ]
   const otherEnvRead = new RegExp(`import\\.meta\\.env\\.(?!(?:${CLIENT_ENV.join('|')})\\b)\\w+`)
 
