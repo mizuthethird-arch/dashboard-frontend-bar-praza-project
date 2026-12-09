@@ -38,6 +38,7 @@ function topicsFor(event: StreamEvent): Topic[] {
   switch (event.type) {
     case 'order.created':
     case 'order.status_changed':
+    case 'order.items_sent':
       return ['today', 'orders']
     case 'venue.status':
       return ['status']

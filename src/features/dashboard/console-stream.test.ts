@@ -39,7 +39,7 @@ afterEach(() => {
 })
 
 describe('the console stream', () => {
-  it('passes the four known events on and nothing else', () => {
+  it('passes the known events on and nothing else', () => {
     const received: StreamEvent[] = []
     const stop = connectConsoleStream({
       url: 'wss://example.test/api/v1/console/stream',
@@ -52,6 +52,7 @@ describe('the console stream', () => {
     socket.receive({ type: 'order.status_changed' })
     socket.receive({ type: 'menu.availability' })
     socket.receive({ type: 'venue.status' })
+    socket.receive({ type: 'order.items_sent' })
     socket.receive({ type: 'session.revoked' })
     socket.receive({ type: '__proto__' })
     socket.receive({ nothing: true })
@@ -61,6 +62,7 @@ describe('the console stream', () => {
       { type: 'order.status_changed' },
       { type: 'menu.availability' },
       { type: 'venue.status' },
+      { type: 'order.items_sent' },
     ])
     stop()
   })
@@ -137,7 +139,7 @@ describe('the console stream', () => {
     stop()
   })
 
-  it('asks for a reload when it opens again after a drop, not the first time', () => {
+  it('reopens with the time of the last message, so the server answers with a reload hint', () => {
     vi.useFakeTimers()
     const received: StreamEvent[] = []
     const stop = connectConsoleStream({
@@ -145,16 +147,33 @@ describe('the console stream', () => {
       onEvent: (event) => received.push(event),
       SocketImpl,
     })
-    FakeSocket.instances[0].onopen?.()
-    expect(received).toEqual([])
+    expect(FakeSocket.instances[0].url).toBe('wss://example.test/s')
+    FakeSocket.instances[0].receive({ type: 'venue.status', at: '2026-12-09T10:00:00.000Z' })
 
     FakeSocket.instances[0].drop()
     vi.advanceTimersByTime(reconnectDelay(0))
-    FakeSocket.instances[1].onopen?.()
-    FakeSocket.instances[1].onopen?.()
+    expect(FakeSocket.instances[1].url).toBe(
+      'wss://example.test/s?since=2026-12-09T10%3A00%3A00.000Z',
+    )
     FakeSocket.instances[1].receive({ type: 'resync' })
 
-    expect(received).toEqual([{ type: 'resync' }, { type: 'resync' }])
+    expect(received).toEqual([{ type: 'venue.status' }, { type: 'resync' }])
+    stop()
+  })
+
+  it('reopens with the time of the drop when no message came before it', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-09T11:00:00.000Z'))
+    const stop = connectConsoleStream({
+      url: 'wss://example.test/s',
+      onEvent: () => {},
+      SocketImpl,
+    })
+    FakeSocket.instances[0].drop()
+    vi.advanceTimersByTime(reconnectDelay(0))
+    expect(FakeSocket.instances[1].url).toBe(
+      'wss://example.test/s?since=2026-12-09T11%3A00%3A00.000Z',
+    )
     stop()
   })
 

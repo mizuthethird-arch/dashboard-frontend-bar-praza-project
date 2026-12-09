@@ -260,6 +260,7 @@ describe('the live events', () => {
     act(() => {
       h.emit({ type: 'order.created' })
       h.emit({ type: 'order.status_changed' })
+      h.emit({ type: 'order.items_sent' })
       h.emit({ type: 'order.created' })
     })
     await act(async () => {

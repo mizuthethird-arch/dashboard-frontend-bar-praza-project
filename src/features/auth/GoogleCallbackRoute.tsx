@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useLoaderData, useNavigate } from 'react-router'
 import { RATE_LIMIT_MESSAGE, UNAVAILABLE_MESSAGE } from './api'
 import { announceAuthEvent, dropHeldMove } from './auth-sync'
@@ -58,7 +58,8 @@ export function GoogleCallbackRoute() {
     void finishGoogleSignIn(params, takeAttempt()).then(settle)
   }, [params, navigate])
 
-  useEffect(() => {
+  /** Focus moves before the screen paints, so the failure heading is never shown without it. */
+  useLayoutEffect(() => {
     if (failure !== null) headingRef.current?.focus()
   }, [failure])
 
