@@ -50,6 +50,10 @@ export const BAR_ORDERS_ROUTE = '/ajustes/pedidos'
 // The settings page that lists who changed what in the bar. Signed-in only.
 export const AUDIT_ROUTE = '/ajustes/auditoria'
 
+// The content pages of the panel: the agenda of events and the Historia page. Signed-in only.
+export const AGENDA_ROUTE = '/contenido/agenda'
+export const HISTORIA_ROUTE = '/contenido/historia'
+
 // The screen where a visitor sets their PIN: the first time, after a forgot-PIN link, or from the menu.
 export const PIN_NEW_ROUTE = '/staff/pin/new'
 
@@ -67,4 +71,6 @@ export const PROTECTED_ROUTES = [
   BAR_ROUTE,
   BAR_ORDERS_ROUTE,
   AUDIT_ROUTE,
+  AGENDA_ROUTE,
+  HISTORIA_ROUTE,
 ] as const

@@ -1,4 +1,5 @@
 import {
+  AGENDA_ROUTE,
   AUDIT_ROUTE,
   BAR_ORDERS_ROUTE,
   BAR_ROUTE,
@@ -6,6 +7,7 @@ import {
   CONSOLE_ROUTE,
   DASHBOARD_ROUTE,
   DEVICES_ROUTE,
+  HISTORIA_ROUTE,
   HOURS_ROUTE,
   ROLES_ROUTE,
   TEAM_ROUTE,
@@ -21,7 +23,7 @@ export type NavItem = {
   label: string
   group: 'main' | 'bar'
   /** The caption of the group of items it sits under in the main list. */
-  section?: 'Hoy' | 'Carta y almacén' | 'El bar'
+  section?: 'Hoy' | 'Carta y almacén' | 'El bar' | 'Contenido'
   href?: string
   /** The pages this item is the current one on, when they are more than its href. */
   pages?: readonly string[]
@@ -86,6 +88,22 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: TEAM_ROUTE,
     pages: [TEAM_ROUTE, ROLES_ROUTE, DEVICES_ROUTE, AUDIT_ROUTE],
     anyOf: ['staff.manage', 'settings.manage'],
+  },
+  {
+    key: 'agenda',
+    section: 'Contenido',
+    label: 'Agenda',
+    group: 'main',
+    href: AGENDA_ROUTE,
+    anyOf: ['content.manage'],
+  },
+  {
+    key: 'historia',
+    section: 'Contenido',
+    label: 'Página Historia',
+    group: 'main',
+    href: HISTORIA_ROUTE,
+    anyOf: ['content.manage'],
   },
   {
     key: 'console',

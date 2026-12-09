@@ -9,12 +9,14 @@ import { googleCallbackLoader } from '../features/auth/google-callback'
 import { magicLinkLoader } from '../features/auth/magic-route'
 import type { ReactNode } from 'react'
 import {
+  AGENDA_ROUTE,
   AUDIT_ROUTE,
   BAR_ORDERS_ROUTE,
   BAR_ROUTE,
   CARTA_ROUTE,
   CONSOLE_ROUTE,
   DEVICES_ROUTE,
+  HISTORIA_ROUTE,
   HOURS_ROUTE,
   ROLES_ROUTE,
   TEAM_ROUTE,
@@ -43,6 +45,8 @@ import { RolesPage } from '../features/dashboard/roles/RolesPage'
 import { AuditPage } from '../features/dashboard/bar/AuditPage'
 import { BarDataPage } from '../features/dashboard/bar/BarDataPage'
 import { BarOrdersPage } from '../features/dashboard/bar/BarOrdersPage'
+import { AgendaPage } from '../features/dashboard/content/AgendaPage'
+import { HistoriaPage } from '../features/dashboard/content/HistoriaPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
 /**
@@ -62,6 +66,8 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [BAR_ROUTE]: <BarDataPage />,
   [BAR_ORDERS_ROUTE]: <BarOrdersPage />,
   [AUDIT_ROUTE]: <AuditPage />,
+  [AGENDA_ROUTE]: <AgendaPage />,
+  [HISTORIA_ROUTE]: <HistoriaPage />,
 }
 
 export const routes: RouteObject[] = [

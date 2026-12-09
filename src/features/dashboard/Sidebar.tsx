@@ -5,7 +5,7 @@ import { NavIcon } from './nav-icons'
 import { roleLabel, visibleNav, type NavItem } from './nav'
 import type { Me } from './api/contracts'
 
-const SECTIONS = ['Hoy', 'Carta y almacén', 'El bar'] as const
+const SECTIONS = ['Hoy', 'Carta y almacén', 'El bar', 'Contenido'] as const
 
 const LOGO = `${import.meta.env.BASE_URL}brand/logo-praza.png`
 
