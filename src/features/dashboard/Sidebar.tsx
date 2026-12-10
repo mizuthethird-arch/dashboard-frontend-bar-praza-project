@@ -1,4 +1,5 @@
 import { CONTROL } from '../auth/controls'
+import { ThemeToggle } from '../theme/ThemeToggle'
 import { DASHBOARD_ROUTE } from '../auth/routes'
 import { Inactive } from './blocks'
 import { NavIcon } from './nav-icons'
@@ -117,13 +118,16 @@ export function Sidebar({
             Reintentar
           </button>
         )}
-        <button
-          type="button"
-          onClick={onLogout}
-          className={`${CONTROL} mt-2 border-[length:var(--line-hair)] border-on-band bg-transparent text-on-band`}
-        >
-          Cerrar sesión
-        </button>
+        <div className="mt-2 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onLogout}
+            className={`${CONTROL} flex-1 border-[length:var(--line-hair)] border-on-band bg-transparent text-on-band`}
+          >
+            Cerrar sesión
+          </button>
+          <ThemeToggle />
+        </div>
       </div>
     </aside>
   )

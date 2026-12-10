@@ -96,10 +96,10 @@ describe('the phone frame of the signed-in pages', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Menú' }))
   })
 
-  it('keeps Tab inside the open menu: from its last control it returns to the first', () => {
+  it('keeps Tab inside the open menu: from its last control, the theme toggle, it returns to the first', () => {
     renderShell(true)
     fireEvent.click(screen.getByRole('button', { name: 'Menú' }))
-    const last = screen.getByRole('button', { name: 'Cerrar sesión' })
+    const last = screen.getByRole('button', { name: /Activar modo/ })
     last.focus()
 
     fireEvent.keyDown(screen.getByRole('dialog', { name: 'Menú principal' }), { key: 'Tab' })
@@ -235,7 +235,7 @@ describe('the phone menu drawer', () => {
 
     fireEvent.keyDown(menu() as HTMLElement, { key: 'Tab', shiftKey: true })
 
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Activar modo/ }))
   })
 })
 
