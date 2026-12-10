@@ -44,7 +44,8 @@ describe('[SEC] REQ-contracts: the API answers are checked at the boundary', () 
   })
 
   it('treats a report without the WhatsApp tally as pending', () => {
-    const { app_vs_whatsapp: _, ...withoutTally } = REPORT
+    const withoutTally: Record<string, unknown> = { ...REPORT }
+    delete withoutTally.app_vs_whatsapp
 
     expect(parseReportsToday(withoutTally).appVsWhatsapp).toEqual({
       status: 'pending',

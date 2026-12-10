@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 import { KpiCards } from './KpiCards'
 import type { ReportsToday } from './api/contracts'
 
@@ -14,6 +14,8 @@ const TODAY: ReportsToday = {
 }
 
 describe('the KPI cards on services', () => {
+  afterEach(cleanup)
+
   it('always says the app sales are charged at the bar', () => {
     render(<KpiCards today={TODAY} error={undefined} onRetry={() => {}} />)
 
@@ -29,7 +31,8 @@ describe('the KPI cards on services', () => {
       />,
     )
 
-    expect(screen.getByText('—')).toBeTruthy()
-    expect(screen.getByText('0 pedidos')).toBeTruthy()
+    const ticket = within(screen.getByRole('region', { name: 'Ticket medio' }))
+    expect(ticket.getByText('—')).toBeTruthy()
+    expect(ticket.getByText('0 pedidos')).toBeTruthy()
   })
 })

@@ -168,7 +168,8 @@ export function parseReportsToday(body: unknown): ReportsToday {
     orders: {
       total,
       new: count(orders.new, 'orders.new'),
-      inProgress: count(orders.in_progress, 'orders.in_progress'),
+      inProgress:
+        count(orders.in_progress, 'orders.in_progress') + count(orders.ready, 'orders.ready'),
     },
     appSalesCents: count(root.app_sales_cents, 'app_sales_cents'),
     avgTicketCents: average === null ? null : count(average, 'average_ticket_cents'),
