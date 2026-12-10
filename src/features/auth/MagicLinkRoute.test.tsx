@@ -14,6 +14,9 @@ const json = (status: number, body?: unknown) =>
 const profile = (role: string) => ({
   user: { id: 'u1', email: 'ana@praza.es', displayName: 'Ana Ruiz' },
   staff: { id: 's1', venueId: 'v1', role },
+  staff_id: 's1',
+  display_name: 'Ana Ruiz',
+  role,
 })
 
 const UNAVAILABLE = 'No pudimos conectar con el servidor. Inténtalo de nuevo en unos minutos.'

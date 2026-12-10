@@ -8,7 +8,13 @@ import { StaffShell } from './StaffShell'
 import type { Me } from './api/contracts'
 import type { Resource } from './use-resource'
 
-const ME: Me = { displayName: 'Ana Ruiz', role: 'owner', permissions: ['staff.manage'] }
+const ME: Me = {
+  staffId: 'staff-1',
+  hasPin: true,
+  displayName: 'Ana Ruiz',
+  role: 'owner',
+  permissions: ['staff.manage'],
+}
 const LOADED: Resource<Me> = {
   data: ME,
   error: undefined,

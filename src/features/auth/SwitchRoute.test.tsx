@@ -29,6 +29,9 @@ const json = (status: number, body?: unknown) =>
 const session = (role: string) => ({
   user: { id: 'u-iria', email: 'iria@praza.es', displayName: 'Iria' },
   staff: { id: 's-iria', venueId: 'v1', role },
+  staff_id: 's-iria',
+  display_name: 'Iria',
+  role,
 })
 
 const PEOPLE_BODY = {

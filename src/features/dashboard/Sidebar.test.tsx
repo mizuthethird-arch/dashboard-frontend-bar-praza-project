@@ -8,8 +8,16 @@ import { DASHBOARD_ROUTE, DEVICES_ROUTE, TEAM_ROUTE } from '../auth/routes'
 
 afterEach(cleanup)
 
-const OWNER = { displayName: 'Ana Ruiz', role: 'owner', permissions: ALL_PERMISSIONS }
+const OWNER = {
+  staffId: 'staff-owner',
+  hasPin: true,
+  displayName: 'Ana Ruiz',
+  role: 'owner',
+  permissions: ALL_PERMISSIONS,
+}
 const FLOOR = {
+  staffId: 'staff-floor',
+  hasPin: true,
   displayName: 'Lucía Pérez',
   role: 'floor',
   permissions: [
@@ -21,6 +29,8 @@ const FLOOR = {
   ],
 }
 const KITCHEN = {
+  staffId: 'staff-kitchen',
+  hasPin: true,
   displayName: 'Iria Vidal',
   role: 'kitchen',
   permissions: ['orders.view', 'products.soldout', 'console.status'],

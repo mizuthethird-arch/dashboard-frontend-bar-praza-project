@@ -282,6 +282,7 @@ export function createMockServer(options: MockOptions = {}) {
     if (method === 'GET' && at === '/api/v1/venue/settings') return json({ min_prep_minutes: 20 })
     if (method === 'GET' && at === '/api/v1/staff/auth/me') {
       return json({
+        staff_id: 'staff-demo',
         display_name: options.displayName ?? 'Ana Ruiz',
         role: options.role ?? 'owner',
         permissions: [...permissions],

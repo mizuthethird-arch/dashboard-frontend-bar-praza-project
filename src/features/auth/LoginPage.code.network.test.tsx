@@ -23,6 +23,9 @@ const UNAVAILABLE = 'No pudimos conectar con el servidor. Inténtalo de nuevo en
 const profile = (role: string) => ({
   user: { id: 'u1', email: 'ana@praza.es', displayName: 'Ana Ruiz' },
   staff: { id: 's1', venueId: 'v1', role },
+  staff_id: 's1',
+  display_name: 'Ana Ruiz',
+  role,
 })
 
 // The request is accepted; the code call fails the connection; /me answers as the test says.

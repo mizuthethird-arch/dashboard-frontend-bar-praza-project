@@ -1,4 +1,4 @@
-import { toSession } from './api'
+import { readMe } from '../../shared/api/me'
 import { AUTH_CHANNEL } from './cross-tab'
 import { send } from '../../shared/api/http'
 import { homeFor } from './magic-route'
@@ -91,8 +91,8 @@ async function readSessionCheck(): Promise<SessionCheck> {
   if (response.status === 401) return { kind: 'out' }
   if (response.status === 403) return { kind: 'no-access' }
   if (response.status !== 200) return { kind: 'unknown' }
-  const session = await response.json().then(toSession, () => undefined)
-  return session ? { kind: 'in', role: session.staff.role } : { kind: 'unknown' }
+  const me = await response.json().then(readMe, () => undefined)
+  return me ? { kind: 'in', role: me.role } : { kind: 'unknown' }
 }
 
 /**

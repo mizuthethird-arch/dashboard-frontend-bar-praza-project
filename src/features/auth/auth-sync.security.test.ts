@@ -78,6 +78,9 @@ function jsonResponse(body: unknown, status = 200) {
 const SESSION_BODY = {
   user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Encargado Test' },
   staff: { id: 's-1', venueId: 'v-1', role: 'encargado' },
+  staff_id: 's-1',
+  display_name: 'Encargado Test',
+  role: 'encargado',
 }
 
 beforeEach(() => {

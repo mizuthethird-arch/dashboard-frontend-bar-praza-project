@@ -66,7 +66,7 @@ export type OrdersPage = { items: OrderRow[]; nextCursor: string | null }
 export type ProductsPage = { categories: Category[]; items: Product[] }
 export type Hours = { groups: { label: string; text: string }[] }
 export type Settings = { minPrepMinutes: number }
-export type Me = { displayName: string; role: string; permissions: readonly string[] }
+export { parseMe, type Me } from '../../../shared/api/me'
 
 const NAME_MAX = 120
 const TEXT_MAX = 200
@@ -291,11 +291,3 @@ export function parseSettings(body: unknown): Settings {
   return { minPrepMinutes: count(root.min_prep_minutes, 'min_prep_minutes') }
 }
 
-export function parseMe(body: unknown): Me {
-  const root = record(body, 'me')
-  return {
-    displayName: text(root.display_name, 'display_name', NAME_MAX),
-    role: text(root.role, 'role', 32),
-    permissions: strings(root.permissions ?? [], 'permissions'),
-  }
-}

@@ -2,7 +2,7 @@ import { redirect } from 'react-router'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE, PIN_NEW_ROUTE } from './routes'
 import { readDevice } from './device'
 import { send } from '../../shared/api/http'
-import { toSession, type StaffSession } from './api'
+import { readMe, type Me } from '../../shared/api/me'
 
 // The staff session is the httpOnly cookies the API sets. The page cannot read them, so it
 // asks the API: GET /me is the only source of truth for whether the visitor is signed in.
@@ -17,14 +17,10 @@ export async function isSignedIn(): Promise<boolean> {
 
 // The visitor's profile when /me says they are signed in, or null. Used where the role decides
 // where the visitor goes next.
-export async function readSession(): Promise<StaffSession | null> {
+export async function readSession(): Promise<Me | null> {
   const response = await send('/me')
   if (response?.status !== 200) return null
-  try {
-    return toSession(await response.json()) ?? null
-  } catch {
-    return null
-  }
+  return (await response.json().then(readMe, () => undefined)) ?? null
 }
 
 // Route loader for every protected route. It runs on every navigation, including Back and
@@ -40,12 +36,8 @@ export async function requireSession(args?: { request?: Request }) {
 
 // True only when /me says the visitor has no PIN. A body that does not say is not a no.
 async function hasNoPin(response: Response): Promise<boolean> {
-  try {
-    const body = (await response.json()) as { has_pin?: unknown }
-    return body?.has_pin === false
-  } catch {
-    return false
-  }
+  const me = await response.json().then(readMe, () => undefined)
+  return me?.hasPin === false
 }
 
 // Route loader for the login page: a signed-in visitor is sent on to the dashboard.
