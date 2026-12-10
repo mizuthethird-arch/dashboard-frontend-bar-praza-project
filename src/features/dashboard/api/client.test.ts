@@ -4,12 +4,10 @@ import { ApiError, createDashboardApi } from './client'
 
 const REPORT = {
   business_date: '2026-10-19',
-  is_demo: false,
-  orders: { total: 0, new: 0, in_progress: 0 },
+  orders: { total: 0, new: 0, in_progress: 0, ready: 0, collected: 0, cancelled: 0 },
   app_sales_cents: 0,
-  payment_note: null,
-  avg_ticket_cents: 0,
-  avg_ticket_orders: 0,
+  revenue_cents: 0,
+  average_ticket_cents: 0,
   app_vs_whatsapp: { status: 'pending', days_counted: 0, days_required: 7, app_pct: null },
 }
 
