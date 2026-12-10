@@ -17,7 +17,7 @@ import {
   type VenueStatus,
 } from './contracts'
 import { ApiError } from '../../../shared/api/errors'
-import { createMockServer, type Transport } from './mock'
+import { createMockServer, DEMO_NOW, type Transport } from './mock'
 
 export type { Transport } from './mock'
 export { ApiError, type ApiErrorKind } from '../../../shared/api/errors'
@@ -68,11 +68,12 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' }
 
 /**
  * The dashboard's calls. "live" goes to the staff API; "mock" answers from the demo day in memory,
- * through the same parsers. A transport can be given to stand in for the network.
+ * through the same parsers, on the demo day's clock. A transport can be given to stand in for the network.
  */
 export function createDashboardApi(
   mode: 'live' | 'mock',
   transport: Transport = mode === 'mock' ? createMockServer().fetch : liveTransport,
+  now: () => number = mode === 'mock' ? () => DEMO_NOW : Date.now,
 ): DashboardApi {
   return {
     today: () => read(transport, '/api/v1/reports/today', parseReportsToday),
@@ -84,7 +85,8 @@ export function createDashboardApi(
         body: JSON.stringify({ duration }),
       }),
     resume: () => read(transport, '/api/v1/venue/pause', parseVenueStatus, { method: 'DELETE' }),
-    orders: () => read(transport, '/api/v1/orders?period=today&limit=5', parseOrders),
+    orders: () =>
+      read(transport, '/api/v1/orders?period=today&limit=5', (body) => parseOrders(body, now())),
     products: (category) =>
       read(
         transport,

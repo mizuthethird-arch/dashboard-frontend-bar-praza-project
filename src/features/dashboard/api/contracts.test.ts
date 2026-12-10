@@ -166,11 +166,14 @@ describe('[SEC] REQ-contracts: the API answers are checked at the boundary', () 
     expect(order.status).toBe('open')
   })
 
-  it.each(['open', 'paid', 'cancelled', 'collected', 'ready', 'new'])('accepts status %s', (status) => {
-    expect(parseOrders({ data: [{ ...ROW, status }], next_cursor: null }, NOW).items[0].status).toBe(
-      status,
-    )
-  })
+  it.each(['open', 'paid', 'cancelled', 'collected', 'ready', 'new'])(
+    'accepts status %s',
+    (status) => {
+      expect(
+        parseOrders({ data: [{ ...ROW, status }], next_cursor: null }, NOW).items[0].status,
+      ).toBe(status)
+    },
+  )
 
   it('refuses an order status the page has no badge for', () => {
     expect(() =>

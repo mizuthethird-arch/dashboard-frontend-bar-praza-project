@@ -11,13 +11,21 @@ const STATUS: Record<OrderStatus, { label: string; className: string }> = {
   },
   ready: { label: 'LISTO', className: 'bg-olive text-paper' },
   collected: { label: 'Recogido', className: 'text-ink-muted' },
+  open: {
+    label: 'ABIERTO',
+    className: 'border-[length:var(--line-hair)] border-ink text-ink',
+  },
+  paid: { label: 'Pagado', className: 'text-ink-muted' },
+  cancelled: { label: 'Cancelado', className: 'text-vino' },
 }
+
+const PLAIN: readonly OrderStatus[] = ['collected', 'paid', 'cancelled']
 
 const COLUMNS = ['Nº', 'Cliente', 'Recogida', 'Artículos', 'Total', 'Estado'] as const
 
 function Badge({ status }: { status: OrderStatus }) {
   const { label, className } = STATUS[status]
-  if (status === 'collected') return <span className={className}>{label}</span>
+  if (PLAIN.includes(status)) return <span className={className}>{label}</span>
   return (
     <span
       className={`inline-block px-2 py-1 [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase ${className}`}
@@ -28,6 +36,7 @@ function Badge({ status }: { status: OrderStatus }) {
 }
 
 function Pickup({ order }: { order: OrderRow }) {
+  if (order.pickupAt === null) return <span>Sin hora</span>
   const time = hourMinute(order.pickupAt)
   if (!order.isLate) return <span>{time}</span>
   return (
@@ -105,7 +114,9 @@ export function OrdersToday({
                 >
                   #{order.number}
                 </th>
-                <td className="min-w-0 truncate xl:table-cell xl:py-3">{order.customerName}</td>
+                <td className="min-w-0 truncate xl:table-cell xl:py-3">
+                  {order.customerName ?? 'Sin nombre'}
+                </td>
                 <td className="basis-full text-ink-muted xl:table-cell xl:basis-auto xl:py-3 xl:text-ink">
                   <Pickup order={order} />
                 </td>
