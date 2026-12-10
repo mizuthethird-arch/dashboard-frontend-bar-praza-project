@@ -34,10 +34,11 @@ describe('[SEC] REQ-contracts: the API answers are checked at the boundary', () 
   it('counts the billed orders without the cancelled ones and keeps a null average ticket', () => {
     const parsed = parseReportsToday({
       ...REPORT,
-      orders: { ...REPORT.orders, total: 6, cancelled: 2 },
+      orders: { ...REPORT.orders, total: 6, in_progress: 1, ready: 2, cancelled: 2 },
       average_ticket_cents: null,
     })
 
+    expect(parsed.orders.inProgress).toBe(3)
     expect(parsed.avgTicketOrders).toBe(4)
     expect(parsed.avgTicketCents).toBeNull()
   })
