@@ -12,12 +12,10 @@ import {
 
 const REPORT = {
   business_date: '2026-10-19',
-  is_demo: true,
-  orders: { total: 5, new: 2, in_progress: 2 },
+  orders: { total: 5, new: 2, in_progress: 2, ready: 0, collected: 0, cancelled: 0 },
   app_sales_cents: 7150,
-  payment_note: 'at_pickup',
-  avg_ticket_cents: 1430,
-  avg_ticket_orders: 5,
+  revenue_cents: 0,
+  average_ticket_cents: 1430,
   app_vs_whatsapp: { status: 'pending', days_counted: 3, days_required: 7, app_pct: null },
 }
 
@@ -25,14 +23,43 @@ describe('[SEC] REQ-contracts: the API answers are checked at the boundary', () 
   it('reads the reports answer into typed fields', () => {
     expect(parseReportsToday(REPORT)).toEqual({
       businessDate: '2026-10-19',
-      isDemo: true,
       orders: { total: 5, new: 2, inProgress: 2 },
       appSalesCents: 7150,
-      paymentNote: 'at_pickup',
       avgTicketCents: 1430,
       avgTicketOrders: 5,
       appVsWhatsapp: { status: 'pending', daysCounted: 3, daysRequired: 7, appPct: null },
     })
+  })
+
+  it('counts the billed orders without the cancelled ones and keeps a null average ticket', () => {
+    const parsed = parseReportsToday({
+      ...REPORT,
+      orders: { ...REPORT.orders, total: 6, in_progress: 1, ready: 2, cancelled: 2 },
+      average_ticket_cents: null,
+    })
+
+    expect(parsed.orders.inProgress).toBe(3)
+    expect(parsed.avgTicketOrders).toBe(4)
+    expect(parsed.avgTicketCents).toBeNull()
+  })
+
+  it('treats a report without the WhatsApp tally as pending', () => {
+    const withoutTally: Record<string, unknown> = { ...REPORT }
+    delete withoutTally.app_vs_whatsapp
+
+    expect(parseReportsToday(withoutTally).appVsWhatsapp).toEqual({
+      status: 'pending',
+      daysCounted: 0,
+      daysRequired: 7,
+      appPct: null,
+    })
+  })
+
+  it('refuses more cancelled orders than orders', () => {
+    expect(() =>
+      parseReportsToday({ ...REPORT, orders: { ...REPORT.orders, total: 1, cancelled: 2 } }),
+    ).toThrow(ContractError)
+    expect(() => parseReportsToday({ ...REPORT, average_ticket_cents: -5 })).toThrow(ContractError)
   })
 
   it('drops fields the page does not know', () => {
@@ -205,12 +232,10 @@ describe('[SEC] REQ-contracts: the share of the app and the venue status', () =>
   it('reads a counted WhatsApp week with its percentage, and a venue with no close time', () => {
     const report = parseReportsToday({
       business_date: '2026-10-19',
-      is_demo: false,
-      orders: { total: 0, new: 0, in_progress: 0 },
+      orders: { total: 0, new: 0, in_progress: 0, ready: 0, collected: 0, cancelled: 0 },
       app_sales_cents: 0,
-      payment_note: null,
-      avg_ticket_cents: 0,
-      avg_ticket_orders: 0,
+      revenue_cents: 0,
+      average_ticket_cents: 0,
       app_vs_whatsapp: { status: 'ready', days_counted: 7, days_required: 7, app_pct: 42 },
     })
     expect(report.appVsWhatsapp).toEqual({
@@ -280,12 +305,10 @@ describe('[SEC] REQ-contracts: calendar edges', () => {
   it('refuses a month that does not exist, a date with no day, and a number for a date', () => {
     const report = {
       business_date: '2026-13-01',
-      is_demo: false,
-      orders: { total: 0, new: 0, in_progress: 0 },
+      orders: { total: 0, new: 0, in_progress: 0, ready: 0, collected: 0, cancelled: 0 },
       app_sales_cents: 0,
-      payment_note: null,
-      avg_ticket_cents: 0,
-      avg_ticket_orders: 0,
+      revenue_cents: 0,
+      average_ticket_cents: 0,
       app_vs_whatsapp: { status: 'pending', days_counted: 0, days_required: 7, app_pct: null },
     }
     expect(() => parseReportsToday(report)).toThrow(ContractError)

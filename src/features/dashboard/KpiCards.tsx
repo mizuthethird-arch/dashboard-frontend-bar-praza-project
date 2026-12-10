@@ -86,13 +86,11 @@ export function KpiCards({
         <p className="[font:var(--text-heading)] sm:[font:var(--text-display-m)] xl:[font:var(--text-display-l)]">
           {euro(today.appSalesCents)}
         </p>
-        {today.paymentNote === 'at_pickup' && (
-          <p className="[font:var(--text-small)] text-ink-muted">Cobro en barra</p>
-        )}
+        <p className="[font:var(--text-small)] text-ink-muted">Cobro en barra</p>
       </Card>
       <Card id="kpi-ticket" label="Ticket medio" tone="paper">
         <p className="[font:var(--text-heading)] sm:[font:var(--text-display-m)] xl:[font:var(--text-display-l)]">
-          {euro(today.avgTicketCents)}
+          {today.avgTicketCents === null ? '—' : euro(today.avgTicketCents)}
         </p>
         <p className="[font:var(--text-small)] text-ink-muted">{`${today.avgTicketOrders} pedidos`}</p>
       </Card>

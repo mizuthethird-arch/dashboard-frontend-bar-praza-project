@@ -190,17 +190,22 @@ export function createMockServer(options: MockOptions = {}) {
 
   function report() {
     const newOnes = orders.filter((item) => item.status === 'new').length
-    const inProgress = orders.filter(
-      (item) => item.status === 'preparing' || item.status === 'ready',
-    ).length
+    const inProgress = orders.filter((item) => item.status === 'preparing').length
+    const ready = orders.filter((item) => item.status === 'ready').length
+    const collected = orders.filter((item) => item.status === 'collected').length
     return {
       business_date: '2026-10-19',
-      is_demo: true,
-      orders: { total: orders.length, new: newOnes, in_progress: inProgress },
+      orders: {
+        total: orders.length,
+        new: newOnes,
+        in_progress: inProgress,
+        ready,
+        collected,
+        cancelled: 0,
+      },
+      revenue_cents: 7150,
       app_sales_cents: 7150,
-      payment_note: 'at_pickup',
-      avg_ticket_cents: 1430,
-      avg_ticket_orders: 5,
+      average_ticket_cents: 1430,
       app_vs_whatsapp: options.whatsappReady
         ? { status: 'ready', days_counted: 7, days_required: 7, app_pct: 42 }
         : { status: 'pending', days_counted: 3, days_required: 7, app_pct: null },

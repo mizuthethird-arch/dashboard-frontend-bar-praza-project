@@ -15,11 +15,9 @@ export type OrderStatus = 'new' | 'preparing' | 'ready' | 'collected'
 
 export type ReportsToday = {
   businessDate: string
-  isDemo: boolean
   orders: { total: number; new: number; inProgress: number }
   appSalesCents: number
-  paymentNote: string | null
-  avgTicketCents: number
+  avgTicketCents: number | null
   avgTicketOrders: number
   appVsWhatsapp: {
     status: 'pending' | 'ready'
@@ -141,33 +139,42 @@ function strings(value: unknown, where: string): string[] {
   return list(value, where, (item) => text(item, where, 64))
 }
 
+const PENDING_TALLY = { status: 'pending', days_counted: 0, days_required: 7, app_pct: null }
+
+function appVsWhatsapp(value: unknown): ReportsToday['appVsWhatsapp'] {
+  const app = record(value ?? PENDING_TALLY, 'app_vs_whatsapp')
+  const status = app.status
+  if (status !== 'pending' && status !== 'ready') throw new ContractError('app status is unknown')
+  return {
+    status,
+    daysCounted: count(app.days_counted, 'days_counted'),
+    daysRequired: count(app.days_required, 'days_required'),
+    appPct:
+      app.app_pct === null || app.app_pct === undefined ? null : count(app.app_pct, 'app_pct'),
+  }
+}
+
+/** Reads GET /reports/today as described in @barpraza/contracts reports.yaml (TodayReport). */
 export function parseReportsToday(body: unknown): ReportsToday {
   const root = record(body, 'reports')
   const orders = record(root.orders, 'orders')
-  const app = record(root.app_vs_whatsapp, 'app_vs_whatsapp')
-  const status = app.status
-  if (status !== 'pending' && status !== 'ready') throw new ContractError('app status is unknown')
-  const businessDate = calendarDate(root.business_date, 'business_date')
+  const total = count(orders.total, 'orders.total')
+  const cancelled = count(orders.cancelled, 'orders.cancelled')
+  if (cancelled > total) throw new ContractError('orders.cancelled is over orders.total')
+  const average = root.average_ticket_cents
 
   return {
-    businessDate,
-    isDemo: flag(root.is_demo, 'is_demo'),
+    businessDate: calendarDate(root.business_date, 'business_date'),
     orders: {
-      total: count(orders.total, 'orders.total'),
+      total,
       new: count(orders.new, 'orders.new'),
-      inProgress: count(orders.in_progress, 'orders.in_progress'),
+      inProgress:
+        count(orders.in_progress, 'orders.in_progress') + count(orders.ready, 'orders.ready'),
     },
     appSalesCents: count(root.app_sales_cents, 'app_sales_cents'),
-    paymentNote: nullableText(root.payment_note, 'payment_note', 40),
-    avgTicketCents: count(root.avg_ticket_cents, 'avg_ticket_cents'),
-    avgTicketOrders: count(root.avg_ticket_orders, 'avg_ticket_orders'),
-    appVsWhatsapp: {
-      status,
-      daysCounted: count(app.days_counted, 'days_counted'),
-      daysRequired: count(app.days_required, 'days_required'),
-      appPct:
-        app.app_pct === null || app.app_pct === undefined ? null : count(app.app_pct, 'app_pct'),
-    },
+    avgTicketCents: average === null ? null : count(average, 'average_ticket_cents'),
+    avgTicketOrders: total - cancelled,
+    appVsWhatsapp: appVsWhatsapp(root.app_vs_whatsapp),
   }
 }
 

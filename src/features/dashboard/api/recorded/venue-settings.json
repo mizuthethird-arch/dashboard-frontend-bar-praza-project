@@ -1,0 +1,12 @@
+{
+  "min_prep_minutes": 20,
+  "last_order_before_close_min": 30,
+  "slot_minutes": 15,
+  "max_orders_per_slot": 4,
+  "demo_mode": true,
+  "accepting_orders": true,
+  "pay_at_pickup_enabled": true,
+  "online_payment_enabled": false,
+  "console_sound": true,
+  "auto_soldout_at_zero": true
+}

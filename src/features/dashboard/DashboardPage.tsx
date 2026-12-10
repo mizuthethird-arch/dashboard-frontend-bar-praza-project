@@ -145,7 +145,7 @@ export function DashboardPage() {
   }, [connect])
 
   const eyebrow = today.data
-    ? `${businessDateLabel(today.data.businessDate)}${today.data.isDemo ? ' · DATOS DE DEMOSTRACIÓN' : ''}`
+    ? `${businessDateLabel(today.data.businessDate)}${status.data?.demoMode ? ' · DATOS DE DEMOSTRACIÓN' : ''}`
     : ''
 
   return (

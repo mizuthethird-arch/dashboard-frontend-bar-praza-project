@@ -8,7 +8,7 @@ describe('the mock dashboard client', () => {
 
     const [report, orders] = await Promise.all([api.today(), api.orders()])
 
-    expect(report.isDemo).toBe(true)
+    expect((await api.venueStatus()).demoMode).toBe(true)
     expect(report.orders.total).toBe(5)
     expect(orders.items.map((order) => order.number)).toEqual([44, 43, 42, 41, 40])
     expect(orders.items.find((order) => order.number === 42)?.isLate).toBe(true)

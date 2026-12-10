@@ -1,0 +1,9 @@
+{
+  "accepting_orders": true,
+  "paused": false,
+  "pause": null,
+  "open_now": false,
+  "closes_at": null,
+  "demo_mode": true,
+  "closed_reason": null
+}
