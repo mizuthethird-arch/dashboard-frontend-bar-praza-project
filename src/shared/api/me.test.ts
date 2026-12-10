@@ -8,21 +8,25 @@ describe('parseMe', () => {
       staffId: 'staff-1',
       displayName: 'Ana Ruiz',
       role: 'owner',
+      roleName: 'Propietaria',
       permissions: ['reports.view', 'admin:settings.manage'],
       hasPin: true,
     })
   })
 
   it('drops fields the page does not use', () => {
-    expect(Object.keys(parseMe(meBody()))).not.toContain('session')
+    expect(Object.keys(parseMe(meBody({ expires_at: 'later', extra: 1 })))).toEqual([
+      'staffId',
+      'displayName',
+      'role',
+      'roleName',
+      'permissions',
+      'hasPin',
+    ])
   })
 
-  it('leaves hasPin unknown when the body does not say', () => {
-    expect(parseMe(meBody({ has_pin: undefined })).hasPin).toBeUndefined()
-  })
-
-  it('reads a missing permissions list as none', () => {
-    expect(parseMe(meBody({ permissions: undefined })).permissions).toEqual([])
+  it('reads an empty permissions list', () => {
+    expect(parseMe(meBody({ permissions: [] })).permissions).toEqual([])
   })
 
   it.each([
@@ -34,6 +38,10 @@ describe('parseMe', () => {
     ['no role', meBody({ role: 7 })],
     ['a role over 32 characters', meBody({ role: 'r'.repeat(33) })],
     ['no staff id', meBody({ staff_id: undefined })],
+    ['no role name', meBody({ role_name: undefined })],
+    ['a role name over 60 characters', meBody({ role_name: 'n'.repeat(61) })],
+    ['no permissions', meBody({ permissions: undefined })],
+    ['no has_pin', meBody({ has_pin: undefined })],
     ['permissions that are not a list', meBody({ permissions: 'all' })],
     ['a permission that is not text', meBody({ permissions: ['a', 1] })],
     ['has_pin that is not a boolean', meBody({ has_pin: 'yes' })],
