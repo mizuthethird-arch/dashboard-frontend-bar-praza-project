@@ -288,7 +288,8 @@ test.describe('login state across tabs', () => {
     await openLogin(second)
     const checks: string[] = []
     second.on('request', (request) => {
-      if (request.url().endsWith('/auth/me')) checks.push(request.url())
+      const stillOnLogin = new URL(second.url()).pathname === '/login'
+      if (stillOnLogin && request.url().endsWith('/auth/me')) checks.push(request.url())
     })
 
     await signInWithPassword(first)
