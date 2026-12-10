@@ -3,8 +3,9 @@ export type Me = {
   staffId: string
   displayName: string
   role: string
+  roleName: string
   permissions: readonly string[]
-  hasPin: boolean | undefined
+  hasPin: boolean
 }
 
 type Json = Record<string, unknown>
@@ -21,15 +22,14 @@ function text(value: unknown, field: string, max: number): string {
 }
 
 function permissionsOf(value: unknown): string[] {
-  if (value === undefined) return []
   if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) {
     throw new Error('me.permissions is not a list of text')
   }
   return [...value]
 }
 
-function hasPinOf(value: unknown): boolean | undefined {
-  if (value === undefined || typeof value === 'boolean') return value
+function hasPinOf(value: unknown): boolean {
+  if (typeof value === 'boolean') return value
   throw new Error('me.has_pin is not a boolean')
 }
 
@@ -40,6 +40,7 @@ export function parseMe(body: unknown): Me {
     staffId: text(body.staff_id, 'staff_id', 64),
     displayName: text(body.display_name, 'display_name', 120),
     role: text(body.role, 'role', 32),
+    roleName: text(body.role_name, 'role_name', 60),
     permissions: permissionsOf(body.permissions),
     hasPin: hasPinOf(body.has_pin),
   }

@@ -13,6 +13,7 @@ const ME: Me = {
   hasPin: true,
   displayName: 'Ana Ruiz',
   role: 'owner',
+  roleName: 'Propietaria',
   permissions: ['staff.manage'],
 }
 const LOADED: Resource<Me> = {

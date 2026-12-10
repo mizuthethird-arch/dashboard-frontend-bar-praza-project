@@ -13,6 +13,7 @@ const OWNER = {
   hasPin: true,
   displayName: 'Ana Ruiz',
   role: 'owner',
+  roleName: 'Propietaria',
   permissions: ALL_PERMISSIONS,
 }
 const FLOOR = {
@@ -20,6 +21,7 @@ const FLOOR = {
   hasPin: true,
   displayName: 'Lucía Pérez',
   role: 'floor',
+  roleName: 'Sala y barra',
   permissions: [
     'orders.view',
     'orders.take',
@@ -33,6 +35,7 @@ const KITCHEN = {
   hasPin: true,
   displayName: 'Iria Vidal',
   role: 'kitchen',
+  roleName: 'Cocina',
   permissions: ['orders.view', 'products.soldout', 'console.status'],
 }
 

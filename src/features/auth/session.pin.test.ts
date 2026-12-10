@@ -12,6 +12,8 @@ const profile = (hasPin?: boolean) => ({
   staff_id: 's1',
   display_name: 'Ana Ruiz',
   role: 'owner',
+  role_name: 'Propietaria',
+  permissions: [],
   ...(hasPin === undefined ? {} : { has_pin: hasPin }),
 })
 

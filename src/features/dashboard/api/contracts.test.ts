@@ -255,11 +255,20 @@ describe('[SEC] REQ-contracts: the API answers are checked at the boundary', () 
       staff_id: 's-1',
       display_name: 'Ana Ruiz',
       role: 'owner',
+      role_name: 'Propietaria',
       permissions: ['orders.pause'],
+      has_pin: true,
     })
     expect(me.permissions).toEqual(['orders.pause'])
     expect(() =>
-      parseMe({ staff_id: 's-1', display_name: 'Ana', role: 'owner', permissions: [1] }),
+      parseMe({
+        staff_id: 's-1',
+        display_name: 'Ana',
+        role: 'owner',
+        role_name: 'Propietaria',
+        permissions: [1],
+        has_pin: true,
+      }),
     ).toThrow()
   })
 })

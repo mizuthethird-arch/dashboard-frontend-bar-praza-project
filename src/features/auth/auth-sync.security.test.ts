@@ -79,6 +79,9 @@ const SESSION_BODY = {
   user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Encargado Test' },
   staff: { id: 's-1', venueId: 'v-1', role: 'encargado' },
   staff_id: 's-1',
+  permissions: [],
+  role_name: 'Encargado',
+  has_pin: true,
   display_name: 'Encargado Test',
   role: 'encargado',
 }

@@ -30,6 +30,9 @@ const session = (role: string) => ({
   user: { id: 'u-iria', email: 'iria@praza.es', displayName: 'Iria' },
   staff: { id: 's-iria', venueId: 'v1', role },
   staff_id: 's-iria',
+  role_name: 'Encargado',
+  permissions: [],
+  has_pin: true,
   display_name: 'Iria',
   role,
 })
