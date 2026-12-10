@@ -1,0 +1,82 @@
+{
+  "weekly": [
+    {
+      "weekday": 1,
+      "opens_at": null,
+      "closes_at": null,
+      "is_open": false,
+      "second_opens_at": null,
+      "second_closes_at": null,
+      "past_midnight": false
+    },
+    {
+      "weekday": 2,
+      "opens_at": "10:00",
+      "closes_at": "23:00",
+      "is_open": true,
+      "second_opens_at": null,
+      "second_closes_at": null,
+      "past_midnight": false
+    },
+    {
+      "weekday": 3,
+      "opens_at": "10:00",
+      "closes_at": "23:00",
+      "is_open": true,
+      "second_opens_at": null,
+      "second_closes_at": null,
+      "past_midnight": false
+    },
+    {
+      "weekday": 4,
+      "opens_at": "10:00",
+      "closes_at": "23:00",
+      "is_open": true,
+      "second_opens_at": null,
+      "second_closes_at": null,
+      "past_midnight": false
+    },
+    {
+      "weekday": 5,
+      "opens_at": "10:00",
+      "closes_at": "23:00",
+      "is_open": true,
+      "second_opens_at": null,
+      "second_closes_at": null,
+      "past_midnight": false
+    },
+    {
+      "weekday": 6,
+      "opens_at": "10:00",
+      "closes_at": "23:00",
+      "is_open": true,
+      "second_opens_at": null,
+      "second_closes_at": null,
+      "past_midnight": false
+    },
+    {
+      "weekday": 7,
+      "opens_at": "10:00",
+      "closes_at": "23:00",
+      "is_open": true,
+      "second_opens_at": null,
+      "second_closes_at": null,
+      "past_midnight": false
+    }
+  ],
+  "groups": [
+    {
+      "label": "Lun",
+      "text": "Cerrado",
+      "days": [1],
+      "past_midnight": false
+    },
+    {
+      "label": "Mar–Dom",
+      "text": "10:00–23:00",
+      "days": [2, 3, 4, 5, 6, 7],
+      "past_midnight": false
+    }
+  ],
+  "upcoming_closures": []
+}
