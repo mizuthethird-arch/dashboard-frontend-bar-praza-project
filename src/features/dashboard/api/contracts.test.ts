@@ -104,64 +104,97 @@ describe('[SEC] REQ-contracts: the API answers are checked at the boundary', () 
     expect(paused.pause?.until).toBe('2026-10-19T21:50:00+02:00')
   })
 
-  it('reads orders and keeps the cursor', () => {
-    const page = parseOrders({
-      items: [
-        {
-          id: 'o-42',
-          number: 42,
-          customer_name: 'Marcos',
-          pickup_at: '2026-10-19T21:10:00+02:00',
-          is_late: true,
-          late_minutes: 12,
-          items_count: 2,
-          total_cents: 1600,
-          status: 'preparing',
-          channel: 'app',
-        },
-      ],
-      next_cursor: null,
-    })
+  const NOW = Date.parse('2026-10-19T19:22:00Z')
+  const ROW = {
+    id: 'o-42',
+    number: '42',
+    business_date: '2026-10-19',
+    channel: 'app',
+    status: 'preparing',
+    customer_name: 'Marcos',
+    total_cents: 1600,
+    payment_mode: 'at_pickup',
+    is_asap: false,
+    is_demo: false,
+    pickup_at: '2026-10-19T19:10:00.000Z',
+    placed_at: '2026-10-19T18:40:00.000Z',
+    cancelled_at: null,
+    items_count: 2,
+    items_summary: '2× Caña',
+  }
 
-    expect(page.items[0].status).toBe('preparing')
-    expect(page.items[0].isLate).toBe(true)
-    expect(page.nextCursor).toBeNull()
+  it('reads the bp-ordering list and keeps the cursor', () => {
+    const page = parseOrders({ data: [ROW], next_cursor: 'abc' }, NOW)
+
+    expect(page.items[0]).toEqual({
+      id: 'o-42',
+      number: 42,
+      customerName: 'Marcos',
+      pickupAt: '2026-10-19T19:10:00.000Z',
+      isLate: true,
+      itemsCount: 2,
+      totalCents: 1600,
+      status: 'preparing',
+      channel: 'app',
+    })
+    expect(page.nextCursor).toBe('abc')
   })
 
+  it('marks late only a new or preparing order whose pickup time has passed', () => {
+    const late = (status: string, pickup: string | null) =>
+      parseOrders({ data: [{ ...ROW, status, pickup_at: pickup }], next_cursor: null }, NOW)
+        .items[0].isLate
+
+    expect(late('new', '2026-10-19T19:21:00Z')).toBe(true)
+    expect(late('preparing', '2026-10-19T19:30:00Z')).toBe(false)
+    expect(late('preparing', '2026-10-19T19:22:00Z')).toBe(false)
+    expect(late('ready', '2026-10-19T19:00:00Z')).toBe(false)
+    expect(late('new', null)).toBe(false)
+  })
+
+  it('reads a bar ticket with no customer name and no pickup time', () => {
+    const order = parseOrders(
+      {
+        data: [{ ...ROW, status: 'open', channel: 'bar', customer_name: null, pickup_at: null }],
+        next_cursor: null,
+      },
+      NOW,
+    ).items[0]
+
+    expect(order.customerName).toBeNull()
+    expect(order.pickupAt).toBeNull()
+    expect(order.status).toBe('open')
+  })
+
+  it.each(['open', 'paid', 'cancelled', 'collected', 'ready', 'new'])(
+    'accepts status %s',
+    (status) => {
+      expect(
+        parseOrders({ data: [{ ...ROW, status }], next_cursor: null }, NOW).items[0].status,
+      ).toBe(status)
+    },
+  )
+
   it('refuses an order status the page has no badge for', () => {
-    const order = {
-      id: 'o-1',
-      number: 1,
-      customer_name: 'Ana',
-      pickup_at: '2026-10-19T21:00:00+02:00',
-      is_late: false,
-      late_minutes: 0,
-      items_count: 1,
-      total_cents: 900,
-      channel: 'app',
-    }
     expect(() =>
-      parseOrders({ items: [{ ...order, status: 'exploded' }], next_cursor: null }),
+      parseOrders({ data: [{ ...ROW, status: 'exploded' }], next_cursor: null }, NOW),
     ).toThrow(ContractError)
   })
 
-  it('accepts an empty list and refuses a customer name longer than the limit', () => {
-    expect(parseOrders({ items: [], next_cursor: null }).items).toEqual([])
+  it.each(['', '4a', '-1', 'x'.repeat(20)])('refuses an order number like %j', (number) => {
+    expect(() => parseOrders({ data: [{ ...ROW, number }], next_cursor: null }, NOW)).toThrow(
+      ContractError,
+    )
+  })
 
-    const longName = 'x'.repeat(121)
-    const order = {
-      id: 'o-1',
-      number: 1,
-      customer_name: longName,
-      pickup_at: '2026-10-19T21:00:00+02:00',
-      is_late: false,
-      late_minutes: 0,
-      items_count: 1,
-      total_cents: 900,
-      status: 'new',
-      channel: 'app',
-    }
-    expect(() => parseOrders({ items: [order], next_cursor: null })).toThrow(ContractError)
+  it('accepts an empty list and refuses a customer name longer than the limit', () => {
+    expect(parseOrders({ data: [], next_cursor: null }, NOW).items).toEqual([])
+    const order = { ...ROW, customer_name: 'x'.repeat(121) }
+    expect(() => parseOrders({ data: [order], next_cursor: null }, NOW)).toThrow(ContractError)
+  })
+
+  it('refuses the old list shape without data', () => {
+    expect(() => parseOrders({ items: [], next_cursor: null }, NOW)).toThrow(ContractError)
   })
 
   it('keeps hostile text as plain text, unchanged, for the page to render as text', () => {
@@ -261,11 +294,9 @@ describe('[SEC] REQ-contracts: the share of the app and the venue status', () =>
 describe('[SEC] REQ-contracts: dates and times are real ones', () => {
   const ORDER = {
     id: 'o-1',
-    number: 1,
+    number: '1',
     customer_name: 'Ana',
     pickup_at: '2026-10-19T21:10:00+02:00',
-    is_late: false,
-    late_minutes: 0,
     items_count: 1,
     total_cents: 900,
     status: 'new',
@@ -280,9 +311,9 @@ describe('[SEC] REQ-contracts: dates and times are real ones', () => {
 
   it('refuses a pickup time that is not a time, and keeps a real one', () => {
     expect(() =>
-      parseOrders({ items: [{ ...ORDER, pickup_at: 'not a time' }], next_cursor: null }),
+      parseOrders({ data: [{ ...ORDER, pickup_at: 'not a time' }], next_cursor: null }, 0),
     ).toThrow(ContractError)
-    expect(parseOrders({ items: [ORDER], next_cursor: null }).items[0].pickupAt).toBe(
+    expect(parseOrders({ data: [ORDER], next_cursor: null }, 0).items[0].pickupAt).toBe(
       ORDER.pickup_at,
     )
   })

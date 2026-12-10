@@ -18,15 +18,20 @@ export type MockOptions = {
 
 export type MockOrder = {
   id: string
-  number: number
-  customer_name: string
-  pickup_at: string
-  is_late: boolean
-  late_minutes: number
-  items_count: number
-  total_cents: number
-  status: string
+  number: string
+  business_date: string
   channel: string
+  status: string
+  customer_name: string | null
+  total_cents: number
+  payment_mode: string
+  is_asap: boolean
+  is_demo: boolean
+  pickup_at: string | null
+  placed_at: string
+  cancelled_at: string | null
+  items_count: number
+  items_summary: string
 }
 
 type MockProduct = {
@@ -42,6 +47,8 @@ type MockProduct = {
 }
 
 const MINUTE = 60_000
+/** The demo day's clock: 21:22 in Madrid, when order 42 is twelve minutes late. */
+export const DEMO_NOW = Date.parse('2026-10-19T19:22:00Z')
 const CLOSES_AT = '2026-10-19T21:30:00Z'
 const ORDER_PICKUP = {
   '44': '2026-10-19T19:35:00Z',
@@ -52,11 +59,11 @@ const ORDER_PICKUP = {
 } as const
 
 const DEMO_ORDERS: MockOrder[] = [
-  order(44, 'Pablo', ORDER_PICKUP['44'], 2, 900, 'new', false, 0),
-  order(43, 'Ana', ORDER_PICKUP['43'], 1, 1400, 'new', false, 0),
-  order(42, 'Marcos', ORDER_PICKUP['42'], 2, 1600, 'preparing', true, 12),
-  order(41, 'Lucía', ORDER_PICKUP['41'], 3, 2300, 'ready', false, 0),
-  order(40, 'Iria', ORDER_PICKUP['40'], 2, 950, 'collected', false, 0),
+  order(44, 'Pablo', ORDER_PICKUP['44'], 2, 900, 'new'),
+  order(43, 'Ana', ORDER_PICKUP['43'], 1, 1400, 'new'),
+  order(42, 'Marcos', ORDER_PICKUP['42'], 2, 1600, 'preparing'),
+  order(41, 'Lucía', ORDER_PICKUP['41'], 3, 2300, 'ready'),
+  order(40, 'Iria', ORDER_PICKUP['40'], 2, 950, 'collected'),
 ]
 
 function order(
@@ -66,20 +73,23 @@ function order(
   items: number,
   total: number,
   status: string,
-  late: boolean,
-  lateMinutes: number,
 ): MockOrder {
   return {
     id: `o-${number}`,
-    number,
-    customer_name: customer,
-    pickup_at: pickup,
-    is_late: late,
-    late_minutes: lateMinutes,
-    items_count: items,
-    total_cents: total,
-    status,
+    number: String(number),
+    business_date: pickup.slice(0, 10),
     channel: 'app',
+    status,
+    customer_name: customer,
+    total_cents: total,
+    payment_mode: 'at_pickup',
+    is_asap: false,
+    is_demo: true,
+    pickup_at: pickup,
+    placed_at: pickup,
+    cancelled_at: null,
+    items_count: items,
+    items_summary: `${items}× plato`,
   }
 }
 
@@ -252,7 +262,7 @@ export function createMockServer(options: MockOptions = {}) {
       return json(status())
     }
     if (method === 'GET' && at === '/api/v1/orders') {
-      return json({ items: orders.slice(0, 5), next_cursor: null })
+      return json({ data: orders.slice(0, 5), next_cursor: null })
     }
     if (method === 'GET' && at === '/api/v1/admin/products') {
       return json(productsFor(url.searchParams.get('category')))
@@ -282,14 +292,14 @@ export function createMockServer(options: MockOptions = {}) {
 
   return {
     fetch: async (path: string, init?: RequestInit): Promise<Response | null> => route(path, init),
-    addOrder(partial: Partial<MockOrder>) {
-      const number = partial.number ?? nextId
+    addOrder({
+      number: wanted,
+      ...partial
+    }: Partial<Omit<MockOrder, 'number'>> & { number?: number }) {
+      const number = wanted ?? nextId
       nextId = Math.max(nextId, number) + 1
       orders = [
-        {
-          ...order(number, 'Cliente', new Date(now()).toISOString(), 1, 900, 'new', false, 0),
-          ...partial,
-        },
+        { ...order(number, 'Cliente', new Date(now()).toISOString(), 1, 900, 'new'), ...partial },
         ...orders,
       ]
     },

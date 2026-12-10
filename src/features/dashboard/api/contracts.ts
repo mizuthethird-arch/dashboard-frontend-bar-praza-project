@@ -11,7 +11,8 @@ export class ContractError extends Error {
 }
 
 export type Duration = '15m' | '30m' | 'rest_of_day'
-export type OrderStatus = 'new' | 'preparing' | 'ready' | 'collected'
+export type OrderStatus =
+  'new' | 'preparing' | 'ready' | 'collected' | 'open' | 'paid' | 'cancelled'
 
 export type ReportsToday = {
   businessDate: string
@@ -39,10 +40,9 @@ export type VenueStatus = {
 export type OrderRow = {
   id: string
   number: number
-  customerName: string
-  pickupAt: string
+  customerName: string | null
+  pickupAt: string | null
   isLate: boolean
-  lateMinutes: number
   itemsCount: number
   totalCents: number
   status: OrderStatus
@@ -70,7 +70,16 @@ export type Me = { displayName: string; role: string; permissions: readonly stri
 
 const NAME_MAX = 120
 const TEXT_MAX = 200
-const ORDER_STATUSES: readonly string[] = ['new', 'preparing', 'ready', 'collected']
+const ORDER_STATUSES: readonly string[] = [
+  'new',
+  'preparing',
+  'ready',
+  'collected',
+  'open',
+  'paid',
+  'cancelled',
+]
+const LATE_STATUSES: readonly string[] = ['new', 'preparing']
 
 type Json = Record<string, unknown>
 
@@ -198,19 +207,27 @@ export function parseVenueStatus(body: unknown): VenueStatus {
   }
 }
 
-function order(item: unknown): OrderRow {
+function orderNumber(value: unknown): number {
+  const number = typeof value === 'number' ? String(value) : value
+  if (typeof number !== 'string' || !/^\d{1,9}$/.test(number)) {
+    throw new ContractError('order.number is not a number')
+  }
+  return Number(number)
+}
+
+function order(item: unknown, now: number): OrderRow {
   const row = record(item, 'order')
   const status = row.status
   if (typeof status !== 'string' || !ORDER_STATUSES.includes(status)) {
     throw new ContractError('order status is unknown')
   }
+  const pickupAt = nullableInstant(row.pickup_at, 'order.pickup_at')
   return {
     id: text(row.id, 'order.id', 64),
-    number: count(row.number, 'order.number'),
-    customerName: text(row.customer_name, 'order.customer_name', NAME_MAX),
-    pickupAt: instant(row.pickup_at, 'order.pickup_at'),
-    isLate: flag(row.is_late, 'order.is_late'),
-    lateMinutes: count(row.late_minutes, 'order.late_minutes'),
+    number: orderNumber(row.number),
+    customerName: nullableText(row.customer_name, 'order.customer_name', NAME_MAX),
+    pickupAt,
+    isLate: pickupAt !== null && LATE_STATUSES.includes(status) && Date.parse(pickupAt) < now,
     itemsCount: count(row.items_count, 'order.items_count'),
     totalCents: count(row.total_cents, 'order.total_cents'),
     status: status as OrderStatus,
@@ -218,10 +235,11 @@ function order(item: unknown): OrderRow {
   }
 }
 
-export function parseOrders(body: unknown): OrdersPage {
+/** Reads GET /orders from bp-ordering; an order is late when it is not ready and its pickup time has passed. */
+export function parseOrders(body: unknown, now: number): OrdersPage {
   const root = record(body, 'orders')
   return {
-    items: list(root.items, 'orders.items', order),
+    items: list(root.data, 'orders.data', (item) => order(item, now)),
     nextCursor: nullableText(root.next_cursor, 'next_cursor', 200),
   }
 }

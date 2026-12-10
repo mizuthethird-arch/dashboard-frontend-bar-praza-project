@@ -1,0 +1,483 @@
+{
+  "categories": [
+    {
+      "id": "57f320b3-f0fd-11f1-9108-723b4628eb0c",
+      "slug": "bocadillos",
+      "name": "Bocadillos",
+      "sort": 0,
+      "count": 6,
+      "translations": {
+        "gl": {
+          "name": null
+        },
+        "en": {
+          "name": null
+        },
+        "pt": {
+          "name": null
+        }
+      }
+    },
+    {
+      "id": "57ece9ee-f0fd-11f1-9108-723b4628eb0c",
+      "slug": "raciones",
+      "name": "Raciones",
+      "sort": 1,
+      "count": 11,
+      "translations": {
+        "gl": {
+          "name": null
+        },
+        "en": {
+          "name": null
+        },
+        "pt": {
+          "name": null
+        }
+      }
+    },
+    {
+      "id": "57f85c9d-f0fd-11f1-9108-723b4628eb0c",
+      "slug": "postres",
+      "name": "Postres",
+      "sort": 2,
+      "count": 4,
+      "translations": {
+        "gl": {
+          "name": null
+        },
+        "en": {
+          "name": null
+        },
+        "pt": {
+          "name": null
+        }
+      }
+    },
+    {
+      "id": "57fca747-f0fd-11f1-9108-723b4628eb0c",
+      "slug": "bebidas",
+      "name": "Bebidas",
+      "sort": 3,
+      "count": 6,
+      "translations": {
+        "gl": {
+          "name": null
+        },
+        "en": {
+          "name": null
+        },
+        "pt": {
+          "name": null
+        }
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "d16c06dc-4d82-4254-835b-54d580b5544c",
+      "name": "Bocadillo de lomo",
+      "category": "bocadillos",
+      "prices_cents": [650],
+      "allergens": ["gluten"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "49502522-1cd8-4fdf-bae1-1c570389af0a",
+      "name": "Bocadillo de tortilla",
+      "category": "bocadillos",
+      "prices_cents": [550],
+      "allergens": ["gluten", "huevo"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "ed165179-6b19-455d-a833-92290791fd66",
+      "name": "Bocadillo de jam\u00f3n",
+      "category": "bocadillos",
+      "prices_cents": [600],
+      "allergens": ["gluten"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "f2ae2bbf-7df0-450a-8796-e84103348616",
+      "name": "Bocadillo de calamares",
+      "category": "bocadillos",
+      "prices_cents": [900],
+      "allergens": ["gluten", "huevo", "moluscos"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "2df987bc-92f5-4ebd-b9fb-68284d9e1c64",
+      "name": "Bocadillo vegetal",
+      "category": "bocadillos",
+      "prices_cents": [550],
+      "allergens": ["gluten"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "1f269b9d-028f-4fb4-92e8-936e8e27af4c",
+      "name": "Bocadillo de prueba",
+      "category": "bocadillos",
+      "prices_cents": [],
+      "allergens": ["gluten"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "0b54605a-e83b-4fda-94ef-11f2b29edff1",
+      "name": "Pulpo \u00e1 feira",
+      "category": "raciones",
+      "prices_cents": [1100, 1900],
+      "allergens": ["moluscos"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "e6e2694e-eabc-4ffa-bf4d-869d9a4c20f4",
+      "name": "Tortilla de patatas",
+      "category": "raciones",
+      "prices_cents": [300, 1400],
+      "allergens": ["huevo"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "26253c81-85af-4dd6-801d-9ccc813dc4a8",
+      "name": "Pimientos de Padr\u00f3n",
+      "category": "raciones",
+      "prices_cents": [700],
+      "allergens": [],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "b38c4cb3-dc32-42e1-b682-1ef3e2d101d6",
+      "name": "Croquetas de jam\u00f3n",
+      "category": "raciones",
+      "prices_cents": [500, 900],
+      "allergens": ["gluten", "huevo", "leche"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "aa33bc8a-2cfe-4bcc-9043-1914fc53ee89",
+      "name": "Empanada de bonito",
+      "category": "raciones",
+      "prices_cents": [450],
+      "allergens": ["gluten", "huevo", "pescado"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "b6b70ae6-569e-461b-a6c2-b973f34bbda0",
+      "name": "Calamares a la romana",
+      "category": "raciones",
+      "prices_cents": [1200],
+      "allergens": ["gluten", "huevo", "moluscos"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "4c22d4b6-5d68-4ee5-b1e0-cce35cb2b71e",
+      "name": "Gambas al ajillo",
+      "category": "raciones",
+      "prices_cents": [1000],
+      "allergens": ["crustaceos"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "021e99c9-b766-4118-984a-3ee6bd1008fa",
+      "name": "Chorizo a la sidra",
+      "category": "raciones",
+      "prices_cents": [800],
+      "allergens": ["sulfitos"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "8a8ed659-ba2c-442a-88f6-694e112edc8e",
+      "name": "Lac\u00f3n con grelos",
+      "category": "raciones",
+      "prices_cents": [1200],
+      "allergens": ["sulfitos"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "6a5bd69f-4ba5-4cdc-8167-c47de96b2a50",
+      "name": "Berberechos a la plancha",
+      "category": "raciones",
+      "prices_cents": [900],
+      "allergens": ["moluscos"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "a8ae0a44-5feb-4c34-86f2-c90192f5f230",
+      "name": "Ensaladilla rusa",
+      "category": "raciones",
+      "prices_cents": [650],
+      "allergens": ["huevo", "pescado"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "2f0facf1-e9bb-4c8c-b3c5-ec2e5189509c",
+      "name": "Flan casero",
+      "category": "postres",
+      "prices_cents": [350],
+      "allergens": ["huevo", "leche"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "b44ecd92-74d5-4a80-b9da-982a2b2b32a3",
+      "name": "Tarta de queso",
+      "category": "postres",
+      "prices_cents": [450],
+      "allergens": ["gluten", "huevo", "leche"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "989a6751-1f54-42f0-bbac-f812e8e382b3",
+      "name": "Torrija",
+      "category": "postres",
+      "prices_cents": [400],
+      "allergens": ["gluten", "huevo", "leche"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "9c112a9f-443d-4949-90e6-d2ffb52618bc",
+      "name": "Arroz con leche",
+      "category": "postres",
+      "prices_cents": [380],
+      "allergens": ["leche"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "88e2e130-7f0a-4d8a-a466-21a2f1f2dbc9",
+      "name": "Agua mineral",
+      "category": "bebidas",
+      "prices_cents": [200],
+      "allergens": [],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": false,
+      "sold_out_reason": "agotado",
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "3a361fad-071f-4e9e-90f0-cd5a215edc7a",
+      "name": "Refresco de cola",
+      "category": "bebidas",
+      "prices_cents": [250],
+      "allergens": [],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": false,
+      "sold_out_reason": "agotado",
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "7f7c42bb-fd98-4fcc-8195-8f7f2b9d57fe",
+      "name": "Cerveza de barril",
+      "category": "bebidas",
+      "prices_cents": [280],
+      "allergens": ["gluten"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": false,
+      "sold_out_reason": "agotado",
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "aeb8a9ef-a9c9-477b-b603-2954f9ea7b51",
+      "name": "Vino de la casa",
+      "category": "bebidas",
+      "prices_cents": [230],
+      "allergens": ["sulfitos"],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "316ef2bb-7512-434c-afd6-9161cebf414f",
+      "name": "Caf\u00e9",
+      "category": "bebidas",
+      "prices_cents": [150],
+      "allergens": [],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    },
+    {
+      "id": "946a0162-a677-4ade-9fa2-5554145132df",
+      "name": "Zumo de naranja",
+      "category": "bebidas",
+      "prices_cents": [300],
+      "allergens": [],
+      "may_contain": [],
+      "allergens_confirmed": true,
+      "photo": null,
+      "is_available": true,
+      "sold_out_reason": null,
+      "badge": null,
+      "channel_visibility": ["app", "bar"],
+      "stock_level": null
+    }
+  ]
+}
