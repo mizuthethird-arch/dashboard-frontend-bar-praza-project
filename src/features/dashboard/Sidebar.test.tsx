@@ -186,3 +186,10 @@ describe('the sidebar footer', () => {
     expect(avatar.className).toContain('rounded-pill')
   })
 })
+
+describe('the sidebar footer', () => {
+  it('carries the theme toggle', () => {
+    render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
+    expect(screen.getByRole('button', { name: /Activar modo/ })).toBeTruthy()
+  })
+})
