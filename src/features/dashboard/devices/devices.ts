@@ -1,4 +1,4 @@
-import { ApiError, type ApiErrorKind } from '../../../shared/api/errors'
+import { ApiError, unauthorizedError, type ApiErrorKind } from '../../../shared/api/errors'
 import { attempt } from '../../../shared/api/http'
 import { isRecord, parseDate } from '../../auth/device'
 
@@ -40,7 +40,7 @@ function failed(kind: ApiErrorKind): Failed {
 
 /** The failure a refused call stands for. Any status the page does not know is a server failure. */
 function refusal(response: Response): Failed {
-  if (response.status === 401) return failed('unauthorized')
+  if (response.status === 401) return { ok: false, error: unauthorizedError() }
   if (response.status === 403) return failed('forbidden')
   if (response.status === 429) return failed('rate-limited')
   return failed('server')

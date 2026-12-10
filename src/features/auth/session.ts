@@ -3,6 +3,7 @@ import { DASHBOARD_ROUTE, LOGIN_ROUTE, PIN_NEW_ROUTE } from './routes'
 import { readDevice } from './device'
 import { send } from '../../shared/api/http'
 import { readMe, type Me } from '../../shared/api/me'
+import { sessionConfirmed } from '../../shared/api/session-expired'
 
 // The staff session is the httpOnly cookies the API sets. The page cannot read them, so it
 // asks the API: GET /me is the only source of truth for whether the visitor is signed in.
@@ -29,6 +30,7 @@ export async function readSession(): Promise<Me | null> {
 export async function requireSession(args?: { request?: Request }) {
   const response = await send('/me')
   if (response?.status !== 200) throw redirect(LOGIN_ROUTE)
+  sessionConfirmed()
   const path = args?.request ? new URL(args.request.url).pathname : ''
   if (path !== PIN_NEW_ROUTE && (await hasNoPin(response))) throw redirect(PIN_NEW_ROUTE)
   return null

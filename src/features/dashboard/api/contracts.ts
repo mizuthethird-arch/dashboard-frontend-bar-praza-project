@@ -290,4 +290,3 @@ export function parseSettings(body: unknown): Settings {
   const root = record(body, 'settings')
   return { minPrepMinutes: count(root.min_prep_minutes, 'min_prep_minutes') }
 }
-

@@ -18,13 +18,11 @@ describe('parseMe', () => {
   })
 
   it('leaves hasPin unknown when the body does not say', () => {
-    const { has_pin: _ignored, ...body } = meBody()
-    expect(parseMe(body).hasPin).toBeUndefined()
+    expect(parseMe(meBody({ has_pin: undefined })).hasPin).toBeUndefined()
   })
 
   it('reads a missing permissions list as none', () => {
-    const { permissions: _ignored, ...body } = meBody()
-    expect(parseMe(body).permissions).toEqual([])
+    expect(parseMe(meBody({ permissions: undefined })).permissions).toEqual([])
   })
 
   it.each([
