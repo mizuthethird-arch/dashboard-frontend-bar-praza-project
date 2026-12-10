@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { meBody } from './me-body'
 
 /**
  * Two tabs of one browser context share the API's cookies, so the fake API keeps one state for
@@ -46,7 +47,7 @@ async function wireApi(context: BrowserContext, api: Api) {
       ? route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify(SESSION),
+          body: JSON.stringify(meBody('encargado', 'Encargado Test')),
         })
       : route.fulfill({
           status: 401,
