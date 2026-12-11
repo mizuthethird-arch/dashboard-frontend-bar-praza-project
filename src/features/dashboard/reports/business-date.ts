@@ -37,7 +37,22 @@ export function lastDays(last: string, count: number): string[] {
   return Array.from({ length: count }, (_, index) => shiftDate(last, index - count + 1))
 }
 
-/** A date as the panel writes it: "sáb 21 nov". */
+/** A date as the panel writes it: "sÃ¡b 21 nov". */
 export function shortDay(date: string): string {
   return dayName.format(new Date(`${date}T12:00:00Z`)).replace(/[.,]/g, '')
+}
+
+export type Period = { from: string; to: string }
+
+/** From the first of the month of 	oday to 	oday. */
+export function thisMonth(today: string): Period {
+  return { from: `${today.slice(0, 8)}01`, to: today }
+}
+
+/** Monday to Sunday of the week before the one 	oday is in. */
+export function lastWeek(today: string): Period {
+  const weekday = new Date(`${today}T12:00:00Z`).getUTCDay()
+  const daysSinceMonday = (weekday + 6) % 7
+  const monday = shiftDate(today, -daysSinceMonday - 7)
+  return { from: monday, to: shiftDate(monday, 6) }
 }

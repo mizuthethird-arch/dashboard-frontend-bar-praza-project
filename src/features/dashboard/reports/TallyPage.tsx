@@ -9,6 +9,7 @@ import { useCompactLayout } from '../use-compact'
 import { useLiveResource } from '../use-live-resource'
 import { useResource } from '../use-resource'
 import { madridBusinessDate, shortDay } from './business-date'
+import { ExportCard } from './ExportCard'
 import { loadWeek, saveTally, type TallyDay } from './tally-api'
 
 const CAPTION = '[font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase'
@@ -129,7 +130,7 @@ function TallyCard({ days, notice, setNotice, onSaved }: CardProps) {
   )
 }
 
-/** "Cierre y exportaciones" in Informes: the owner enters how many orders came by WhatsApp each day. */
+/** "Cierre y exportaciones" in Informes: CSV exports of the reports, and the WhatsApp count of each day. */
 export function TallyPage() {
   const { api } = useContext(DashboardServices)
   const compact = useCompactLayout()
@@ -149,9 +150,10 @@ export function TallyPage() {
             Cierre y exportaciones
           </h1>
         </div>
+        <ExportCard today={today} />
         <section
           aria-labelledby="recuento"
-          className="flex max-w-xl flex-col gap-3 border-2 border-ink bg-paper-deep p-5 shadow-block"
+          className="flex flex-col gap-3 border-2 border-ink bg-paper-deep p-5 shadow-block"
         >
           <h2 id="recuento" className="[font:var(--text-heading)]">
             Recuento App vs WhatsApp

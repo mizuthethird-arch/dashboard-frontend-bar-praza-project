@@ -53,6 +53,8 @@ describe('Nueva exportación', () => {
     await screen.findByRole('heading', { name: 'Nueva exportación' })
     await user.selectOptions(card().getByLabelText('Informe'), 'peak_hours')
     await user.selectOptions(card().getByLabelText('Periodo'), 'custom')
+    await user.click(card().getByRole('button', { name: 'Generar' }))
+    expect(await card().findByText('Elige un periodo de un día o más.')).toBeTruthy()
     await user.type(card().getByLabelText('Desde'), '2026-12-05')
     await user.type(card().getByLabelText('Hasta'), '2026-12-01')
     await user.click(card().getByRole('button', { name: 'Generar' }))
