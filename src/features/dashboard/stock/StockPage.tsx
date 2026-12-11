@@ -3,7 +3,7 @@ import { Navigate } from 'react-router'
 import { LOGIN_ROUTE, STOCK_ROUTE } from '../../auth/routes'
 import { DashboardServices } from '../api/services'
 import { Block, BlockFailure, Skeleton } from '../blocks'
-import { INPUT, LABEL, PRIMARY } from '../hours/parts'
+import { INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
 import { StaffShell } from '../StaffShell'
 import { useCompactLayout } from '../use-compact'
 import { useLiveResource } from '../use-live-resource'
@@ -16,16 +16,50 @@ import { CAPTION, CELL, FORBIDDEN, HEAD } from './parts'
 import { quantityText } from './quantity'
 import { ShoppingTab } from './ShoppingTab'
 import { loadStock, loadSuppliers, type StockItem, type Supplier } from './stock-api'
+import { levelOf, type LevelTone } from './stock-level'
 import { SupplierForm } from './SupplierForm'
 
 type Tab = 'inventory' | 'movements' | 'count' | 'shopping' | 'suppliers'
 
 const NEEDS = ['stock.adjust', 'stock.manage']
 
-function stateOf(item: StockItem): string {
-  if (item.archived_at !== null) return 'Archivado'
-  if (!item.tracking) return 'No se controla'
-  return item.below_min ? 'Bajo mínimo' : 'OK'
+const TAG: Record<LevelTone, string> = {
+  low: 'bg-naranja text-on-naranja border-ink',
+  tight: 'bg-paper-deep text-naranja-text border-naranja-text',
+  ok: 'bg-olive text-paper border-ink',
+  off: 'bg-paper-deep text-ink-muted border-ink-muted',
+}
+
+const FILL: Record<LevelTone, string> = {
+  low: 'bg-vino',
+  tight: 'bg-naranja',
+  ok: 'bg-olive',
+  off: '',
+}
+
+function LevelCells({ item }: { item: StockItem }) {
+  const level = levelOf(item)
+  return (
+    <>
+      <td className={CELL}>
+        {level.percent !== null && (
+          <span aria-hidden="true" className="inline-block h-2.5 w-28 border-2 border-ink bg-paper">
+            <span
+              className={`block h-full ${FILL[level.tone]}`}
+              style={{ width: `${String(level.percent)}%` }}
+            />
+          </span>
+        )}
+      </td>
+      <td className={CELL}>
+        <span
+          className={`inline-block rounded-full border-2 px-2.5 py-1 whitespace-nowrap [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase ${TAG[level.tone]}`}
+        >
+          {level.state}
+        </span>
+      </td>
+    </>
+  )
 }
 
 function Table({ headings, children }: { headings: string[]; children: React.ReactNode }) {
@@ -64,39 +98,40 @@ function InventoryTable({
   onEdit: ((item: StockItem) => void) | null
 }) {
   return (
-    <Table headings={['Artículo', 'Hay', 'Mínimo', 'Estado', 'Se usa en', 'Acciones']}>
+    <Table headings={['Artículo', 'Hay', 'Mínimo', 'Nivel', 'Estado', 'Se usa en', 'Acciones']}>
       {items.map((item) => (
         <tr key={item.id}>
-          <td className={`${CELL} font-bold`}>{item.name}</td>
+          <td className={`${CELL} font-bold`}>
+            {onEdit ? (
+              <button
+                type="button"
+                aria-label={`Editar ${item.name}`}
+                onClick={() => onEdit(item)}
+                className="min-h-11 text-left font-bold text-naranja-text underline underline-offset-3"
+              >
+                {item.name}
+              </button>
+            ) : (
+              item.name
+            )}
+          </td>
           <td className={`${CELL} tabular-nums`}>{quantityText(item.on_hand_milli, item.unit)}</td>
           <td className={`${CELL} tabular-nums`}>
             {quantityText(item.min_level_milli, item.unit)}
           </td>
-          <td className={CELL}>{stateOf(item)}</td>
+          <LevelCells item={item} />
           <td className={CELL}>{item.used_in.length ? item.used_in.join(', ') : '—'}</td>
           <td className={`${CELL} text-right`}>
-            <div className="flex justify-end gap-2">
-              {item.tracking && item.archived_at === null && (
-                <button
-                  type="button"
-                  aria-label={`Movimiento de ${item.name}`}
-                  onClick={() => onMove(item)}
-                  className={ROW_BUTTON}
-                >
-                  Movimiento
-                </button>
-              )}
-              {onEdit && (
-                <button
-                  type="button"
-                  aria-label={`Editar ${item.name}`}
-                  onClick={() => onEdit(item)}
-                  className={ROW_BUTTON}
-                >
-                  Editar
-                </button>
-              )}
-            </div>
+            {item.tracking && item.archived_at === null && (
+              <button
+                type="button"
+                aria-label={`Movimiento de ${item.name}`}
+                onClick={() => onMove(item)}
+                className={ROW_BUTTON}
+              >
+                Movimiento
+              </button>
+            )}
           </td>
         </tr>
       ))}
@@ -165,11 +200,18 @@ export function StockPage() {
               Stock
             </h1>
           </div>
-          {canManage && tab === 'inventory' && (
-            <button type="button" onClick={() => setEditing('new')} className={PRIMARY}>
-              Nuevo artículo
-            </button>
-          )}
+          <div className="flex flex-wrap gap-3">
+            {tab !== 'count' && (
+              <button type="button" onClick={() => setTab('count')} className={SECONDARY}>
+                Hacer recuento
+              </button>
+            )}
+            {canManage && tab === 'inventory' && (
+              <button type="button" onClick={() => setEditing('new')} className={PRIMARY}>
+                Nuevo artículo
+              </button>
+            )}
+          </div>
           {canManage && tab === 'suppliers' && (
             <button type="button" onClick={() => setAddingSupplier(true)} className={PRIMARY}>
               Nuevo proveedor

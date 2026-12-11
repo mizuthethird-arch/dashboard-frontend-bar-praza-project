@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { CHECK, INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
-import { FORM } from './parts'
+import { CloseButton, TeamDialog } from '../team/TeamDialog'
+import { CAPTION } from './parts'
 import { toAmount, toMilli, UNIT_LABELS, type StockUnit } from './quantity'
 import { changeItem, createItem, type StockItem, type Supplier } from './stock-api'
 
@@ -57,91 +58,111 @@ export function ItemForm({
   }
 
   return (
-    <form aria-label={title} onSubmit={save} className={FORM}>
-      <h2 className="[font:var(--text-heading)]">{title}</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className={LABEL}>
-          Nombre
-          <input
-            required
-            maxLength={80}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className={INPUT}
-          />
-        </label>
-        <label className={LABEL}>
-          Unidad
-          <select
-            value={unit}
-            onChange={(e) => setUnit(e.target.value as StockUnit)}
-            className={INPUT}
-          >
-            {(Object.keys(UNIT_LABELS) as StockUnit[]).map((key) => (
-              <option key={key} value={key}>
-                {UNIT_LABELS[key]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="flex flex-col gap-1">
+    <TeamDialog label={item?.name ?? title} drawer onClose={onCancel}>
+      <form aria-label={title} onSubmit={save} className="flex flex-col gap-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-2">
+            <p className={`${CAPTION} text-ink-muted`}>{title}</p>
+            <h2 className="[font:var(--text-heading)]">{item?.name ?? title}</h2>
+          </div>
+          <CloseButton onClick={onCancel} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
           <label className={LABEL}>
-            {`Mínimo (${UNIT_LABELS[unit]})`}
+            Nombre
             <input
-              inputMode="decimal"
-              aria-describedby="stock-minimum-hint"
-              value={minimum}
-              onChange={(e) => setMinimum(e.target.value)}
+              required
+              maxLength={80}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               className={INPUT}
             />
           </label>
-          <span id="stock-minimum-hint" className="[font:var(--text-small)]">
-            Por debajo, va a la lista de la compra
-          </span>
+          <label className={LABEL}>
+            Unidad
+            <select
+              value={unit}
+              onChange={(e) => setUnit(e.target.value as StockUnit)}
+              className={INPUT}
+            >
+              {(Object.keys(UNIT_LABELS) as StockUnit[]).map((key) => (
+                <option key={key} value={key}>
+                  {UNIT_LABELS[key]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex flex-col gap-1">
+            <label className={LABEL}>
+              {`Mínimo (${UNIT_LABELS[unit]})`}
+              <input
+                inputMode="decimal"
+                aria-describedby="stock-minimum-hint"
+                value={minimum}
+                onChange={(e) => setMinimum(e.target.value)}
+                className={INPUT}
+              />
+            </label>
+            <span id="stock-minimum-hint" className="[font:var(--text-small)]">
+              Por debajo, va a la lista de la compra
+            </span>
+          </div>
+          <label className={LABEL}>
+            Proveedor
+            <select
+              value={supplierId}
+              onChange={(e) => setSupplierId(e.target.value)}
+              className={INPUT}
+            >
+              <option value="">Sin proveedor</option>
+              {suppliers.map((supplier) => (
+                <option key={supplier.id} value={supplier.id}>
+                  {supplier.name}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
-        <label className={LABEL}>
-          Proveedor
-          <select
-            value={supplierId}
-            onChange={(e) => setSupplierId(e.target.value)}
-            className={INPUT}
-          >
-            <option value="">Sin proveedor</option>
-            {suppliers.map((supplier) => (
-              <option key={supplier.id} value={supplier.id}>
-                {supplier.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <label className={CHECK}>
-        <input type="checkbox" checked={tracking} onChange={(e) => setTracking(e.target.checked)} />
-        Controlar stock
-      </label>
-      {item && (
         <label className={CHECK}>
           <input
             type="checkbox"
-            checked={archived}
-            onChange={(e) => setArchived(e.target.checked)}
+            checked={tracking}
+            onChange={(e) => setTracking(e.target.checked)}
           />
-          Archivar
+          Controlar stock
         </label>
-      )}
-      {problem && (
-        <p role="alert" className="font-bold">
-          {problem}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={onCancel} className={SECONDARY}>
-          Cancelar
-        </button>
-        <button type="submit" disabled={busy} className={PRIMARY}>
-          Guardar
-        </button>
-      </div>
-    </form>
+        {item && (
+          <label className={CHECK}>
+            <input
+              type="checkbox"
+              checked={archived}
+              onChange={(e) => setArchived(e.target.checked)}
+            />
+            Archivar
+          </label>
+        )}
+        {item && (
+          <div className="flex flex-col gap-2">
+            <p className={`${CAPTION} text-ink-muted`}>Se usa en</p>
+            <p className="[font:var(--text-small)]">
+              {item.used_in.length ? item.used_in.join(', ') : 'Ningún plato lo usa todavía.'}
+            </p>
+          </div>
+        )}
+        {problem && (
+          <p role="alert" className="font-bold">
+            {problem}
+          </p>
+        )}
+        <div className="flex flex-wrap justify-between gap-3 border-t-2 border-ink pt-4">
+          <button type="button" onClick={onCancel} className={SECONDARY}>
+            Cancelar
+          </button>
+          <button type="submit" disabled={busy} className={PRIMARY}>
+            Guardar
+          </button>
+        </div>
+      </form>
+    </TeamDialog>
   )
 }
