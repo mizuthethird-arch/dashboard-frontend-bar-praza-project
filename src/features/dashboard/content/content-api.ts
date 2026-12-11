@@ -76,6 +76,34 @@ async function call(path: string, method = 'GET', body?: object): Promise<unknow
   return response.json().catch(() => undefined)
 }
 
+export type AnnouncementInput = {
+  text_es: string
+  text_gl: string
+  active: boolean
+  ends_at: string | null
+}
+
+export type Announcement = AnnouncementInput & {
+  id: string
+  updated_by: string
+  updated_at: string
+}
+
+function isAnnouncement(row: unknown): row is Announcement {
+  return (
+    isRecord(row) &&
+    typeof row.id === 'string' &&
+    typeof row.text_es === 'string' &&
+    typeof row.text_gl === 'string' &&
+    typeof row.active === 'boolean'
+  )
+}
+
+function announcementOf(body: unknown): Announcement {
+  if (!isAnnouncement(body)) throw new ApiError('contract')
+  return body
+}
+
 function isEvent(row: unknown): row is AgendaEvent {
   return (
     isRecord(row) &&
@@ -127,3 +155,21 @@ export const savePage = async (
   slug: string,
   input: { locale: Locale; body_md: string; publish: boolean },
 ) => versionsOf(await call(`/pages/${encodeURIComponent(slug)}`, 'PUT', input))
+
+/** Every announcement of the bar for the panel, the newest first. */
+export async function loadAnnouncements(): Promise<Announcement[]> {
+  const body = await call('/content/announcements')
+  const rows = isRecord(body) ? body.items : undefined
+  if (!Array.isArray(rows) || !rows.every(isAnnouncement)) throw new ApiError('contract')
+  return rows
+}
+
+export const createAnnouncement = async (input: AnnouncementInput) =>
+  announcementOf(await call('/announcements', 'POST', input))
+
+export const switchAnnouncement = async (id: string, active: boolean) =>
+  announcementOf(await call(`/announcements/${encodeURIComponent(id)}`, 'PATCH', { active }))
+
+export async function deleteAnnouncement(id: string): Promise<void> {
+  await call(`/announcements/${encodeURIComponent(id)}`, 'DELETE')
+}

@@ -50,9 +50,10 @@ export const BAR_ORDERS_ROUTE = '/ajustes/pedidos'
 // The settings page that lists who changed what in the bar. Signed-in only.
 export const AUDIT_ROUTE = '/ajustes/auditoria'
 
-// The content pages of the panel: the agenda of events and the Historia page. Signed-in only.
+// The content pages of the panel: the agenda of events, the Historia page and the announcements. Signed-in only.
 export const AGENDA_ROUTE = '/contenido/agenda'
 export const HISTORIA_ROUTE = '/contenido/historia'
+export const ANNOUNCEMENTS_ROUTE = '/contenido/anuncios'
 
 // The customers who order at the bar, with masked phones. Signed-in only.
 export const CUSTOMERS_ROUTE = '/clientes'
@@ -79,6 +80,7 @@ export const PROTECTED_ROUTES = [
   AUDIT_ROUTE,
   AGENDA_ROUTE,
   HISTORIA_ROUTE,
+  ANNOUNCEMENTS_ROUTE,
   CUSTOMERS_ROUTE,
   REPORTS_CLOSE_ROUTE,
 ] as const
