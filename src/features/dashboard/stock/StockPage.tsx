@@ -128,6 +128,7 @@ export function StockPage() {
   const [addingSupplier, setAddingSupplier] = useState(false)
   const [moving, setMoving] = useState<StockItem | null>(null)
   const [saved, setSaved] = useState('')
+  const [movementsVersion, setMovementsVersion] = useState(0)
   const stock = useResource(() => loadStock(), 'stock')
   const suppliers = useResource(() => loadSuppliers(), 'suppliers')
   const canManage = me.data?.permissions.includes('stock.manage') ?? false
@@ -137,6 +138,7 @@ export function StockPage() {
   const items = stock.data ?? []
   const below = items.filter((item) => item.below_min && item.tracking && item.archived_at === null)
   const shown = onlyBelow ? below : items
+  const movable = items.filter((item) => item.tracking && item.archived_at === null)
   const tabButton = (key: Tab, label: string) => (
     <button
       type="button"
@@ -182,20 +184,28 @@ export function StockPage() {
             {saved}
           </p>
         )}
-        {tab === 'movements' && <MovementsTab items={items} />}
+        {moving && tab !== 'suppliers' && (
+          <MovementForm
+            items={movable}
+            first={moving}
+            onCancel={() => setMoving(null)}
+            onDone={(message) => {
+              setMoving(null)
+              setSaved(message)
+              setMovementsVersion((version) => version + 1)
+              stock.reload()
+            }}
+          />
+        )}
+        {tab === 'movements' && (
+          <MovementsTab
+            items={items}
+            version={movementsVersion}
+            onNew={movable[0] ? () => setMoving(movable[0] as StockItem) : null}
+          />
+        )}
         {tab === 'inventory' && (
           <>
-            {moving && (
-              <MovementForm
-                item={moving}
-                onCancel={() => setMoving(null)}
-                onDone={(message) => {
-                  setMoving(null)
-                  setSaved(message)
-                  stock.reload()
-                }}
-              />
-            )}
             {editing && (
               <ItemForm
                 item={editing === 'new' ? null : editing}

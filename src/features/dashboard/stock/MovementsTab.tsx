@@ -1,42 +1,83 @@
 import { useState } from 'react'
 import type { ApiError } from '../../../shared/api/errors'
 import { Block, BlockFailure, Skeleton } from '../blocks'
-import { INPUT, LABEL, SECONDARY } from '../hours/parts'
+import { INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
 import { useResource } from '../use-resource'
-import { KIND_LABELS, whenText } from './movement-text'
+import { KIND_LABELS, KIND_TAGS, whenText } from './movement-text'
 import { loadMovements, type MovementKind, type StockMovement } from './movements-api'
 import { CELL, FORBIDDEN, HEAD } from './parts'
 import { quantityText } from './quantity'
 import type { StockItem } from './stock-api'
 
+const HEADINGS = ['Hora', 'Artículo', 'Tipo', 'Cantidad', 'Queda', 'Motivo / origen', 'Quién']
+
 /** +2 kg or −0,5 l. */
 function changeText(movement: StockMovement, item: StockItem | undefined): string {
-  const unit = item?.unit ?? 'unit'
   const sign = movement.delta_milli < 0 ? '−' : '+'
-  return `${sign}${quantityText(Math.abs(movement.delta_milli), unit)}`
+  return `${sign}${quantityText(Math.abs(movement.delta_milli), item?.unit ?? 'unit')}`
 }
 
-/** "Movimientos": the history of entradas, mermas and recuentos, filtered by item and kind. */
-export function MovementsTab({ items }: { items: StockItem[] }) {
+function MovementRow({ movement, item }: { movement: StockMovement; item: StockItem | undefined }) {
+  const when = whenText(movement.created_at)
+  return (
+    <tr>
+      <td className={`${CELL} tabular-nums`}>
+        {when.hour}
+        <span className="block [font:var(--text-small)] text-ink-muted">{when.day}</span>
+      </td>
+      <td className={`${CELL} font-bold`}>{item?.name ?? '—'}</td>
+      <td className={CELL}>
+        <span
+          className={`inline-block rounded-full border-2 border-ink px-2 py-1 [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase ${KIND_TAGS[movement.kind]}`}
+        >
+          {KIND_LABELS[movement.kind]}
+        </span>
+      </td>
+      <td className={`${CELL} text-right font-bold tabular-nums`}>{changeText(movement, item)}</td>
+      <td className={`${CELL} text-right tabular-nums`}>
+        {quantityText(movement.on_hand_after_milli, item?.unit ?? 'unit')}
+      </td>
+      <td className={CELL}>{movement.note ?? '—'}</td>
+      <td className={CELL}>{movement.staff_name}</td>
+    </tr>
+  )
+}
+
+/** "Movimientos": the history of entradas, mermas and recuentos, filtered by item, kind and days. */
+export function MovementsTab({
+  items,
+  version,
+  onNew,
+}: {
+  items: StockItem[]
+  version: number
+  onNew: (() => void) | null
+}) {
   const [itemId, setItemId] = useState('')
   const [kind, setKind] = useState<MovementKind | ''>('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
   const [more, setMore] = useState<StockMovement[]>([])
   const [cursor, setCursor] = useState<string | null>(null)
   const [moreError, setMoreError] = useState<ApiError | null>(null)
-  const filter = { ...(itemId && { stockItemId: itemId }), ...(kind && { kind }) }
+  const filter = {
+    ...(itemId && { stockItemId: itemId }),
+    ...(kind && { kind }),
+    ...(from && { from }),
+    ...(to && { to }),
+  }
   const page = useResource(async () => {
     const first = await loadMovements(filter)
     setMore([])
     setCursor(first.next_cursor)
     return first.movements
-  }, `${itemId}|${kind}`)
+  }, `${itemId}|${kind}|${from}|${to}|${String(version)}`)
   const byId = new Map(items.map((item) => [item.id, item]))
   const rows = [...(page.data ?? []), ...more]
 
   const loadMore = async () => {
-    if (cursor === null) return
     try {
-      const next = await loadMovements(filter, cursor)
+      const next = await loadMovements(filter, cursor ?? undefined)
       setMore((shown) => [...shown, ...next.movements])
       setCursor(next.next_cursor)
       setMoreError(null)
@@ -47,8 +88,8 @@ export function MovementsTab({ items }: { items: StockItem[] }) {
 
   return (
     <>
-      <div className="flex flex-wrap gap-4">
-        <label className={`${LABEL} max-w-xs`}>
+      <div className="flex flex-wrap items-end gap-4">
+        <label className={`${LABEL} min-w-40`}>
           Artículo
           <select value={itemId} onChange={(e) => setItemId(e.target.value)} className={INPUT}>
             <option value="">Todos</option>
@@ -59,7 +100,7 @@ export function MovementsTab({ items }: { items: StockItem[] }) {
             ))}
           </select>
         </label>
-        <label className={`${LABEL} max-w-xs`}>
+        <label className={`${LABEL} min-w-40`}>
           Tipo
           <select
             value={kind}
@@ -74,6 +115,19 @@ export function MovementsTab({ items }: { items: StockItem[] }) {
             ))}
           </select>
         </label>
+        <label className={`${LABEL} min-w-40`}>
+          Desde
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={INPUT} />
+        </label>
+        <label className={`${LABEL} min-w-40`}>
+          Hasta
+          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={INPUT} />
+        </label>
+        {onNew && (
+          <button type="button" onClick={onNew} className={PRIMARY}>
+            Nuevo movimiento
+          </button>
+        )}
       </div>
       <Block id="movimientos" title="Movimientos" busy={page.loading}>
         {page.data ? (
@@ -87,37 +141,24 @@ export function MovementsTab({ items }: { items: StockItem[] }) {
                 tabIndex={0}
                 className="w-full overflow-x-auto border-2 border-ink"
               >
-                <table className="w-full min-w-[44rem] border-collapse [font:var(--text-small)]">
+                <table className="w-full min-w-[48rem] border-collapse [font:var(--text-small)]">
                   <thead>
                     <tr>
-                      {['Cuándo', 'Artículo', 'Tipo', 'Cambio', 'Queda', 'Quién', 'Nota'].map(
-                        (h) => (
-                          <th key={h} scope="col" className={HEAD}>
-                            {h}
-                          </th>
-                        ),
-                      )}
+                      {HEADINGS.map((heading) => (
+                        <th key={heading} scope="col" className={HEAD}>
+                          {heading}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((movement) => {
-                      const item = byId.get(movement.stock_item_id)
-                      return (
-                        <tr key={movement.id}>
-                          <td className={`${CELL} tabular-nums`}>
-                            {whenText(movement.created_at)}
-                          </td>
-                          <td className={`${CELL} font-bold`}>{item?.name ?? '—'}</td>
-                          <td className={CELL}>{KIND_LABELS[movement.kind]}</td>
-                          <td className={`${CELL} tabular-nums`}>{changeText(movement, item)}</td>
-                          <td className={`${CELL} tabular-nums`}>
-                            {quantityText(movement.on_hand_after_milli, item?.unit ?? 'unit')}
-                          </td>
-                          <td className={CELL}>{movement.staff_name}</td>
-                          <td className={CELL}>{movement.note ?? '—'}</td>
-                        </tr>
-                      )
-                    })}
+                    {rows.map((movement) => (
+                      <MovementRow
+                        key={movement.id}
+                        movement={movement}
+                        item={byId.get(movement.stock_item_id)}
+                      />
+                    ))}
                   </tbody>
                 </table>
               </div>

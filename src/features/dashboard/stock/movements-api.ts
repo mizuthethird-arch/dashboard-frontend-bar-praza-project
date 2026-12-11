@@ -26,7 +26,8 @@ export type NewMovement = {
   note: string | null
 }
 
-export type MovementFilter = { stockItemId?: string; kind?: MovementKind }
+/** from and to are YYYY-MM-DD days in the bar's time, both included. */
+export type MovementFilter = { stockItemId?: string; kind?: MovementKind; from?: string; to?: string }
 
 export type MovementConflict = 'item_archived' | 'not_tracked'
 
@@ -51,6 +52,8 @@ export async function loadMovements(
   const query = new URLSearchParams()
   if (filter.stockItemId) query.set('stock_item_id', filter.stockItemId)
   if (filter.kind) query.set('kind', filter.kind)
+  if (filter.from) query.set('from', filter.from)
+  if (filter.to) query.set('to', filter.to)
   if (cursor) query.set('cursor', cursor)
   const search = query.toString()
   const response = await attempt(`/api/v1/stock/movements${search ? `?${search}` : ''}`, {
