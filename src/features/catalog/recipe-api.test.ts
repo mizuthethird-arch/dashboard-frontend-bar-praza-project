@@ -73,6 +73,8 @@ describe('recipe api', () => {
     await expect(saveRecipe('dish-1', 'P', [])).rejects.toMatchObject({ kind: 'forbidden' })
     stub(() => error('other', 422))
     await expect(saveRecipe('dish-1', 'P', [])).rejects.toBeTruthy()
+    stub(() => new Response('down', { status: 502 }))
+    await expect(saveRecipe('dish-1', 'P', [])).rejects.toMatchObject({ kind: 'server' })
     stub(() => Response.json({ nope: true }))
     await expect(saveRecipe('dish-1', 'P', [])).rejects.toMatchObject({ kind: 'contract' })
   })

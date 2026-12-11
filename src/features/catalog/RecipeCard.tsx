@@ -22,7 +22,8 @@ export function RecipeCard({
   variants: Variant[]
 }) {
   const saved = variants.filter((variant): variant is { id: string; name: string } => !!variant.id)
-  const [rows, setRows] = useState<RecipeRow[] | null>(null)
+  const [rows, setRows] = useState<RecipeRow[]>([])
+  const [loaded, setLoaded] = useState(false)
   const [items, setItems] = useState<StockItem[]>([])
   const [hidden, setHidden] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -36,6 +37,7 @@ export function RecipeCard({
         if (lines === null) return setHidden(true)
         setItems(stock.filter((item) => item.archived_at === null))
         setRows(toRecipeRows(lines, variantIds.split(' ')))
+        setLoaded(true)
       },
       () => setProblem('No se pudo cargar la receta.'),
     )
@@ -46,19 +48,17 @@ export function RecipeCard({
   const unitOf = (itemId: string) => items.find((item) => item.id === itemId)?.unit
   const change = (index: number, field: keyof RecipeRow, value: string) => {
     setDone(false)
-    setRows((current) =>
-      (current ?? []).map((row, i) => (i === index ? { ...row, [field]: value } : row)),
-    )
+    setRows((current) => current.map((row, i) => (i === index ? { ...row, [field]: value } : row)))
   }
 
   const save = async () => {
-    const found = recipeProblem(rows ?? [])
+    const found = recipeProblem(rows)
     setProblem(found)
     setDone(false)
     if (found !== null) return
     setSaving(true)
     try {
-      const answer = await saveRecipe(productId, productName, toRecipeLines(rows ?? []))
+      const answer = await saveRecipe(productId, productName, toRecipeLines(rows))
       if (answer === 'unknown_item') {
         setProblem('Un artículo ya no está en el stock. Elige otro y guarda de nuevo.')
       } else {
@@ -77,7 +77,7 @@ export function RecipeCard({
         <h2 id="dish-recipe" className={CARD_TITLE}>
           Receta · descuento de stock
         </h2>
-        {rows !== null && saved.length > 0 && (
+        {loaded && saved.length > 0 && (
           <button
             type="button"
             className={BUTTON_SMALL}
@@ -91,14 +91,14 @@ export function RecipeCard({
         )}
       </div>
       <p className={NOTE_TEXT}>Cada venta descuenta estas cantidades del stock.</p>
-      {rows === null && problem === null && <p className={NOTE_TEXT}>Cargando la receta…</p>}
-      {rows !== null && saved.length === 0 && (
+      {!loaded && problem === null && <p className={NOTE_TEXT}>Cargando la receta…</p>}
+      {loaded && saved.length === 0 && (
         <p className={NOTE_TEXT}>Guarda el plato con sus precios para poder añadir la receta.</p>
       )}
-      {rows !== null && saved.length > 0 && rows.length === 0 && (
+      {loaded && saved.length > 0 && rows.length === 0 && (
         <p className={NOTE_TEXT}>Este plato aún no descuenta stock.</p>
       )}
-      {rows !== null && saved.length > 0 && (
+      {loaded && saved.length > 0 && (
         <table className="w-full border-collapse [font:var(--text-small)]">
           <thead>
             <tr>
@@ -187,7 +187,7 @@ export function RecipeCard({
           Receta guardada.
         </p>
       )}
-      {rows !== null && saved.length > 0 && (
+      {loaded && saved.length > 0 && (
         <button
           type="button"
           className={`${BUTTON_PRIMARY} self-start`}

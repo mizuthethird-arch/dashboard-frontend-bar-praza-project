@@ -28,6 +28,10 @@ describe('recipe form', () => {
     ])
   })
 
+  it('never sends a quantity it cannot read', () => {
+    expect(toRecipeLines([{ variantId: 'v1', itemId: 'i1', amount: 'x' }])[0]?.quantity_milli).toBe(0)
+  })
+
   it('accepts a complete recipe and an empty one', () => {
     expect(recipeProblem([{ variantId: 'v1', itemId: 'i1', amount: '250' }])).toBeNull()
     expect(recipeProblem([])).toBeNull()
