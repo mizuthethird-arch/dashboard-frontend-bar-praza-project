@@ -1,0 +1,78 @@
+import { vi } from 'vitest'
+import { json } from './bar-api'
+
+export const RIAS = {
+  id: 's1000000-0000-4000-8000-000000000001',
+  name: 'Mariscos Rías',
+  phone: '+34 986 123 114',
+  email: 'pedidos@rias.test',
+  notes: 'Reparte martes y viernes',
+  created_at: '2026-12-01T10:00:00.000Z',
+}
+
+export const PULPO = {
+  id: 'i1000000-0000-4000-8000-000000000001',
+  name: 'Pulpo cocido',
+  unit: 'g',
+  on_hand_milli: 1_200_000,
+  min_level_milli: 3_000_000,
+  below_min: true,
+  tracking: true,
+  supplier_id: RIAS.id,
+  used_in: ['Pulpo á feira'],
+  archived_at: null,
+  updated_at: '2026-12-10T10:00:00.000Z',
+}
+
+export const ACEITE = {
+  ...PULPO,
+  id: 'i1000000-0000-4000-8000-000000000002',
+  name: 'Aceite de oliva',
+  unit: 'ml',
+  on_hand_milli: 7_000_000,
+  min_level_milli: 5_000_000,
+  below_min: false,
+  supplier_id: null,
+  used_in: [],
+}
+
+export const ESTRELLA = {
+  ...ACEITE,
+  id: 'i1000000-0000-4000-8000-000000000003',
+  name: 'Estrella Galicia',
+  unit: 'unit',
+  on_hand_milli: 18_000,
+  min_level_milli: 48_000,
+  below_min: true,
+  tracking: false,
+  archived_at: '2026-12-09T10:00:00.000Z',
+}
+
+type Answer = () => Response | Promise<Response>
+
+/** Answers the inventory routes by "METHOD path". Returns the fetch mock so a test can read what was sent. */
+export function stubStockApi(overrides: Record<string, Answer> = {}) {
+  const answers: Record<string, Answer> = {
+    'GET /api/v1/stock': json({ items: [PULPO, ACEITE, ESTRELLA] }),
+    'GET /api/v1/suppliers': json({ items: [RIAS] }),
+    'POST /api/v1/stock/items': json({ ...ACEITE, id: 'new', name: 'Pan' }, 201),
+    [`PATCH /api/v1/stock/items/${PULPO.id}`]: json({ ...PULPO, min_level_milli: 4_000_000 }),
+    'POST /api/v1/suppliers': json({ ...RIAS, id: 'new-s', name: 'Panadería' }, 201),
+    ...overrides,
+  }
+  const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+    const answer = answers[`${init?.method ?? 'GET'} ${url}`]
+    return answer ? answer() : new Response(null, { status: 404 })
+  })
+  vi.stubGlobal('fetch', fetcher)
+  document.cookie = 'bp_csrf=test'
+  return fetcher
+}
+
+/** The JSON body of the last call to "METHOD path". */
+export function sentBody(fetcher: ReturnType<typeof stubStockApi>, method: string, path: string) {
+  const call = fetcher.mock.calls
+    .filter(([url, init]) => url === path && init?.method === method)
+    .at(-1)
+  return JSON.parse(String(call?.[1]?.body)) as Record<string, unknown>
+}
