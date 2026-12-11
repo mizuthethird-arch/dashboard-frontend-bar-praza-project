@@ -45,7 +45,10 @@ describe('guardRoute', () => {
   })
 
   it('refuses when the /me body is not JSON', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('nope', { status: 200 })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('nope', { status: 200 })),
+    )
     expect(await outcome(STOCK_ROUTE)).toEqual({ allowed: false })
   })
 

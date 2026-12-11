@@ -65,7 +65,8 @@ export function StaffShell({
 
   const needed = typeof needs === 'string' ? [needs] : needs
   const held = me.data?.permissions
-  const denied = needed !== undefined && held !== undefined && !needed.some((key) => held.includes(key))
+  const denied =
+    needed !== undefined && held !== undefined && !needed.some((key) => held.includes(key))
 
   const sidebar = (
     <Sidebar

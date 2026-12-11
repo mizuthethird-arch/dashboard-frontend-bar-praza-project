@@ -43,11 +43,14 @@ describe('the sidebar section routes', () => {
     expect(router.state.location.pathname).toBe(LOGIN_ROUTE)
   })
 
-  it.each(SECTIONS)('opens %s to a visitor with its permission', async (route, _path, title, held) => {
-    stubStaffApi({ signedIn: true, permissions: held })
-    open(route)
-    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeTruthy()
-  })
+  it.each(SECTIONS)(
+    'opens %s to a visitor with its permission',
+    async (route, _path, title, held) => {
+      stubStaffApi({ signedIn: true, permissions: held })
+      open(route)
+      expect(await screen.findByRole('heading', { level: 1, name: title })).toBeTruthy()
+    },
+  )
 
   it.each(SECTIONS)('shows Sin acceso on %s to a visitor without its permission', async (route) => {
     stubStaffApi({ signedIn: true, permissions: ['content.manage'] })
