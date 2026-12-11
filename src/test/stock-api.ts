@@ -54,9 +54,9 @@ export const ENTRADA = {
   kind: 'in',
   delta_milli: 2_000_000,
   on_hand_after_milli: 3_200_000,
-  note: 'Albar·n 12',
+  note: 'Albar√°n 12',
   staff_id: 'st1',
-  staff_name: 'UxÌa',
+  staff_name: 'Ux√≠a',
   created_at: '2026-12-10T09:30:00.000Z',
 }
 
@@ -81,6 +81,11 @@ export function stubStockApi(overrides: Record<string, Answer> = {}) {
     'POST /api/v1/stock/items': json({ ...ACEITE, id: 'new', name: 'Pan' }, 201),
     [`PATCH /api/v1/stock/items/${PULPO.id}`]: json({ ...PULPO, min_level_milli: 4_000_000 }),
     'POST /api/v1/suppliers': json({ ...RIAS, id: 'new-s', name: 'Panader√≠a' }, 201),
+    'GET /api/v1/stock/movements': json({ movements: [ENTRADA, MERMA], next_cursor: null }),
+    'POST /api/v1/stock/movements': json(
+      { movement: ENTRADA, item: { ...PULPO, on_hand_milli: 3_200_000, below_min: false } },
+      201,
+    ),
     ...overrides,
   }
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {

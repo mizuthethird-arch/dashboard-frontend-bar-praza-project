@@ -3,25 +3,11 @@ import type { ApiError } from '../../../shared/api/errors'
 import { Block, BlockFailure, Skeleton } from '../blocks'
 import { INPUT, LABEL, SECONDARY } from '../hours/parts'
 import { useResource } from '../use-resource'
-import { KIND_LABELS } from './MovementForm'
+import { KIND_LABELS, whenText } from './movement-text'
 import { loadMovements, type MovementKind, type StockMovement } from './movements-api'
 import { CELL, FORBIDDEN, HEAD } from './parts'
 import { quantityText } from './quantity'
 import type { StockItem } from './stock-api'
-
-const WHEN = new Intl.DateTimeFormat('es-ES', {
-  timeZone: 'Europe/Madrid',
-  day: '2-digit',
-  month: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-
-/** 10/12 10:30, in the bar's time. */
-export function whenText(iso: string): string {
-  const part = (type: string) => WHEN.formatToParts(new Date(iso)).find((p) => p.type === type)?.value
-  return `${String(part('day'))}/${String(part('month'))} ${String(part('hour'))}:${String(part('minute'))}`
-}
 
 /** +2 kg or −0,5 l. */
 function changeText(movement: StockMovement, item: StockItem | undefined): string {

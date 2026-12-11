@@ -50,17 +50,19 @@ function Table({ headings, children }: { headings: string[]; children: React.Rea
   )
 }
 
+const ROW_BUTTON = 'min-h-11 border-2 border-ink px-3 whitespace-nowrap'
+
 function InventoryTable({
   items,
+  onMove,
   onEdit,
 }: {
   items: StockItem[]
+  onMove: (item: StockItem) => void
   onEdit: ((item: StockItem) => void) | null
 }) {
   return (
-    <Table
-      headings={['Artículo', 'Hay', 'Mínimo', 'Estado', 'Se usa en', ...(onEdit ? ['Editar'] : [])]}
-    >
+    <Table headings={['Artículo', 'Hay', 'Mínimo', 'Estado', 'Se usa en', 'Acciones']}>
       {items.map((item) => (
         <tr key={item.id}>
           <td className={`${CELL} font-bold`}>{item.name}</td>

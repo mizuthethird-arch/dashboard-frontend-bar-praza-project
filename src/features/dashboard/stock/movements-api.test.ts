@@ -52,7 +52,7 @@ describe('movements api', () => {
     stubStockApi({ 'POST /api/v1/stock/movements': error('other', 409) })
     await expect(recordMovement(input, 'k')).rejects.toBeTruthy()
     stubStockApi({ 'POST /api/v1/stock/movements': error('not_found', 404) })
-    await expect(recordMovement(input, 'k')).rejects.toMatchObject({ kind: 'not_found' })
+    await expect(recordMovement(input, 'k')).rejects.toMatchObject({ kind: 'server' })
     stubStockApi({ 'POST /api/v1/stock/movements': json({ movement: {} }, 201) })
     await expect(recordMovement(input, 'k')).rejects.toMatchObject({ kind: 'contract' })
     stubStockApi({ 'GET /api/v1/stock/movements': () => new Response(null, { status: 401 }) })

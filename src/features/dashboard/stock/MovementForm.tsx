@@ -1,15 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
 import { recordMovement, type MovementKind } from './movements-api'
+import { KIND_LABELS } from './movement-text'
 import { FORM } from './parts'
 import { quantityText, toMilli, UNIT_LABELS } from './quantity'
 import type { StockItem } from './stock-api'
-
-export const KIND_LABELS: Record<MovementKind, string> = {
-  in: 'Entrada',
-  waste: 'Merma',
-  count: 'Recuento',
-}
 
 const SAVED: Record<MovementKind, string> = {
   in: 'Entrada guardada',
