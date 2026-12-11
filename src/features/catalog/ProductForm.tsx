@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { ApiError } from '../../shared/api/errors'
 import { DishThumb } from './DishThumb'
+import { RecipeCard } from './RecipeCard'
 import { CheckIcon, PlusIcon, WarningIcon } from './icons'
 import { EU_ALLERGENS, type AllergenCode } from './allergens'
 import { saveDish, type CartaCategory } from './carta-api'
@@ -386,6 +387,14 @@ export function ProductForm({
               )}
             </label>
           </section>
+
+          {dishId !== null && (
+            <RecipeCard
+              productId={dishId}
+              productName={initial.name}
+              variants={initial.variants.map((row) => ({ id: row.id, name: row.name }))}
+            />
+          )}
         </div>
 
         <section className={CARD} aria-labelledby="dish-allergens">
