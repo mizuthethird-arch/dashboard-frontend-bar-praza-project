@@ -101,6 +101,30 @@ export const COUNT = {
 export const COUNT_LINES = `/api/v1/stock/counts/${COUNT.id}/lines`
 export const COUNT_CLOSE = `/api/v1/stock/counts/${COUNT.id}/close`
 
+export const SHOPPING_PULPO = {
+  stock_item_id: PULPO.id,
+  name: PULPO.name,
+  unit: 'g',
+  on_hand_milli: 1_200_000,
+  min_level_milli: 3_000_000,
+  quantity_milli: 1_800_000,
+  bought: false,
+  supplier_name: RIAS.name,
+}
+
+export const SHOPPING_PAN = {
+  stock_item_id: 'i1000000-0000-4000-8000-000000000004',
+  name: 'Pan de Cea',
+  unit: 'unit',
+  on_hand_milli: 2_000,
+  min_level_milli: 10_000,
+  quantity_milli: 8_000,
+  bought: true,
+  supplier_name: null,
+}
+
+export const SHOPPING_LINE = `/api/v1/shopping-list/items/${PULPO.id}`
+
 type Answer = () => Response | Promise<Response>
 
 /** Answers the inventory routes by "METHOD path". Returns the fetch mock so a test can read what was sent. */
@@ -120,6 +144,12 @@ export function stubStockApi(overrides: Record<string, Answer> = {}) {
     'POST /api/v1/stock/counts': json(COUNT, 201),
     [`PUT ${COUNT_LINES}`]: json(COUNT),
     [`POST ${COUNT_CLOSE}`]: json({ ...COUNT, status: 'closed', closed_by: 'Carmen' }),
+    'GET /api/v1/shopping-list': json({ lines: [SHOPPING_PULPO, SHOPPING_PAN] }),
+    [`PATCH ${SHOPPING_LINE}`]: json({ ...SHOPPING_PULPO, bought: true }),
+    'POST /api/v1/shopping-list/share': json(
+      { token: 'tok-abc', expires_at: '2026-12-18T10:00:00.000Z' },
+      201,
+    ),
     ...overrides,
   }
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
