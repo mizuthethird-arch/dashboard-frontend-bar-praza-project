@@ -7,7 +7,12 @@ import { loadMovements, recordMovement } from './movements-api'
 afterEach(() => vi.unstubAllGlobals())
 
 const error = (code: string, status: number) => json({ error: { code, message: 'x' } }, status)
-const input = { stock_item_id: PULPO.id, kind: 'in' as const, quantity_milli: 2_000_000, note: null }
+const input = {
+  stock_item_id: PULPO.id,
+  kind: 'in' as const,
+  quantity_milli: 2_000_000,
+  note: null,
+}
 
 describe('movements api', () => {
   it('loads a page of movements with filters and a cursor', async () => {
@@ -24,7 +29,9 @@ describe('movements api', () => {
   })
 
   it('refuses a page that is not the contract', async () => {
-    stubStockApi({ 'GET /api/v1/stock/movements': json({ movements: [{ id: 'x' }], next_cursor: null }) })
+    stubStockApi({
+      'GET /api/v1/stock/movements': json({ movements: [{ id: 'x' }], next_cursor: null }),
+    })
     await expect(loadMovements()).rejects.toMatchObject({ kind: 'contract' })
     stubStockApi({ 'GET /api/v1/stock/movements': json({ movements: [] }) })
     await expect(loadMovements()).rejects.toMatchObject({ kind: 'contract' })

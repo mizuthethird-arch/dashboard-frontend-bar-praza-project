@@ -90,11 +90,13 @@ export function MovementsTab({ items }: { items: StockItem[] }) {
                 <table className="w-full min-w-[44rem] border-collapse [font:var(--text-small)]">
                   <thead>
                     <tr>
-                      {['Cuándo', 'Artículo', 'Tipo', 'Cambio', 'Queda', 'Quién', 'Nota'].map((h) => (
-                        <th key={h} scope="col" className={HEAD}>
-                          {h}
-                        </th>
-                      ))}
+                      {['Cuándo', 'Artículo', 'Tipo', 'Cambio', 'Queda', 'Quién', 'Nota'].map(
+                        (h) => (
+                          <th key={h} scope="col" className={HEAD}>
+                            {h}
+                          </th>
+                        ),
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -102,7 +104,9 @@ export function MovementsTab({ items }: { items: StockItem[] }) {
                       const item = byId.get(movement.stock_item_id)
                       return (
                         <tr key={movement.id}>
-                          <td className={`${CELL} tabular-nums`}>{whenText(movement.created_at)}</td>
+                          <td className={`${CELL} tabular-nums`}>
+                            {whenText(movement.created_at)}
+                          </td>
                           <td className={`${CELL} font-bold`}>{item?.name ?? '—'}</td>
                           <td className={CELL}>{KIND_LABELS[movement.kind]}</td>
                           <td className={`${CELL} tabular-nums`}>{changeText(movement, item)}</td>

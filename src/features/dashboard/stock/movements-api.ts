@@ -44,7 +44,10 @@ function isMovement(row: unknown): row is StockMovement {
 }
 
 /** One page of the movement history, newest first, for the filters and after the cursor given. */
-export async function loadMovements(filter: MovementFilter = {}, cursor?: string): Promise<MovementPage> {
+export async function loadMovements(
+  filter: MovementFilter = {},
+  cursor?: string,
+): Promise<MovementPage> {
   const query = new URLSearchParams()
   if (filter.stockItemId) query.set('stock_item_id', filter.stockItemId)
   if (filter.kind) query.set('kind', filter.kind)

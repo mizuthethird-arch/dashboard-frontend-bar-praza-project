@@ -44,7 +44,9 @@ describe('Entrada, merma and recuento', () => {
       quantity_milli: 2_000_000,
       note: 'Albarán 12',
     })
-    expect(screen.getByRole('status').textContent).toBe('Entrada guardada: Pulpo cocido, ahora 3,2 kg.')
+    expect(screen.getByRole('status').textContent).toBe(
+      'Entrada guardada: Pulpo cocido, ahora 3,2 kg.',
+    )
     expect(fetcher.mock.calls.filter(([url]) => url === '/api/v1/stock')).toHaveLength(2)
   })
 
@@ -91,7 +93,9 @@ describe('Entrada, merma and recuento', () => {
     const fetcher = stubStockApi({
       'POST /api/v1/stock/movements': () => {
         calls += 1
-        return calls === 1 ? new Response(null, { status: 503 }) : json({ movement: ENTRADA, item: PULPO }, 201)()
+        return calls === 1
+          ? new Response(null, { status: 503 })
+          : json({ movement: ENTRADA, item: PULPO }, 201)()
       },
     })
     const { user, form } = await openMovement()
@@ -152,7 +156,10 @@ describe('Movimientos tab', () => {
 
   it('filters by item and kind', async () => {
     const { user, fetcher } = await openTab({
-      [`GET /api/v1/stock/movements?stock_item_id=${ACEITE.id}`]: json({ movements: [MERMA], next_cursor: null }),
+      [`GET /api/v1/stock/movements?stock_item_id=${ACEITE.id}`]: json({
+        movements: [MERMA],
+        next_cursor: null,
+      }),
       [`GET /api/v1/stock/movements?stock_item_id=${ACEITE.id}&kind=waste`]: json({
         movements: [],
         next_cursor: null,
@@ -175,7 +182,7 @@ describe('Movimientos tab', () => {
     })
     await screen.findByText('Albarán 12')
     await user.click(screen.getByRole('button', { name: 'Ver más' }))
-    expect(await screen.findByText('Merma')).toBeTruthy()
+    expect(await screen.findByText('−0,5 l')).toBeTruthy()
     expect(screen.getByText('Albarán 12')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Ver más' })).toBeNull()
   })
@@ -185,7 +192,9 @@ describe('Movimientos tab', () => {
     const { user } = await openTab({
       'GET /api/v1/stock/movements': () => {
         calls += 1
-        return calls === 1 ? new Response(null, { status: 500 }) : json({ movements: [], next_cursor: null })()
+        return calls === 1
+          ? new Response(null, { status: 500 })
+          : json({ movements: [], next_cursor: null })()
       },
     })
     await user.click(await screen.findByRole('button', { name: 'Reintentar' }))

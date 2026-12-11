@@ -41,7 +41,9 @@ export function MovementForm({
     const quantity = toMilli(amount, item.unit)
     if (quantity === null || (kind !== 'count' && quantity === 0)) {
       return setProblem(
-        kind === 'count' ? 'Lo que hay es un número de 0 en adelante.' : 'La cantidad es un número mayor que 0.',
+        kind === 'count'
+          ? 'Lo que hay es un número de 0 en adelante.'
+          : 'La cantidad es un número mayor que 0.',
       )
     }
     setBusy(true)
