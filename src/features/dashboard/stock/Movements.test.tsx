@@ -38,7 +38,11 @@ describe('Nuevo movimiento', () => {
     const fetcher = stubStockApi()
     const user = await openMovement()
     expect(form().getByLabelText('Artículo')).toHaveProperty('value', PULPO.id)
-    expect(form().getByRole('button', { name: /Entrada/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(
+      form()
+        .getByRole('button', { name: /Entrada/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('true')
     expect(form().getByText('Ahora hay 1,2 kg')).toBeTruthy()
     await user.type(form().getByLabelText('Cantidad que entra (kg)'), '2')
     expect(form().getByText('Ahora hay 1,2 kg → quedarán 3,2 kg')).toBeTruthy()
@@ -154,7 +158,9 @@ describe('Movimientos tab', () => {
   }
 
   const rowsOf = () =>
-    within(screen.getByRole('region', { name: 'Movimientos' })).getAllByRole('row').slice(1)
+    within(screen.getByRole('region', { name: 'Tabla de movimientos' }))
+      .getAllByRole('row')
+      .slice(1)
 
   it('lists the movements newest first with hour, item, kind, quantity, level, reason and person', async () => {
     await openTab()

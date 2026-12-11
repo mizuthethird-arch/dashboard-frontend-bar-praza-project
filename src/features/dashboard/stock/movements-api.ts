@@ -27,7 +27,12 @@ export type NewMovement = {
 }
 
 /** from and to are YYYY-MM-DD days in the bar's time, both included. */
-export type MovementFilter = { stockItemId?: string; kind?: MovementKind; from?: string; to?: string }
+export type MovementFilter = {
+  stockItemId?: string
+  kind?: MovementKind
+  from?: string
+  to?: string
+}
 
 export type MovementConflict = 'item_archived' | 'not_tracked'
 

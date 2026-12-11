@@ -72,7 +72,12 @@ export function MovementForm({
           : 'La cantidad es un número mayor que 0.',
       )
     }
-    const movement = { stock_item_id: item.id, kind, quantity_milli: quantity, note: note.trim() || null }
+    const movement = {
+      stock_item_id: item.id,
+      kind,
+      quantity_milli: quantity,
+      note: note.trim() || null,
+    }
     setBusy(true)
     try {
       const result = await recordMovement(movement, keyFor(movement))

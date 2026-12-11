@@ -66,12 +66,15 @@ export function MovementsTab({
     ...(from && { from }),
     ...(to && { to }),
   }
-  const page = useResource(async () => {
-    const first = await loadMovements(filter)
-    setMore([])
-    setCursor(first.next_cursor)
-    return first.movements
-  }, `${itemId}|${kind}|${from}|${to}|${String(version)}`)
+  const page = useResource(
+    async () => {
+      const first = await loadMovements(filter)
+      setMore([])
+      setCursor(first.next_cursor)
+      return first.movements
+    },
+    `${itemId}|${kind}|${from}|${to}|${String(version)}`,
+  )
   const byId = new Map(items.map((item) => [item.id, item]))
   const rows = [...(page.data ?? []), ...more]
 
@@ -117,7 +120,12 @@ export function MovementsTab({
         </label>
         <label className={`${LABEL} min-w-40`}>
           Desde
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={INPUT} />
+          <input
+            type="date"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+            className={INPUT}
+          />
         </label>
         <label className={`${LABEL} min-w-40`}>
           Hasta
@@ -137,7 +145,7 @@ export function MovementsTab({
             <div className="flex flex-col items-start gap-3">
               <div
                 role="region"
-                aria-label="Movimientos"
+                aria-label="Tabla de movimientos"
                 tabIndex={0}
                 className="w-full overflow-x-auto border-2 border-ink"
               >
