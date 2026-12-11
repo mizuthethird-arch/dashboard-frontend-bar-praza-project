@@ -52,6 +52,25 @@ export const VERSIONS = [
   },
 ]
 
+export const NOTICE = {
+  id: '9b3d0000-0000-4000-8000-000000000001',
+  text_es: 'Hoy cerramos a las 23:00',
+  text_gl: 'Hoxe pechamos ás 23:00',
+  active: true,
+  ends_at: '2026-12-12T10:00:00.000Z',
+  updated_by: 'Uxía',
+  updated_at: '2026-12-11T09:00:00.000Z',
+}
+
+export const QUIET = {
+  ...NOTICE,
+  id: '9b3d0000-0000-4000-8000-000000000002',
+  text_es: 'Partido del Celta en la tele',
+  text_gl: 'Partido do Celta na tele',
+  active: false,
+  ends_at: null,
+}
+
 type Answer = () => Response | Promise<Response>
 
 /** Answers by "METHOD path". Returns the fetch mock so a test can read what was sent. */
@@ -67,6 +86,15 @@ export function stubContentApi(overrides: Record<string, Answer> = {}) {
     [`DELETE /api/v1/events/${EVENT.id}`]: () => new Response(null, { status: 204 }),
     'GET /api/v1/content/pages/historia': json({ slug: 'historia', versions: VERSIONS }),
     'PUT /api/v1/pages/historia': json({ slug: 'historia', versions: VERSIONS }),
+    'GET /api/v1/content/announcements': json({ items: [NOTICE, QUIET] }),
+    'POST /api/v1/announcements': json({
+      ...QUIET,
+      id: '9b3d0000-0000-4000-8000-000000000003',
+      text_es: 'Nuevo aviso',
+      text_gl: 'Novo aviso',
+    }),
+    [`PATCH /api/v1/announcements/${QUIET.id}`]: json({ ...QUIET, active: true }),
+    [`DELETE /api/v1/announcements/${NOTICE.id}`]: () => new Response(null, { status: 204 }),
     ...overrides,
   }
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
