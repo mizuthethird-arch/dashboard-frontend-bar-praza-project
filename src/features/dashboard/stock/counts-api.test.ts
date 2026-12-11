@@ -32,7 +32,10 @@ describe('counts api', () => {
     await expect(loadCurrentCount()).rejects.toMatchObject({ kind: 'contract' })
     stubStockApi({ 'GET /api/v1/stock/counts/current': error('forbidden', 403) })
     await expect(loadCurrentCount()).rejects.toMatchObject({ kind: 'forbidden' })
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('offline'))))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('offline'))),
+    )
     await expect(loadCurrentCount()).rejects.toMatchObject({ kind: 'network' })
   })
 

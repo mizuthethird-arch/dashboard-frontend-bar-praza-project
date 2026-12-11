@@ -23,10 +23,13 @@ const ADJUSTER = ['stock.adjust']
 const OPEN = { 'GET /api/v1/stock/counts/current': json(COUNT) }
 const counted = (milli: number) => ({
   ...COUNT,
-  lines: [COUNT.lines[0], { ...COUNT.lines[1], counted_milli: milli, delta_milli: milli - 1_200_000 }],
+  lines: [
+    COUNT.lines[0],
+    { ...COUNT.lines[1], counted_milli: milli, delta_milli: milli - 1_200_000 },
+  ],
 })
 const calls = (fetcher: ReturnType<typeof stubStockApi>, method: string, path: string) =>
-  fetcher.mock.calls.filter(([url, init]) => url === path && init?.method === method)
+  fetcher.mock.calls.filter(([url, init]) => url === path && (init?.method ?? 'GET') === method)
 
 async function openCountTab() {
   const user = openPage(<StockPage />, ADJUSTER)
@@ -51,7 +54,10 @@ describe('Recuento', () => {
   })
 
   it('opens the count already started by another device', async () => {
-    stubStockApi({ ...OPEN, 'POST /api/v1/stock/counts': json({ error: { code: 'count_open' } }, 409) })
+    stubStockApi({
+      ...OPEN,
+      'POST /api/v1/stock/counts': json({ error: { code: 'count_open' } }, 409),
+    })
     await openCountTab()
     expect(await screen.findByText('1 de 2 contados')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Empezar recuento' })).toBeNull()
@@ -148,8 +154,19 @@ describe('Recuento', () => {
     const twoOff = {
       ...COUNT,
       lines: [
-        { ...COUNT.lines[0], stock_item_id: ACEITE.id, counted_milli: 6_000_000, delta_milli: -1_000_000 },
-        { ...COUNT.lines[1], stock_item_id: 'x', name: 'Otro', counted_milli: 2_000_000, delta_milli: 800_000 },
+        {
+          ...COUNT.lines[0],
+          stock_item_id: ACEITE.id,
+          counted_milli: 6_000_000,
+          delta_milli: -1_000_000,
+        },
+        {
+          ...COUNT.lines[1],
+          stock_item_id: 'x',
+          name: 'Otro',
+          counted_milli: 2_000_000,
+          delta_milli: 800_000,
+        },
         { ...COUNT.lines[1] },
         { ...COUNT.lines[1], stock_item_id: 'y', name: 'Pan' },
       ],
