@@ -44,6 +44,19 @@ describe('the live dashboard client', () => {
     expect(init.credentials).toBe('include')
   })
 
+  it('reads five of the day orders by default and the asked number for the Pedidos page', async () => {
+    const fetchMock = stubFetch(() => json({ data: [], next_cursor: null }))
+
+    await createDashboardApi('live').orders()
+    await createDashboardApi('live').orders(50)
+
+    const urls = fetchMock.mock.calls.map((call) => (call as unknown as [string])[0])
+    expect(urls).toEqual([
+      '/api/v1/orders?period=today&limit=5',
+      '/api/v1/orders?period=today&limit=50',
+    ])
+  })
+
   it('sends the pause duration as the body of the pause call and returns the new status', async () => {
     const fetchMock = stubFetch(() =>
       json({

@@ -20,6 +20,9 @@ import {
   HISTORIA_ROUTE,
   CUSTOMERS_ROUTE,
   HOURS_ROUTE,
+  ORDERS_ROUTE,
+  STOCK_ROUTE,
+  TAKE_ORDER_ROUTE,
   REPORTS_CLOSE_ROUTE,
   ROLES_ROUTE,
   TEAM_ROUTE,
@@ -35,7 +38,8 @@ import {
   PROTECTED_ROUTES,
   SWITCH_ROUTE,
 } from '../features/auth/routes'
-import { loginEntry, requireSession } from '../features/auth/session'
+import { loginEntry } from '../features/auth/session'
+import { guardRoute } from './route-guard'
 import { ConsolePage } from '../features/console/ConsolePage'
 import { PinNewRoute } from '../features/auth/PinNewRoute'
 import { SwitchRoute } from '../features/auth/SwitchRoute'
@@ -53,6 +57,9 @@ import { AnnouncementsPage } from '../features/dashboard/content/AnnouncementsPa
 import { HistoriaPage } from '../features/dashboard/content/HistoriaPage'
 import { CustomersPage } from '../features/dashboard/customers/CustomersPage'
 import { TallyPage } from '../features/dashboard/reports/TallyPage'
+import { OrdersPage } from '../features/dashboard/sections/OrdersPage'
+import { StockPage } from '../features/dashboard/sections/StockPage'
+import { TakeOrderPage } from '../features/dashboard/sections/TakeOrderPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
 /**
@@ -77,6 +84,9 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [ANNOUNCEMENTS_ROUTE]: <AnnouncementsPage />,
   [CUSTOMERS_ROUTE]: <CustomersPage />,
   [REPORTS_CLOSE_ROUTE]: <TallyPage />,
+  [ORDERS_ROUTE]: <OrdersPage />,
+  [STOCK_ROUTE]: <StockPage />,
+  [TAKE_ORDER_ROUTE]: <TakeOrderPage />,
 }
 
 export const routes: RouteObject[] = [
@@ -126,8 +136,8 @@ export const routes: RouteObject[] = [
    * PROTECTED_ROUTES and PROTECTED_PAGES, never a route of its own.
    */
   {
-    loader: requireSession,
-    // The guard runs before the first paint: nothing is drawn while it decides.
+    loader: guardRoute,
+    // The guards run before the first paint: nothing is drawn while they decide.
     HydrateFallback: () => null,
     element: <ProtectedLayout />,
     children: PROTECTED_ROUTES.map((path) => ({ path, element: PROTECTED_PAGES[path] })),

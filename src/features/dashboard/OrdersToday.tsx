@@ -1,6 +1,7 @@
 import type { OrderRow, OrderStatus } from './api/contracts'
 import type { ApiError } from './api/client'
-import { Block, BlockFailure, Inactive, Skeleton } from './blocks'
+import { CONSOLE_ROUTE } from '../auth/routes'
+import { Block, BlockFailure, Skeleton } from './blocks'
 import { euro, hourMinute } from './format'
 
 const STATUS: Record<OrderStatus, { label: string; className: string }> = {
@@ -67,10 +68,9 @@ export function OrdersToday({
       title="Pedidos de hoy"
       busy={loading}
       action={
-        <Inactive
-          label="Abrir consola"
-          className="[font:var(--text-price)] underline underline-offset-2"
-        />
+        <a href={CONSOLE_ROUTE} className="[font:var(--text-price)] underline underline-offset-2">
+          Abrir consola
+        </a>
       }
     >
       {!orders && error && (

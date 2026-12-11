@@ -29,23 +29,29 @@ export async function readSession(): Promise<StaffSession | null> {
 
 // Route loader for every protected route. It runs on every navigation, including Back and
 // Forward, so a cached page is never shown to a signed-out visitor. A visitor with no PIN yet
-// is sent to set one first; /me says so with has_pin. Any other answer lets them through.
+// is sent to set one first; /me says so with has_pin. It answers with the permissions /me lists,
+// or none when the list is missing or not text, so a page guard fails closed.
 export async function requireSession(args?: { request?: Request }) {
   const response = await send('/me')
   if (response?.status !== 200) throw redirect(LOGIN_ROUTE)
+  const body = await readBody(response)
   const path = args?.request ? new URL(args.request.url).pathname : ''
-  if (path !== PIN_NEW_ROUTE && (await hasNoPin(response))) throw redirect(PIN_NEW_ROUTE)
-  return null
+  if (path !== PIN_NEW_ROUTE && body.has_pin === false) throw redirect(PIN_NEW_ROUTE)
+  return { permissions: permissionsOf(body.permissions) }
 }
 
-// True only when /me says the visitor has no PIN. A body that does not say is not a no.
-async function hasNoPin(response: Response): Promise<boolean> {
+async function readBody(response: Response): Promise<Record<string, unknown>> {
   try {
-    const body = (await response.json()) as { has_pin?: unknown }
-    return body?.has_pin === false
+    const body: unknown = await response.json()
+    return typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {}
   } catch {
-    return false
+    return {}
   }
+}
+
+function permissionsOf(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((key): key is string => typeof key === 'string')
 }
 
 // Route loader for the login page: a signed-in visitor is sent on to the dashboard.

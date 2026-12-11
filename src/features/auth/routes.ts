@@ -61,6 +61,11 @@ export const CUSTOMERS_ROUTE = '/clientes'
 // Informes, Cierre y exportaciones: where the owner enters the WhatsApp count. Signed-in only.
 export const REPORTS_CLOSE_ROUTE = '/informes/cierre'
 
+// The day's orders, the stock and the phone order screen of the sidebar. Signed-in only.
+export const ORDERS_ROUTE = '/pedidos'
+export const STOCK_ROUTE = '/stock'
+export const TAKE_ORDER_ROUTE = '/tomar-pedido'
+
 // The screen where a visitor sets their PIN: the first time, after a forgot-PIN link, or from the menu.
 export const PIN_NEW_ROUTE = '/staff/pin/new'
 
@@ -83,4 +88,7 @@ export const PROTECTED_ROUTES = [
   ANNOUNCEMENTS_ROUTE,
   CUSTOMERS_ROUTE,
   REPORTS_CLOSE_ROUTE,
+  ORDERS_ROUTE,
+  STOCK_ROUTE,
+  TAKE_ORDER_ROUTE,
 ] as const

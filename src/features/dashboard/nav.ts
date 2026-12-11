@@ -11,14 +11,16 @@ import {
   DEVICES_ROUTE,
   HISTORIA_ROUTE,
   HOURS_ROUTE,
+  ORDERS_ROUTE,
   REPORTS_CLOSE_ROUTE,
   ROLES_ROUTE,
+  STOCK_ROUTE,
+  TAKE_ORDER_ROUTE,
   TEAM_ROUTE,
 } from '../auth/routes'
 
 /**
- * The sidebar items. An item with a route is live; the others are shown and inactive until their
- * page exists. `anyOf` lists the permissions that show the item: one of them is enough, and an
+ * The sidebar items, each with its page. `anyOf` lists the permissions that show the item: one of them is enough, and an
  * empty list shows it to everyone who is signed in.
  */
 export type NavItem = {
@@ -27,7 +29,7 @@ export type NavItem = {
   group: 'main' | 'bar'
   /** The caption of the group of items it sits under in the main list. */
   section?: 'Hoy' | 'Carta y almacén' | 'El bar' | 'Contenido'
-  href?: string
+  href: string
   /** The pages this item is the current one on, when they are more than its href. */
   pages?: readonly string[]
   anyOf: readonly string[]
@@ -42,7 +44,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: DASHBOARD_ROUTE,
     anyOf: [],
   },
-  { key: 'orders', section: 'Hoy', label: 'Pedidos', group: 'main', anyOf: ['orders.view'] },
+  {
+    key: 'orders',
+    section: 'Hoy',
+    label: 'Pedidos',
+    group: 'main',
+    href: ORDERS_ROUTE,
+    anyOf: ['orders.view'],
+  },
   {
     key: 'menu',
     section: 'Carta y almacén',
@@ -56,6 +65,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     section: 'Carta y almacén',
     label: 'Stock',
     group: 'main',
+    href: STOCK_ROUTE,
     anyOf: ['stock.adjust', 'stock.manage'],
   },
   {
@@ -131,7 +141,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: CONSOLE_ROUTE,
     anyOf: ['orders.view'],
   },
-  { key: 'take', label: 'Tomar pedido (móvil)', group: 'bar', anyOf: ['orders.take'] },
+  {
+    key: 'take',
+    label: 'Tomar pedido (móvil)',
+    group: 'bar',
+    href: TAKE_ORDER_ROUTE,
+    anyOf: ['orders.take'],
+  },
 ]
 
 /** The items the visitor may see, in the design's order. */
