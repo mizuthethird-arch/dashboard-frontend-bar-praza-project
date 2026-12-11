@@ -123,6 +123,9 @@ export const SHOPPING_PAN = {
   supplier_name: null,
 }
 
+/** The id the fake bp-ops gives a new share link. */
+export const SHARE_LINK_ID = 'tok-abc'
+
 export const SHOPPING_LINE = `/api/v1/shopping-list/items/${PULPO.id}`
 
 type Answer = () => Response | Promise<Response>
@@ -147,7 +150,7 @@ export function stubStockApi(overrides: Record<string, Answer> = {}) {
     'GET /api/v1/shopping-list': json({ lines: [SHOPPING_PULPO, SHOPPING_PAN] }),
     [`PATCH ${SHOPPING_LINE}`]: json({ ...SHOPPING_PULPO, bought: true }),
     'POST /api/v1/shopping-list/share': json(
-      { token: 'tok-abc', expires_at: '2026-12-18T10:00:00.000Z' },
+      { token: SHARE_LINK_ID, expires_at: '2026-12-18T10:00:00.000Z' },
       201,
     ),
     ...overrides,
