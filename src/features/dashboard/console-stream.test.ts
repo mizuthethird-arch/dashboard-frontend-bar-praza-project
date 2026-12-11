@@ -253,7 +253,11 @@ describe('a message that is not text', () => {
 describe('the console stream data and connection state', () => {
   it('passes the data of an event on', () => {
     const received: StreamEvent[] = []
-    connectConsoleStream({ url: 'wss://example.test/s', onEvent: (e) => received.push(e), SocketImpl })
+    connectConsoleStream({
+      url: 'wss://example.test/s',
+      onEvent: (e) => received.push(e),
+      SocketImpl,
+    })
 
     FakeSocket.instances[0].receive({ type: 'order.created', data: { sound_cue: true } })
 

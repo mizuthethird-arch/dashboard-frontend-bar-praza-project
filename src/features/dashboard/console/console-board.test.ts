@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ConsoleBoard, ConsoleCard } from '../../shared/api/console'
+import type { ConsoleBoard, ConsoleCard } from '../../../shared/api/console'
 import {
   channelLabel,
   moveCard,

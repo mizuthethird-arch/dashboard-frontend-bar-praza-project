@@ -3,12 +3,12 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import type { ConsoleCard } from '../../shared/api/console'
-import { CONSOLE_ROUTE, LOGIN_ROUTE, SWITCH_ROUTE } from '../auth/routes'
-import { createDashboardApi, type DashboardApi } from '../dashboard/api/client'
-import { ALL_PERMISSIONS } from '../dashboard/api/permissions'
-import { DashboardServices, type StreamConnect } from '../dashboard/api/services'
-import type { StreamEvent } from '../dashboard/console-stream'
+import type { ConsoleCard } from '../../../shared/api/console'
+import { CONSOLE_ROUTE, LOGIN_ROUTE, SWITCH_ROUTE } from '../../auth/routes'
+import { createDashboardApi, type DashboardApi } from '../api/client'
+import { ALL_PERMISSIONS } from '../api/permissions'
+import { DashboardServices, type StreamConnect } from '../api/services'
+import type { StreamEvent } from '../console-stream'
 import { ConsolePage } from './ConsolePage'
 
 const card = (overrides: Partial<ConsoleCard> = {}): ConsoleCard => ({
@@ -34,10 +34,25 @@ const BOARD = {
   business_date: '2026-12-11',
   new: [card()],
   preparing: [
-    card({ id: 'o42', number: '42', status: 'preparing', customer_name: 'Marcos', late: true, minutes_waiting: 22 }),
+    card({
+      id: 'o42',
+      number: '42',
+      status: 'preparing',
+      customer_name: 'Marcos',
+      late: true,
+      minutes_waiting: 22,
+    }),
   ],
   ready: [
-    card({ id: 'o41', number: '41', status: 'ready', channel: 'phone', customer_name: null, is_asap: true, lines: [] }),
+    card({
+      id: 'o41',
+      number: '41',
+      status: 'ready',
+      channel: 'phone',
+      customer_name: null,
+      is_asap: true,
+      lines: [],
+    }),
   ],
 }
 
@@ -54,7 +69,8 @@ let fetcher: ReturnType<typeof vi.fn>
 
 function stubApi(routes: Record<string, Answer | Answer[]>) {
   answers = {}
-  for (const [key, value] of Object.entries(routes)) answers[key] = Array.isArray(value) ? value : [value]
+  for (const [key, value] of Object.entries(routes))
+    answers[key] = Array.isArray(value) ? value : [value]
   fetcher = vi.fn(async (url: string, init?: RequestInit) => {
     const key = `${(init?.method ?? 'GET').toUpperCase()} ${url}`
     const queue = answers[key]
@@ -65,7 +81,8 @@ function stubApi(routes: Record<string, Answer | Answer[]>) {
   vi.stubGlobal('fetch', fetcher)
 }
 
-const boardCalls = () => fetcher.mock.calls.filter(([url]) => url === '/api/v1/console/orders').length
+const boardCalls = () =>
+  fetcher.mock.calls.filter(([url]) => url === '/api/v1/console/orders').length
 
 let stream: { onEvent: (event: StreamEvent) => void; onStatus?: (online: boolean) => void }
 
@@ -249,7 +266,9 @@ describe('ConsolePage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Empezar a preparar #44' }))
 
-    expect(await screen.findByText('No se pudo mover el pedido #44. Inténtalo de nuevo.')).toBeTruthy()
+    expect(
+      await screen.findByText('No se pudo mover el pedido #44. Inténtalo de nuevo.'),
+    ).toBeTruthy()
     expect(within(column('Nuevos')).getByText('#44')).toBeTruthy()
   })
 
@@ -317,7 +336,12 @@ describe('ConsolePage', () => {
     )
     expect(screen.getByText('Pedidos online en pausa hasta las 21:45')).toBeTruthy()
 
-    act(() => stream.onEvent({ type: 'venue.status', data: { accepting_orders: true, paused_until: null } }))
+    act(() =>
+      stream.onEvent({
+        type: 'venue.status',
+        data: { accepting_orders: true, paused_until: null },
+      }),
+    )
     expect(screen.queryByText(/Pedidos online en pausa/)).toBeNull()
     expect(screen.getByText('Aceptando pedidos')).toBeTruthy()
   })
@@ -327,7 +351,12 @@ describe('ConsolePage', () => {
     openConsole()
     await screen.findByText('No hay pedidos ahora mismo.')
 
-    act(() => stream.onEvent({ type: 'venue.status', data: { accepting_orders: false, paused_until: null } }))
+    act(() =>
+      stream.onEvent({
+        type: 'venue.status',
+        data: { accepting_orders: false, paused_until: null },
+      }),
+    )
     expect(screen.getByText('Pedidos online en pausa')).toBeTruthy()
 
     act(() => stream.onEvent({ type: 'venue.status', data: 'broken' }))
@@ -364,12 +393,26 @@ describe('ConsolePage', () => {
     openConsole()
     await screen.findByText('No hay pedidos ahora mismo.')
 
-    act(() => stream.onEvent({ type: 'menu.availability', data: { product_id: 'p1', is_available: false } }))
+    act(() =>
+      stream.onEvent({
+        type: 'menu.availability',
+        data: { product_id: 'p1', is_available: false },
+      }),
+    )
     expect(screen.getByText('1 producto agotado')).toBeTruthy()
-    act(() => stream.onEvent({ type: 'menu.availability', data: { product_id: 'p2', is_available: false } }))
+    act(() =>
+      stream.onEvent({
+        type: 'menu.availability',
+        data: { product_id: 'p2', is_available: false },
+      }),
+    )
     expect(screen.getByText('2 productos agotados')).toBeTruthy()
-    act(() => stream.onEvent({ type: 'menu.availability', data: { product_id: 'p1', is_available: true } }))
-    act(() => stream.onEvent({ type: 'menu.availability', data: { product_id: 'p2', is_available: true } }))
+    act(() =>
+      stream.onEvent({ type: 'menu.availability', data: { product_id: 'p1', is_available: true } }),
+    )
+    act(() =>
+      stream.onEvent({ type: 'menu.availability', data: { product_id: 'p2', is_available: true } }),
+    )
     expect(screen.queryByText(/agotado/)).toBeNull()
   })
 
@@ -379,9 +422,14 @@ describe('ConsolePage', () => {
     await screen.findByText('#44')
 
     act(() => stream.onStatus?.(false))
-    expect(screen.getByText('Sin conexión. Reconectando… Los botones vuelven al recuperar la conexión.')).toBeTruthy()
+    expect(
+      screen.getByText('Sin conexión. Reconectando… Los botones vuelven al recuperar la conexión.'),
+    ).toBeTruthy()
     expect(screen.getByText('Sin conexión')).toBeTruthy()
-    expect((screen.getByRole('button', { name: 'Empezar a preparar #44' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(
+      (screen.getByRole('button', { name: 'Empezar a preparar #44' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true)
 
     act(() => stream.onStatus?.(true))
     expect(screen.queryByText(/Reconectando/)).toBeNull()
@@ -403,7 +451,7 @@ describe('ConsolePage', () => {
     stubApi({ 'GET /api/v1/console/orders': [json({}, 500), json(EMPTY)] })
     const { user } = openConsole()
 
-    expect(await screen.findByText('El servidor no ha podido responder.')).toBeTruthy()
+    expect(await screen.findByText('No se pudo cargar. Inténtalo de nuevo.')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Reintentar' }))
 
     expect(await screen.findByText('No hay pedidos ahora mismo.')).toBeTruthy()
@@ -425,7 +473,7 @@ describe('ConsolePage', () => {
 
   it('sends a visitor whose session is gone to the sign-in page', async () => {
     stubApi({ 'GET /api/v1/console/orders': json(EMPTY) })
-    const { ApiError } = await import('../dashboard/api/client')
+    const { ApiError } = await import('../api/client')
     openConsole({ api: { me: async () => Promise.reject(new ApiError('unauthorized')) } })
 
     expect(await screen.findByText('Login page')).toBeTruthy()

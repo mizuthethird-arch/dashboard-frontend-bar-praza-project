@@ -42,7 +42,7 @@ describe('loadBoard', () => {
     const fetcher = answer(json(BOARD))
 
     expect(await loadBoard()).toEqual(BOARD)
-    expect(fetcher.mock.calls[0][0]).toBe('/api/v1/console/orders')
+    expect((fetcher.mock.calls[0] as unknown as [string])[0]).toBe('/api/v1/console/orders')
   })
 
   it('refuses a body without the three columns', async () => {
