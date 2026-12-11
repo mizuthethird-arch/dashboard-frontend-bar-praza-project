@@ -58,6 +58,15 @@ describe('TallyPage', () => {
     expect(puts(fetcher)).toEqual([])
   })
 
+  it('refuses text that is not a number', async () => {
+    const fetcher = stubReportsApi()
+    const user = openPage(<TallyPage />)
+    await user.type(await screen.findByLabelText('WhatsApp mié 9 dic'), 'tres')
+    await user.click(screen.getByRole('button', { name: 'Guardar recuento' }))
+    expect(await screen.findByText('Escribe un número entero de 0 a 10000.')).toBeTruthy()
+    expect(puts(fetcher)).toEqual([])
+  })
+
   it('says when nothing changed', async () => {
     const fetcher = stubReportsApi()
     const user = openPage(<TallyPage />)

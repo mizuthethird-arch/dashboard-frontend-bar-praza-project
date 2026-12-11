@@ -31,6 +31,17 @@ describe('loadWeek', () => {
     await expect(loadWeek('2026-12-09')).rejects.toMatchObject({ kind: 'contract' })
   })
 
+  it.each([
+    [null],
+    [{ days: 'x' }],
+    [{ days: [null] }],
+    [{ days: [{ business_date: 1, app: 1, whatsapp: null }] }],
+    [{ days: [{ business_date: '2026-12-09', app: 1, whatsapp: '3' }] }],
+  ])('fails with contract on %j', async (body) => {
+    stubReportsApi({ [WEEK_URL]: () => Response.json(body) })
+    await expect(loadWeek('2026-12-09')).rejects.toMatchObject({ kind: 'contract' })
+  })
+
   it('fails with network when the request does not reach the API', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
     await expect(loadWeek('2026-12-09')).rejects.toMatchObject({ kind: 'network' })
@@ -48,6 +59,11 @@ describe('saveTally', () => {
       channel: 'whatsapp',
       count: 6,
     })
+  })
+
+  it('fails with network when the save does not reach the API', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
+    await expect(saveTally('2026-12-08', 6)).rejects.toMatchObject({ kind: 'network' })
   })
 
   it('fails with the error of the status', async () => {

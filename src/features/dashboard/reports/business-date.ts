@@ -16,7 +16,8 @@ const dayName = new Intl.DateTimeFormat('es-ES', {
 
 const CLOSE_OF_DAY_HOUR = 2
 
-function shiftDate(date: string, days: number): string {
+/** The date days after (or before) a YYYY-MM-DD date. */
+export function shiftDate(date: string, days: number): string {
   const at = new Date(`${date}T00:00:00Z`)
   at.setUTCDate(at.getUTCDate() + days)
   return at.toISOString().slice(0, 10)

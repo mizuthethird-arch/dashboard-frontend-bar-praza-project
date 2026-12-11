@@ -72,7 +72,7 @@ function TallyCard({ days, notice, setNotice, onSaved }: CardProps) {
       setNotice('Recuento guardado.')
       onSaved()
     } catch (error) {
-      setFailure(error instanceof Error ? error.message : 'No se pudo guardar.')
+      setFailure((error as Error).message)
     } finally {
       setSaving(false)
     }

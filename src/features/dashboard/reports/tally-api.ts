@@ -1,7 +1,7 @@
 import { ApiError, errorForStatus } from '../../../shared/api/errors'
 import { attempt } from '../../../shared/api/http'
 import { isRecord } from '../../auth/device'
-import { lastDays } from './business-date'
+import { shiftDate } from './business-date'
 
 const DAYS = 7
 
@@ -17,8 +17,7 @@ function toDay(row: unknown): TallyDay | null {
 
 /** The 7 days that end on `today`, newest first, with app orders and the WhatsApp count entered. */
 export async function loadWeek(today: string): Promise<TallyDay[]> {
-  const dates = lastDays(today, DAYS)
-  const path = `/api/v1/reports/orders-by-day?from=${dates[0] ?? today}&to=${today}`
+  const path = `/api/v1/reports/orders-by-day?from=${shiftDate(today, 1 - DAYS)}&to=${today}`
   const response = await attempt(path, { cache: 'no-store' })
   if (!(response instanceof Response)) throw new ApiError('network')
   if (!response.ok) throw errorForStatus(response.status)
