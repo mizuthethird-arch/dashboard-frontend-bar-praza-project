@@ -71,16 +71,17 @@ function ShareBox() {
       </button>
       {failed && <p className="text-vino">{NOT_SHARED}</p>}
       {link && (
-        <label className="flex w-full max-w-xl flex-col gap-1">
+        <div className="flex w-full max-w-xl flex-col gap-1">
           <span className={CAPTION}>Enlace de solo lectura</span>
           <input
             readOnly
+            aria-label="Enlace de solo lectura"
             value={`${window.location.origin}${SHARED_LIST_ROUTE}#${link.token}`}
             onFocus={(focus) => focus.target.select()}
             className={INPUT}
           />
           <span>{`Caduca el ${dateText(link.expires_at)}. Quien tenga el enlace ve la lista sin entrar.`}</span>
-        </label>
+        </div>
       )}
     </div>
   )
