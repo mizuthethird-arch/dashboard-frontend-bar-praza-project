@@ -186,7 +186,8 @@ describe('Movimientos tab', () => {
   })
 
   it('filters by item, kind and days', async () => {
-    const base = `/api/v1/stock/movements?stock_item_id=${ACEITE.id}`
+    const path = `/api/v1/stock/movements?stock_item_id=${ACEITE.id}`
+    const base = `GET ${path}`
     const { user, fetcher } = await openTab({
       [base]: json({ movements: [MERMA], next_cursor: null }),
       [`${base}&kind=waste`]: json({ movements: [MERMA], next_cursor: null }),
@@ -204,7 +205,7 @@ describe('Movimientos tab', () => {
     fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-12-10' } })
     expect(await screen.findByText('Todavía no hay movimientos.')).toBeTruthy()
     expect(fetcher.mock.calls.map(([url]) => url)).toContain(
-      `${base}&kind=waste&from=2026-12-01&to=2026-12-10`,
+      `${path}&kind=waste&from=2026-12-01&to=2026-12-10`,
     )
   })
 
