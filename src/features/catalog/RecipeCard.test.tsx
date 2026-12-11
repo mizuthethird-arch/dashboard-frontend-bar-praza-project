@@ -31,10 +31,18 @@ const variants = [
   { id: 'v1', name: 'Ración' },
   { id: 'v2', name: 'Media ración' },
 ]
-const line = { variant_id: 'v1', stock_item_id: 'i1', name: 'Pulpo cocido', unit: 'g' as const, quantity_milli: 250_000 }
+const line = {
+  variant_id: 'v1',
+  stock_item_id: 'i1',
+  name: 'Pulpo cocido',
+  unit: 'g' as const,
+  quantity_milli: 250_000,
+}
 
 function show(props: Partial<Parameters<typeof RecipeCard>[0]> = {}) {
-  return render(<RecipeCard productId="dish-1" productName="Pulpo á feira" variants={variants} {...props} />)
+  return render(
+    <RecipeCard productId="dish-1" productName="Pulpo á feira" variants={variants} {...props} />,
+  )
 }
 
 const rows = () => screen.queryAllByRole('row').slice(1)
@@ -54,7 +62,10 @@ describe('RecipeCard', () => {
     expect(await screen.findByRole('heading', { name: 'Receta · descuento de stock' })).toBeTruthy()
     expect(screen.getByText('Cada venta descuenta estas cantidades del stock.')).toBeTruthy()
     const [first] = rows()
-    expect((within(first as HTMLElement).getByLabelText('Precio de la fila 1') as HTMLSelectElement).value).toBe('v1')
+    expect(
+      (within(first as HTMLElement).getByLabelText('Precio de la fila 1') as HTMLSelectElement)
+        .value,
+    ).toBe('v1')
     expect((screen.getByLabelText('Artículo de la fila 1') as HTMLSelectElement).value).toBe('i1')
     expect((screen.getByLabelText('Cantidad de la fila 1') as HTMLInputElement).value).toBe('250')
     expect(within(first as HTMLElement).getByText('g')).toBeTruthy()
@@ -64,7 +75,9 @@ describe('RecipeCard', () => {
   it('offers only items that are not archived', async () => {
     show()
     const select = await screen.findByLabelText('Artículo de la fila 1')
-    const names = within(select).getAllByRole('option').map((o) => o.textContent)
+    const names = within(select)
+      .getAllByRole('option')
+      .map((o) => o.textContent)
     expect(names).toEqual(['Elige un artículo', 'Aceite', 'Patata gallega', 'Pulpo cocido'])
   })
 
@@ -111,7 +124,9 @@ describe('RecipeCard', () => {
 
   it('does not send a row with a bad amount', async () => {
     show()
-    fireEvent.change(await screen.findByLabelText('Cantidad de la fila 1'), { target: { value: '0' } })
+    fireEvent.change(await screen.findByLabelText('Cantidad de la fila 1'), {
+      target: { value: '0' },
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar receta' }))
     expect((await screen.findByRole('alert')).textContent).toBe(
       'La cantidad es un número mayor que 0, como 250 o 0,5.',
@@ -139,7 +154,9 @@ describe('RecipeCard', () => {
 
   it('asks for the prices to be saved first when none has an id', async () => {
     show({ variants: [{ id: undefined, name: 'Nueva' }] })
-    expect(await screen.findByText('Guarda el plato con sus precios para poder añadir la receta.')).toBeTruthy()
+    expect(
+      await screen.findByText('Guarda el plato con sus precios para poder añadir la receta.'),
+    ).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Añadir ingrediente' })).toBeNull()
   })
 })
