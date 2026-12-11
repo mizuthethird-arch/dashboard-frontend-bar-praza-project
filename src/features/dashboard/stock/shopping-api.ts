@@ -37,12 +37,12 @@ function isSharedLine(row: unknown): row is SharedLine {
 }
 
 function isLine(row: unknown): row is ShoppingLine {
+  if (!isSharedLine(row)) return false
+  const line = row as Record<string, unknown>
   return (
-    isSharedLine(row) &&
-    isRecord(row) &&
-    typeof row.stock_item_id === 'string' &&
-    typeof row.on_hand_milli === 'number' &&
-    typeof row.min_level_milli === 'number'
+    typeof line.stock_item_id === 'string' &&
+    typeof line.on_hand_milli === 'number' &&
+    typeof line.min_level_milli === 'number'
   )
 }
 
@@ -96,7 +96,9 @@ export async function shareShoppingList(): Promise<ShareLink> {
 }
 
 /** The list behind a share link, without sign-in. */
-export async function loadSharedList(token: string): Promise<SharedLine[] | 'not_found' | 'expired'> {
+export async function loadSharedList(
+  token: string,
+): Promise<SharedLine[] | 'not_found' | 'expired'> {
   if (!SHARE_TOKEN.test(token)) return 'not_found'
   const response = await call(`/api/v1/share/${token}`)
   if (response.status === 404) return 'not_found'

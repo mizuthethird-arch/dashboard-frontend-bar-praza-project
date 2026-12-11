@@ -12,7 +12,13 @@ afterEach(() => {
 
 const SHARED = '/api/v1/share/tok-abc'
 const LINES = [
-  { name: 'Pulpo cocido', unit: 'g', quantity_milli: 1_800_000, bought: false, supplier_name: 'Mariscos Rías' },
+  {
+    name: 'Pulpo cocido',
+    unit: 'g',
+    quantity_milli: 1_800_000,
+    bought: false,
+    supplier_name: 'Mariscos Rías',
+  },
   { name: 'Pan de Cea', unit: 'unit', quantity_milli: 8_000, bought: true, supplier_name: null },
 ]
 

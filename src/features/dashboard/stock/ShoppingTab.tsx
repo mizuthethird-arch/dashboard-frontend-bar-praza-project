@@ -20,7 +20,8 @@ const NOT_SAVED = 'No se pudo guardar. Inténtalo de nuevo.'
 const NOT_SHARED = 'No se pudo crear el enlace. Inténtalo de nuevo.'
 
 const plural = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`
-const dateText = (iso: string) => new Date(iso).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid' })
+const dateText = (iso: string) =>
+  new Date(iso).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid' })
 
 function AmountField({
   line,
@@ -152,9 +153,7 @@ export function ShoppingTab({ canShare }: { canShare: boolean }) {
                             type="checkbox"
                             aria-label={`${line.name} comprado`}
                             checked={line.bought}
-                            onChange={() =>
-                              void change(line, { bought: !line.bought }, '')
-                            }
+                            onChange={() => void change(line, { bought: !line.bought }, '')}
                             className="size-6"
                           />
                         </td>

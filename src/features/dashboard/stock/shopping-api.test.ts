@@ -80,7 +80,13 @@ describe('shopping list api', () => {
   })
 
   it('reads a shared list without stock levels, or says the link is unknown or expired', async () => {
-    const line = { name: 'Pulpo cocido', unit: 'g', quantity_milli: 1, bought: false, supplier_name: null }
+    const line = {
+      name: 'Pulpo cocido',
+      unit: 'g',
+      quantity_milli: 1,
+      bought: false,
+      supplier_name: null,
+    }
     stubStockApi({ [`GET ${SHARED}`]: json({ lines: [line] }) })
     expect(await loadSharedList('tok-abc')).toEqual([line])
     stubStockApi({ [`GET ${SHARED}`]: error('not_found', 404) })

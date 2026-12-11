@@ -59,7 +59,12 @@ export function SharedListPage() {
         <p className="font-bold">No hay nada que comprar ahora mismo.</p>
       )}
       {view.kind === 'lines' && view.lines.length > 0 && (
-        <div role="region" aria-label="Artículo" tabIndex={0} className="overflow-x-auto border-2 border-ink">
+        <div
+          role="region"
+          aria-label="Artículo"
+          tabIndex={0}
+          className="overflow-x-auto border-2 border-ink"
+        >
           <table className="w-full border-collapse [font:var(--text-small)]">
             <thead>
               <tr>
@@ -74,7 +79,9 @@ export function SharedListPage() {
               {view.lines.map((line) => (
                 <tr key={line.name} className={line.bought ? 'bg-paper-deep' : ''}>
                   <td className={`${CELL} font-bold`}>{line.name}</td>
-                  <td className={`${CELL} tabular-nums`}>{quantityText(line.quantity_milli, line.unit)}</td>
+                  <td className={`${CELL} tabular-nums`}>
+                    {quantityText(line.quantity_milli, line.unit)}
+                  </td>
                   <td className={CELL}>{line.supplier_name ?? 'Sin proveedor'}</td>
                   <td className={CELL}>{line.bought ? 'Comprado' : 'Por comprar'}</td>
                 </tr>

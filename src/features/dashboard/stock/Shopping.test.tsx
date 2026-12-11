@@ -3,12 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, within } from '@testing-library/react'
 import { json } from '../../../test/bar-api'
 import { openPage } from '../../../test/content-page-harness'
-import {
-  sentBody,
-  SHOPPING_LINE,
-  SHOPPING_PULPO,
-  stubStockApi,
-} from '../../../test/stock-api'
+import { sentBody, SHOPPING_LINE, SHOPPING_PULPO, stubStockApi } from '../../../test/stock-api'
 import { StockPage } from './StockPage'
 
 afterEach(() => {
@@ -85,7 +80,9 @@ describe('Lista de compra', () => {
     await user.clear(field)
     await user.type(field, '0')
     await user.tab()
-    expect(await screen.findByText('La cantidad es un número mayor que 0, como 2 o 0,5.')).toBeTruthy()
+    expect(
+      await screen.findByText('La cantidad es un número mayor que 0, como 2 o 0,5.'),
+    ).toBeTruthy()
     await user.clear(field)
     await user.type(field, 'mucho')
     await user.tab()
@@ -100,7 +97,11 @@ describe('Lista de compra', () => {
         return json({ error: { code: 'not_found', message: 'x' } }, 404)()
       },
       'GET /api/v1/shopping-list': () =>
-        json({ lines: gone ? [] : [SHOPPING_PULPO, { ...SHOPPING_PULPO, stock_item_id: 'x', name: 'Pan de Cea' }] })(),
+        json({
+          lines: gone
+            ? []
+            : [SHOPPING_PULPO, { ...SHOPPING_PULPO, stock_item_id: 'x', name: 'Pan de Cea' }],
+        })(),
     })
     const user = await openShoppingTab()
     await user.click(screen.getByRole('checkbox', { name: 'Pulpo cocido comprado' }))
