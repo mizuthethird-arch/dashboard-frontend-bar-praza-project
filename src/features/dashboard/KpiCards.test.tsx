@@ -19,7 +19,9 @@ describe('the KPI cards on services', () => {
   afterEach(cleanup)
 
   it('always says the app sales are charged at the bar', () => {
-    render(<KpiCards today={TODAY} error={undefined} onRetry={() => {}} />, { wrapper: MemoryRouter })
+    render(<KpiCards today={TODAY} error={undefined} onRetry={() => {}} />, {
+      wrapper: MemoryRouter,
+    })
 
     expect(screen.getByText('Cobro en barra')).toBeTruthy()
   })
@@ -31,6 +33,7 @@ describe('the KPI cards on services', () => {
         error={undefined}
         onRetry={() => {}}
       />,
+      { wrapper: MemoryRouter },
     )
 
     const ticket = within(screen.getByRole('region', { name: 'Ticket medio' }))
@@ -38,7 +41,9 @@ describe('the KPI cards on services', () => {
     expect(ticket.getByText('0 pedidos')).toBeTruthy()
   })
   it('links the App vs WhatsApp card to the WhatsApp count', () => {
-    render(<KpiCards today={TODAY} error={undefined} onRetry={() => {}} />, { wrapper: MemoryRouter })
+    render(<KpiCards today={TODAY} error={undefined} onRetry={() => {}} />, {
+      wrapper: MemoryRouter,
+    })
 
     const card = within(screen.getByRole('region', { name: 'App vs WhatsApp' }))
     const link = card.getByRole('link', { name: 'Añadir recuento' })

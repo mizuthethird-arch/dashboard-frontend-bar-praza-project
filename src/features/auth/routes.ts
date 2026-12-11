@@ -57,6 +57,9 @@ export const HISTORIA_ROUTE = '/contenido/historia'
 // The customers who order at the bar, with masked phones. Signed-in only.
 export const CUSTOMERS_ROUTE = '/clientes'
 
+// Informes, Cierre y exportaciones: where the owner enters the WhatsApp count. Signed-in only.
+export const REPORTS_CLOSE_ROUTE = '/informes/cierre'
+
 // The screen where a visitor sets their PIN: the first time, after a forgot-PIN link, or from the menu.
 export const PIN_NEW_ROUTE = '/staff/pin/new'
 
@@ -77,4 +80,5 @@ export const PROTECTED_ROUTES = [
   AGENDA_ROUTE,
   HISTORIA_ROUTE,
   CUSTOMERS_ROUTE,
+  REPORTS_CLOSE_ROUTE,
 ] as const

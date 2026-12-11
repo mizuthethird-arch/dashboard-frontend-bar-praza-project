@@ -10,6 +10,7 @@ import {
   DEVICES_ROUTE,
   HISTORIA_ROUTE,
   HOURS_ROUTE,
+  REPORTS_CLOSE_ROUTE,
   ROLES_ROUTE,
   TEAM_ROUTE,
 } from '../auth/routes'
@@ -72,7 +73,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: CUSTOMERS_ROUTE,
     anyOf: ['customers.view'],
   },
-  { key: 'reports', section: 'El bar', label: 'Informes', group: 'main', anyOf: ['reports.view'] },
+  {
+    key: 'reports',
+    section: 'El bar',
+    label: 'Informes',
+    group: 'main',
+    href: REPORTS_CLOSE_ROUTE,
+    anyOf: ['reports.view'],
+  },
   {
     key: 'bar',
     section: 'El bar',
