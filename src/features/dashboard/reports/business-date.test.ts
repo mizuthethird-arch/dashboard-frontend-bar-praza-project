@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lastDays, madridBusinessDate, shortDay } from './business-date'
+import { lastDays, lastWeek, madridBusinessDate, shortDay, thisMonth } from './business-date'
 
 describe('madridBusinessDate', () => {
   it('is the Madrid date of an instant', () => {
@@ -26,5 +26,19 @@ describe('shortDay', () => {
   it('names a date as the design does', () => {
     expect(shortDay('2026-11-21')).toBe('sáb 21 nov')
     expect(shortDay('2026-11-19')).toBe('jue 19 nov')
+  })
+})
+
+describe('thisMonth', () => {
+  it('runs from the first of the month to today', () => {
+    expect(thisMonth('2026-12-09')).toEqual({ from: '2026-12-01', to: '2026-12-09' })
+  })
+})
+
+describe('lastWeek', () => {
+  it('is Monday to Sunday of the week before', () => {
+    expect(lastWeek('2026-12-09')).toEqual({ from: '2026-11-30', to: '2026-12-06' })
+    expect(lastWeek('2026-12-07')).toEqual({ from: '2026-11-30', to: '2026-12-06' })
+    expect(lastWeek('2026-12-13')).toEqual({ from: '2026-11-30', to: '2026-12-06' })
   })
 })

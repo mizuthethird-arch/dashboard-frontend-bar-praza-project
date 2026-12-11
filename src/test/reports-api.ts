@@ -25,6 +25,15 @@ export const WEEK = {
 
 export const WEEK_URL = '/api/v1/reports/orders-by-day?from=2026-12-03&to=2026-12-09'
 export const TALLY_URL = '/api/v1/reports/channel-tallies'
+export const EXPORT_URL = '/api/v1/exports'
+
+export const READY = {
+  id: '6f1c2b1e-8d4a-4c3b-9e2f-1a2b3c4d5e6f',
+  kind: 'orders',
+  status: 'ready',
+  url: 'http://127.0.0.1:8333/bp-exports/x.csv?sig=1',
+  expires_at: '2026-12-09T20:15:00.000Z',
+}
 
 type Answer = (init?: RequestInit) => Response | Promise<Response>
 
@@ -33,6 +42,7 @@ export function stubReportsApi(overrides: Record<string, Answer> = {}) {
   const answers: Record<string, Answer> = {
     [WEEK_URL]: json(WEEK),
     [TALLY_URL]: (init) => new Response(String(init?.body), { status: 200 }),
+    [EXPORT_URL]: () => Response.json(READY, { status: 201 }),
     ...overrides,
   }
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
