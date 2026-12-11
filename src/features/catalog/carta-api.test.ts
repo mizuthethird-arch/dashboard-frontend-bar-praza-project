@@ -374,6 +374,15 @@ describe('carta API', () => {
     })
   })
 
+  it('keeps the id of each price, so the recipe can name it', async () => {
+    stubApi(() =>
+      Response.json(detail({ variants: [{ id: 'v-racion', name: 'Ración', price_cents: 1900 }] })),
+    )
+    expect((await loadDishForm('dish-1')).variants).toEqual([
+      { id: 'v-racion', name: 'Ración', price: '19,00' },
+    ])
+  })
+
   it('leaves the allergens unknown while they are not confirmed', async () => {
     stubApi(() =>
       Response.json(detail({ allergens_confirmed: false, allergens: [], channel: 'hidden' })),
