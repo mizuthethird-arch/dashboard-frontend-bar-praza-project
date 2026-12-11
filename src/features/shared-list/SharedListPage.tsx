@@ -19,6 +19,12 @@ export function SharedListPage() {
   const [attemptNo, setAttemptNo] = useState(0)
 
   useEffect(() => {
+    const reread = () => setAttemptNo((n) => n + 1)
+    window.addEventListener('hashchange', reread)
+    return () => window.removeEventListener('hashchange', reread)
+  }, [])
+
+  useEffect(() => {
     let current = true
     loadSharedList(window.location.hash.slice(1))
       .then((result) => {
