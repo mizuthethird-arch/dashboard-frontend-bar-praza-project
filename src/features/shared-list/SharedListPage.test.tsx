@@ -73,6 +73,16 @@ describe('SharedListPage', () => {
     expect(fetcher).not.toHaveBeenCalled()
   })
 
+  it('reads the new link when only the fragment of the address changes', async () => {
+    stub(json({ lines: LINES }))
+    open()
+    expect(await screen.findByText('Pulpo cocido')).toBeTruthy()
+    stub(json({ error: { code: 'not_found' } }, 404))
+    window.location.hash = 'another'
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    expect(await screen.findByText('Este enlace no existe. Pide uno nuevo al bar.')).toBeTruthy()
+  })
+
   it('offers to try again when the list could not be read', async () => {
     let fail = true
     stub(() => (fail ? new Response(null, { status: 502 }) : json({ lines: LINES })()))
