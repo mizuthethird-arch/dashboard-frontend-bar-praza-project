@@ -4,6 +4,7 @@ import { MagicLinkRoute } from '../features/auth/MagicLinkRoute'
 import { ResetRoute } from '../features/auth/ResetRoute'
 import { InviteRoute } from '../features/auth/InviteRoute'
 import { PairRoute } from '../features/auth/PairRoute'
+import { SharedListPage } from '../features/shared-list/SharedListPage'
 import { GoogleCallbackRoute } from '../features/auth/GoogleCallbackRoute'
 import { googleCallbackLoader } from '../features/auth/google-callback'
 import { magicLinkLoader } from '../features/auth/magic-route'
@@ -36,6 +37,7 @@ import {
   PAIR_ROUTE,
   PIN_NEW_ROUTE,
   PROTECTED_ROUTES,
+  SHARED_LIST_ROUTE,
   SWITCH_ROUTE,
 } from '../features/auth/routes'
 import { loginEntry } from '../features/auth/session'
@@ -129,6 +131,8 @@ export const routes: RouteObject[] = [
   },
   // The tablet pairing screen. Public, as the tablet is not signed in yet.
   { path: PAIR_ROUTE, element: <PairRoute /> },
+  // A shared shopping list opens here without sign-in, read only.
+  { path: SHARED_LIST_ROUTE, element: <SharedListPage /> },
   // The addresses the login used to have keep working.
   ...OLD_LOGIN_ROUTES.map((path) => ({ path, element: <Navigate to={LOGIN_ROUTE} replace /> })),
   /**

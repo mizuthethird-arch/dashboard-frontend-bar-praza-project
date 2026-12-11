@@ -31,6 +31,9 @@ export const GOOGLE_CALLBACK_ROUTE = '/auth/google/callback'
 // The shared tablet's list of people, where the next person signs in with their PIN. Signed-in only.
 export const SWITCH_ROUTE = '/switch'
 
+// The read-only shopping list a share link opens: the token is in its fragment. Public: no sign-in.
+export const SHARED_LIST_ROUTE = '/lista-compra'
+
 // The screen where a tablet is paired with the six-digit code its panel shows. Public: the tablet is not signed in yet.
 export const PAIR_ROUTE = '/pair'
 
