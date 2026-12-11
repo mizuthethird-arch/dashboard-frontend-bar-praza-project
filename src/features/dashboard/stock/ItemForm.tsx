@@ -1,0 +1,147 @@
+import { useState, type FormEvent } from 'react'
+import { CHECK, INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
+import { FORM } from './parts'
+import { toAmount, toMilli, UNIT_LABELS, type StockUnit } from './quantity'
+import { changeItem, createItem, type StockItem, type Supplier } from './stock-api'
+
+const CONFLICTS = {
+  duplicate_name: 'Ya hay un artículo con ese nombre.',
+  unit_locked: 'No se puede cambiar la unidad de un artículo con existencias.',
+}
+
+/** The form to create a stock item, or to edit one when item is given. */
+export function ItemForm({
+  item,
+  suppliers,
+  onDone,
+  onCancel,
+}: {
+  item: StockItem | null
+  suppliers: Supplier[]
+  onDone: () => void
+  onCancel: () => void
+}) {
+  const [name, setName] = useState(item?.name ?? '')
+  const [unit, setUnit] = useState<StockUnit>(item?.unit ?? 'unit')
+  const [minimum, setMinimum] = useState(item ? toAmount(item.min_level_milli, item.unit) : '')
+  const [tracking, setTracking] = useState(item?.tracking ?? true)
+  const [supplierId, setSupplierId] = useState(item?.supplier_id ?? '')
+  const [archived, setArchived] = useState(item?.archived_at != null)
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+  const title = item ? 'Editar artículo' : 'Nuevo artículo'
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault()
+    const minLevel = toMilli(minimum, unit)
+    if (minLevel === null) return setProblem('El mínimo es un número de 0 en adelante.')
+    const fields = {
+      name: name.trim(),
+      unit,
+      min_level_milli: minLevel,
+      tracking,
+      supplier_id: supplierId || null,
+    }
+    setBusy(true)
+    try {
+      const result = item
+        ? await changeItem(item.id, { ...fields, archived })
+        : await createItem(fields)
+      if (typeof result === 'string') return setProblem(CONFLICTS[result])
+      onDone()
+    } catch (error) {
+      setProblem((error as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form aria-label={title} onSubmit={save} className={FORM}>
+      <h2 className="[font:var(--text-heading)]">{title}</h2>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className={LABEL}>
+          Nombre
+          <input
+            required
+            maxLength={80}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className={INPUT}
+          />
+        </label>
+        <label className={LABEL}>
+          Unidad
+          <select
+            value={unit}
+            onChange={(e) => setUnit(e.target.value as StockUnit)}
+            className={INPUT}
+          >
+            {(Object.keys(UNIT_LABELS) as StockUnit[]).map((key) => (
+              <option key={key} value={key}>
+                {UNIT_LABELS[key]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex flex-col gap-1">
+          <label className={LABEL}>
+            {`Mínimo (${UNIT_LABELS[unit]})`}
+            <input
+              inputMode="decimal"
+              aria-describedby="stock-minimum-hint"
+              value={minimum}
+              onChange={(e) => setMinimum(e.target.value)}
+              className={INPUT}
+            />
+          </label>
+          <span id="stock-minimum-hint" className="[font:var(--text-small)]">
+            Por debajo, va a la lista de la compra
+          </span>
+        </div>
+        <label className={LABEL}>
+          Proveedor
+          <select
+            value={supplierId}
+            onChange={(e) => setSupplierId(e.target.value)}
+            className={INPUT}
+          >
+            <option value="">Sin proveedor</option>
+            {suppliers.map((supplier) => (
+              <option key={supplier.id} value={supplier.id}>
+                {supplier.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className={CHECK}>
+        <input type="checkbox" checked={tracking} onChange={(e) => setTracking(e.target.checked)} />
+        Controlar stock
+      </label>
+      {item && (
+        <label className={CHECK}>
+          <input
+            type="checkbox"
+            checked={archived}
+            onChange={(e) => setArchived(e.target.checked)}
+          />
+          Archivar
+        </label>
+      )}
+      {problem && (
+        <p role="alert" className="font-bold">
+          {problem}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <button type="button" onClick={onCancel} className={SECONDARY}>
+          Cancelar
+        </button>
+        <button type="submit" disabled={busy} className={PRIMARY}>
+          Guardar
+        </button>
+      </div>
+    </form>
+  )
+}

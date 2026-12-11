@@ -58,7 +58,7 @@ import { HistoriaPage } from '../features/dashboard/content/HistoriaPage'
 import { CustomersPage } from '../features/dashboard/customers/CustomersPage'
 import { TallyPage } from '../features/dashboard/reports/TallyPage'
 import { OrdersPage } from '../features/dashboard/orders/OrdersPage'
-import { StockPage } from '../features/dashboard/sections/StockPage'
+import { StockPage } from '../features/dashboard/stock/StockPage'
 import { TakeOrderPage } from '../features/dashboard/sections/TakeOrderPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
