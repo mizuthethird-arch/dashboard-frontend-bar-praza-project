@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, within } from '@testing-library/react'
-import { json } from '../../test/bar-api'
-import { openPage } from '../../test/content-page-harness'
-import { DETAIL, LIST_URL, ORDER_ID, stubOrdersApi, TIMELINE } from '../../test/orders-api'
+import { json } from '../../../test/bar-api'
+import { openPage } from '../../../test/content-page-harness'
+import { DETAIL, LIST_URL, ORDER_ID, stubOrdersApi, TIMELINE } from '../../../test/orders-api'
 import { OrdersPage } from './OrdersPage'
 
 afterEach(() => {
@@ -83,7 +83,9 @@ describe('OrdersPage list', () => {
     stubOrdersApi({
       [`GET ${LIST_URL}`]: () => {
         calls += 1
-        return calls === 1 ? new Response(null, { status: 500 }) : json({ data: [], next_cursor: null })()
+        return calls === 1
+          ? new Response(null, { status: 500 })
+          : json({ data: [], next_cursor: null })()
       },
     })
     const user = openPage(<OrdersPage />)
@@ -206,7 +208,9 @@ describe('OrdersPage cancel', () => {
     const { user, fetcher, detail } = await openDetail()
     await user.click(detail.getByRole('button', { name: 'Cancelar pedido' }))
     const dialog = within(screen.getByRole('dialog', { name: 'Cancelar el pedido 45' }))
-    const confirm = dialog.getByRole('button', { name: 'Confirmar cancelación' }) as HTMLButtonElement
+    const confirm = dialog.getByRole('button', {
+      name: 'Confirmar cancelación',
+    }) as HTMLButtonElement
     expect(confirm.disabled).toBe(true)
     await user.type(dialog.getByLabelText('Motivo'), '  ')
     expect(confirm.disabled).toBe(true)

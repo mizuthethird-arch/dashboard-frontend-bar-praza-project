@@ -1,7 +1,7 @@
-import { ApiError, errorForStatus } from '../../shared/api/errors'
-import { attempt } from '../../shared/api/http'
-import { isRecord } from '../auth/device'
-import type { OrderStatus } from '../dashboard/api/contracts'
+import { ApiError, errorForStatus } from '../../../shared/api/errors'
+import { attempt } from '../../../shared/api/http'
+import { isRecord } from '../../auth/device'
+import type { OrderStatus } from '../api/contracts'
 
 export const PAGE_SIZE = 25
 

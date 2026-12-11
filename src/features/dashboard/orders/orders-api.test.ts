@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { json } from '../../test/bar-api'
-import { DETAIL, LIST_URL, ORDER_ID, ROW, stubOrdersApi } from '../../test/orders-api'
+import { json } from '../../../test/bar-api'
+import { DETAIL, LIST_URL, ORDER_ID, ROW, stubOrdersApi } from '../../../test/orders-api'
 import { cancelOrder, listPath, loadOrder, loadOrders, loadTimeline } from './orders-api'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -50,7 +50,10 @@ describe('loadOrders', () => {
     await expect(loadOrders(query)).rejects.toMatchObject({ kind: 'unauthorized' })
     stubOrdersApi({ [`GET ${LIST_URL}`]: json({}, 403) })
     await expect(loadOrders(query)).rejects.toMatchObject({ kind: 'forbidden' })
-    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('offline'))))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new TypeError('offline'))),
+    )
     await expect(loadOrders(query)).rejects.toMatchObject({ kind: 'network' })
   })
 })
@@ -110,7 +113,10 @@ describe('cancelOrder', () => {
 
   it('reports a conflict when the order changed meanwhile', async () => {
     stubOrdersApi({
-      [`POST /api/v1/orders/${ORDER_ID}/cancel`]: json({ error: { code: 'invalid_transition' } }, 409),
+      [`POST /api/v1/orders/${ORDER_ID}/cancel`]: json(
+        { error: { code: 'invalid_transition' } },
+        409,
+      ),
     })
     expect(await cancelOrder(ORDER_ID, 'x')).toEqual({ kind: 'conflict' })
   })

@@ -1,14 +1,14 @@
 import { useContext, useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router'
-import { LOGIN_ROUTE, ORDERS_ROUTE } from '../auth/routes'
-import { DashboardServices } from '../dashboard/api/services'
-import { Block, BlockFailure, Skeleton } from '../dashboard/blocks'
-import { euro, hourMinute } from '../dashboard/format'
-import { INPUT, LABEL, PRIMARY, SECONDARY } from '../dashboard/hours/parts'
-import { Badge } from '../dashboard/OrdersToday'
-import { SectionPage } from '../dashboard/sections/SectionPage'
-import { useLiveResource } from '../dashboard/use-live-resource'
-import { useResource } from '../dashboard/use-resource'
+import { LOGIN_ROUTE, ORDERS_ROUTE } from '../../auth/routes'
+import { DashboardServices } from '../api/services'
+import { Block, BlockFailure, Skeleton } from '../blocks'
+import { euro, hourMinute } from '../format'
+import { INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
+import { Badge } from '../OrdersToday'
+import { SectionPage } from '../sections/SectionPage'
+import { useLiveResource } from '../use-live-resource'
+import { useResource } from '../use-resource'
 import { OrderDetail } from './OrderDetail'
 import { listPath, loadOrders, type OrderItem, type Period } from './orders-api'
 
@@ -24,7 +24,12 @@ const PERIODS: readonly { value: Period; label: string }[] = [
 
 function OrderTable({ items, onOpen }: { items: OrderItem[]; onOpen: (id: string) => void }) {
   return (
-    <div role="region" aria-label="Tabla de pedidos" tabIndex={0} className="overflow-x-auto border-2 border-ink">
+    <div
+      role="region"
+      aria-label="Tabla de pedidos"
+      tabIndex={0}
+      className="overflow-x-auto border-2 border-ink"
+    >
       <table className="w-full min-w-[44rem] border-collapse [font:var(--text-small)]">
         <thead>
           <tr>
@@ -47,7 +52,9 @@ function OrderTable({ items, onOpen }: { items: OrderItem[]; onOpen: (id: string
                 {order.pickup_at ? hourMinute(order.pickup_at) : 'Sin hora'}
               </td>
               <td className={CELL}>{order.items_summary}</td>
-              <td className={`${CELL} whitespace-nowrap tabular-nums`}>{euro(order.total_cents)}</td>
+              <td className={`${CELL} whitespace-nowrap tabular-nums`}>
+                {euro(order.total_cents)}
+              </td>
               <td className={CELL}>
                 <Badge status={order.status} />
               </td>
@@ -94,7 +101,12 @@ export function OrdersPage() {
   const empty = q.trim() ? `Ningún pedido con «${q.trim()}».` : 'No hay pedidos en estas fechas.'
 
   return (
-    <SectionPage route={ORDERS_ROUTE} needs="orders.view" caption="Buscar y revisar" title="Pedidos">
+    <SectionPage
+      route={ORDERS_ROUTE}
+      needs="orders.view"
+      caption="Buscar y revisar"
+      title="Pedidos"
+    >
       <form onSubmit={search} className="flex flex-wrap items-end gap-3">
         <label className={LABEL}>
           Fecha

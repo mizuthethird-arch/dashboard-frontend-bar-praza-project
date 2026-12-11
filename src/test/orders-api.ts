@@ -42,15 +42,45 @@ export const DETAIL = {
   placed_at: '2026-12-11T20:05:00.000Z',
   total_cents: 2450,
   items: [
-    { variant_id: 'v1', name: 'Pulpo á feira', qty: 2, unit_price_cents: 1000, line_cents: 2000, note: 'sin pimentón' },
-    { variant_id: 'v2', name: 'Tortilla', qty: 1, unit_price_cents: 450, line_cents: 450, note: null },
+    {
+      variant_id: 'v1',
+      name: 'Pulpo á feira',
+      qty: 2,
+      unit_price_cents: 1000,
+      line_cents: 2000,
+      note: 'sin pimentón',
+    },
+    {
+      variant_id: 'v2',
+      name: 'Tortilla',
+      qty: 1,
+      unit_price_cents: 450,
+      line_cents: 450,
+      note: null,
+    },
   ],
 }
 
 export const TIMELINE = {
   data: [
-    { type: 'order.created', from_status: null, to_status: 'new', actor_kind: 'customer', staff_name: null, device_name: null, at: '2026-12-11T20:05:00.000Z' },
-    { type: 'order.status_changed', from_status: 'new', to_status: 'preparing', actor_kind: 'staff', staff_name: 'Iago', device_name: 'Tablet barra', at: '2026-12-11T20:07:00.000Z' },
+    {
+      type: 'order.created',
+      from_status: null,
+      to_status: 'new',
+      actor_kind: 'customer',
+      staff_name: null,
+      device_name: null,
+      at: '2026-12-11T20:05:00.000Z',
+    },
+    {
+      type: 'order.status_changed',
+      from_status: 'new',
+      to_status: 'preparing',
+      actor_kind: 'staff',
+      staff_name: 'Iago',
+      device_name: 'Tablet barra',
+      at: '2026-12-11T20:07:00.000Z',
+    },
   ],
 }
 

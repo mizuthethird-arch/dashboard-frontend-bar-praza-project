@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { useExitMotion } from '../dashboard/exit-motion'
-import { keepFocusInside } from '../dashboard/focus-trap'
-import { INPUT, LABEL, PRIMARY, SECONDARY } from '../dashboard/hours/parts'
+import { useExitMotion } from '../exit-motion'
+import { keepFocusInside } from '../focus-trap'
+import { INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
 
 const REASON_MAX = 200
 

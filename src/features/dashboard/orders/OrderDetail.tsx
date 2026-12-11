@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router'
-import { LOGIN_ROUTE } from '../auth/routes'
-import type { OrderStatus } from '../dashboard/api/contracts'
-import { whenText } from '../dashboard/bar/audit-format'
-import { BlockFailure, Skeleton } from '../dashboard/blocks'
-import { euro, hourMinute } from '../dashboard/format'
-import { SECONDARY } from '../dashboard/hours/parts'
-import { Badge } from '../dashboard/OrdersToday'
-import { useResource } from '../dashboard/use-resource'
+import { LOGIN_ROUTE } from '../../auth/routes'
+import type { OrderStatus } from '../api/contracts'
+import { whenText } from '../bar/audit-format'
+import { BlockFailure, Skeleton } from '../blocks'
+import { euro, hourMinute } from '../format'
+import { SECONDARY } from '../hours/parts'
+import { Badge } from '../OrdersToday'
+import { useResource } from '../use-resource'
 import { CancelDialog } from './CancelDialog'
 import { cancelOrder, loadOrder, loadTimeline, type TimelineEntry } from './orders-api'
 
@@ -15,7 +15,7 @@ const CAPTION = '[font:var(--text-caption)] tracking-[var(--caption-tracking)] u
 const FORBIDDEN = 'No tienes permiso para ver este pedido.'
 const CANCELLABLE: readonly string[] = ['new', 'preparing', 'ready']
 
-export const STATUS_WORDS: Record<OrderStatus, string> = {
+const STATUS_WORDS: Record<OrderStatus, string> = {
   new: 'Nuevo',
   preparing: 'Preparando',
   ready: 'Listo',
