@@ -9,12 +9,14 @@ import { useCompactLayout } from '../use-compact'
 import { useLiveResource } from '../use-live-resource'
 import { useResource } from '../use-resource'
 import { ItemForm } from './ItemForm'
+import { MovementForm } from './MovementForm'
+import { MovementsTab } from './MovementsTab'
 import { CAPTION, CELL, FORBIDDEN, HEAD } from './parts'
 import { quantityText } from './quantity'
 import { loadStock, loadSuppliers, type StockItem, type Supplier } from './stock-api'
 import { SupplierForm } from './SupplierForm'
 
-type Tab = 'inventory' | 'suppliers'
+type Tab = 'inventory' | 'movements' | 'suppliers'
 
 const NEEDS = ['stock.adjust', 'stock.manage']
 
@@ -68,18 +70,30 @@ function InventoryTable({
           </td>
           <td className={CELL}>{stateOf(item)}</td>
           <td className={CELL}>{item.used_in.length ? item.used_in.join(', ') : '—'}</td>
-          {onEdit && (
-            <td className={`${CELL} text-right`}>
-              <button
-                type="button"
-                aria-label={`Editar ${item.name}`}
-                onClick={() => onEdit(item)}
-                className="min-h-11 border-2 border-ink px-3 whitespace-nowrap"
-              >
-                Editar
-              </button>
-            </td>
-          )}
+          <td className={`${CELL} text-right`}>
+            <div className="flex justify-end gap-2">
+              {item.tracking && item.archived_at === null && (
+                <button
+                  type="button"
+                  aria-label={`Movimiento de ${item.name}`}
+                  onClick={() => onMove(item)}
+                  className={ROW_BUTTON}
+                >
+                  Movimiento
+                </button>
+              )}
+              {onEdit && (
+                <button
+                  type="button"
+                  aria-label={`Editar ${item.name}`}
+                  onClick={() => onEdit(item)}
+                  className={ROW_BUTTON}
+                >
+                  Editar
+                </button>
+              )}
+            </div>
+          </td>
         </tr>
       ))}
     </Table>
@@ -110,6 +124,8 @@ export function StockPage() {
   const [onlyBelow, setOnlyBelow] = useState(false)
   const [editing, setEditing] = useState<StockItem | 'new' | null>(null)
   const [addingSupplier, setAddingSupplier] = useState(false)
+  const [moving, setMoving] = useState<StockItem | null>(null)
+  const [saved, setSaved] = useState('')
   const stock = useResource(() => loadStock(), 'stock')
   const suppliers = useResource(() => loadSuppliers(), 'suppliers')
   const canManage = me.data?.permissions.includes('stock.manage') ?? false
@@ -156,10 +172,28 @@ export function StockPage() {
         </div>
         <div role="tablist" aria-label="Secciones de stock" className="flex border-b-2 border-ink">
           {tabButton('inventory', 'Inventario')}
+          {tabButton('movements', 'Movimientos')}
           {tabButton('suppliers', 'Proveedores')}
         </div>
-        {tab === 'inventory' ? (
+        {saved && (
+          <p role="status" className="font-bold">
+            {saved}
+          </p>
+        )}
+        {tab === 'movements' && <MovementsTab items={items} />}
+        {tab === 'inventory' && (
           <>
+            {moving && (
+              <MovementForm
+                item={moving}
+                onCancel={() => setMoving(null)}
+                onDone={(message) => {
+                  setMoving(null)
+                  setSaved(message)
+                  stock.reload()
+                }}
+              />
+            )}
             {editing && (
               <ItemForm
                 item={editing === 'new' ? null : editing}
@@ -187,7 +221,11 @@ export function StockPage() {
                 shown.length === 0 ? (
                   <p className="font-bold">Todavía no hay artículos.</p>
                 ) : (
-                  <InventoryTable items={shown} onEdit={canManage ? setEditing : null} />
+                  <InventoryTable
+                    items={shown}
+                    onMove={setMoving}
+                    onEdit={canManage ? setEditing : null}
+                  />
                 )
               ) : stock.error ? (
                 <BlockFailure error={stock.error} forbidden={FORBIDDEN} onRetry={stock.reload} />
@@ -196,7 +234,8 @@ export function StockPage() {
               )}
             </Block>
           </>
-        ) : (
+        )}
+        {tab === 'suppliers' && (
           <>
             {addingSupplier && (
               <SupplierForm

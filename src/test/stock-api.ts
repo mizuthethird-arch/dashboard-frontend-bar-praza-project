@@ -48,6 +48,29 @@ export const ESTRELLA = {
   archived_at: '2026-12-09T10:00:00.000Z',
 }
 
+export const ENTRADA = {
+  id: 'm1000000-0000-4000-8000-000000000001',
+  stock_item_id: PULPO.id,
+  kind: 'in',
+  delta_milli: 2_000_000,
+  on_hand_after_milli: 3_200_000,
+  note: 'Albarán 12',
+  staff_id: 'st1',
+  staff_name: 'Uxía',
+  created_at: '2026-12-10T09:30:00.000Z',
+}
+
+export const MERMA = {
+  ...ENTRADA,
+  id: 'm1000000-0000-4000-8000-000000000002',
+  stock_item_id: ACEITE.id,
+  kind: 'waste',
+  delta_milli: -500_000,
+  on_hand_after_milli: 6_500_000,
+  note: null,
+  created_at: '2026-12-10T08:00:00.000Z',
+}
+
 type Answer = () => Response | Promise<Response>
 
 /** Answers the inventory routes by "METHOD path". Returns the fetch mock so a test can read what was sent. */
