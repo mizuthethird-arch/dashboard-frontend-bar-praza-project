@@ -14,10 +14,11 @@ import { MovementForm } from './MovementForm'
 import { MovementsTab } from './MovementsTab'
 import { CAPTION, CELL, FORBIDDEN, HEAD } from './parts'
 import { quantityText } from './quantity'
+import { ShoppingTab } from './ShoppingTab'
 import { loadStock, loadSuppliers, type StockItem, type Supplier } from './stock-api'
 import { SupplierForm } from './SupplierForm'
 
-type Tab = 'inventory' | 'movements' | 'count' | 'suppliers'
+type Tab = 'inventory' | 'movements' | 'count' | 'shopping' | 'suppliers'
 
 const NEEDS = ['stock.adjust', 'stock.manage']
 
@@ -179,6 +180,7 @@ export function StockPage() {
           {tabButton('inventory', 'Inventario')}
           {tabButton('movements', 'Movimientos')}
           {tabButton('count', 'Recuento')}
+          {tabButton('shopping', 'Lista de compra')}
           {tabButton('suppliers', 'Proveedores')}
         </div>
         {saved && (
@@ -257,6 +259,7 @@ export function StockPage() {
             </Block>
           </>
         )}
+        {tab === 'shopping' && <ShoppingTab canShare={canManage} />}
         {tab === 'suppliers' && (
           <>
             {addingSupplier && (
