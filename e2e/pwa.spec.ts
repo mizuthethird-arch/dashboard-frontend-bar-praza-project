@@ -1,19 +1,16 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { meBody } from './me-body'
 
 test.use({ serviceWorkers: 'allow' })
 
-const SESSION = {
-  user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Ana Ruiz' },
-  staff: { id: 's-1', venueId: 'v-1', role: 'owner' },
-}
 const PRIVATE_PATHS = ['/api/', '/auth/magic', '/auth/reset', '/auth/google']
 
 // Routed on the context, not the page: requests the service worker makes are seen there too.
 async function answerSignedIn(context: BrowserContext) {
   await context.route('**/api/v1/staff/auth/me', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(SESSION) }),
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(meBody()) }),
   )
 }
 
