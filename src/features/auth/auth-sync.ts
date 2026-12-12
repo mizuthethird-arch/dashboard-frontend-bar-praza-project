@@ -1,8 +1,9 @@
-import { toSession } from './api'
+import { readMe } from '../../shared/api/me'
 import { AUTH_CHANNEL } from './cross-tab'
 import { send } from '../../shared/api/http'
 import { homeFor } from './magic-route'
 import { LOGIN_ROUTE, PROTECTED_ROUTES } from './routes'
+import { onSessionExpired } from '../../shared/api/session-expired'
 
 /**
  * Keeps the sign-in state the same in every tab of the browser. A tab that changes the session
@@ -91,8 +92,8 @@ async function readSessionCheck(): Promise<SessionCheck> {
   if (response.status === 401) return { kind: 'out' }
   if (response.status === 403) return { kind: 'no-access' }
   if (response.status !== 200) return { kind: 'unknown' }
-  const session = await response.json().then(toSession, () => undefined)
-  return session ? { kind: 'in', role: session.staff.role } : { kind: 'unknown' }
+  const me = await response.json().then(readMe, () => undefined)
+  return me ? { kind: 'in', role: me.role } : { kind: 'unknown' }
 }
 
 /**
@@ -205,14 +206,24 @@ export function createAuthSync(deps: SyncDeps) {
 let held: (() => void) | null = null
 const listeners = new Set<() => void>()
 
-/** Holds a move behind the banner. Replaces a move that was held before. */
-export function holdMove(resume: () => void) {
+export const SIGNED_IN_ELSEWHERE_NOTICE = 'Sesión iniciada en otra pestaña.'
+export const SESSION_EXPIRED_NOTICE = 'La sesión ha caducado.'
+let notice = SIGNED_IN_ELSEWHERE_NOTICE
+
+/** Holds a move behind the banner with its notice. Replaces a move that was held before. */
+export function holdMove(resume: () => void, why = SIGNED_IN_ELSEWHERE_NOTICE) {
   held = resume
+  notice = why
   listeners.forEach((listener) => listener())
 }
 
 export function heldMove(): (() => void) | null {
   return held
+}
+
+/** What the banner says about the held move. */
+export function heldNotice(): string {
+  return notice
 }
 
 /** Forgets the held move without running it, when a later answer makes it out of date. */
@@ -309,6 +320,14 @@ export function startAuthSync(router: SyncRouter): () => void {
     now: () => Date.now(),
   })
 
+  const leaveExpiredSession = () => {
+    announceAuthEvent('session-expired')
+    const goToLogin = () => void router.navigate(LOGIN_ROUTE, { replace: true })
+    if (hasUnsavedInput()) holdMove(goToLogin, SESSION_EXPIRED_NOTICE)
+    else goToLogin()
+  }
+  const stopExpiry = onSessionExpired(leaveExpiredSession)
+
   const channel = openChannel()
   const onMessage = (event: MessageEvent) => {
     const type = typeOf(event.data)
@@ -332,6 +351,7 @@ export function startAuthSync(router: SyncRouter): () => void {
 
   return () => {
     sync.stop()
+    stopExpiry()
     if (listening === channel) listening = null
     channel?.close()
     window.removeEventListener('storage', onStorage)

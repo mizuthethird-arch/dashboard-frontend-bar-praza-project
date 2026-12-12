@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import { meBody } from './me-body'
 import { ALL_PERMISSIONS } from '../features/dashboard/api/permissions'
 
 // Stands in for the staff API the router's guards call: GET /me says whether the visitor is
@@ -19,7 +20,7 @@ export function stubStaffApi({
     vi.fn(async (path: string) => {
       if (path.endsWith('/auth/me')) {
         return inside
-          ? Response.json({ permissions: [...permissions] })
+          ? Response.json(meBody({ permissions: [...permissions] }))
           : new Response(null, { status: 401 })
       }
       if (path.endsWith('/auth/login') && loginAnswer) {

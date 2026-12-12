@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { meBody } from './me-body'
 
 const DEVICE = '**/api/v1/staff/auth/device'
 const PIN = '**/api/v1/staff/auth/pin'
@@ -11,10 +12,7 @@ async function mockSignIn(page: Page) {
     route.fulfill({
       status: api.signedIn ? 200 : 401,
       contentType: 'application/json',
-      body: JSON.stringify({
-        user: { id: 'u1', email: 'ana@praza.es', displayName: 'Ana Ruiz' },
-        staff: { id: 's1', venueId: 'v1', role: 'owner' },
-      }),
+      body: JSON.stringify(meBody()),
     }),
   )
   await page.route(DEVICE, (route) =>

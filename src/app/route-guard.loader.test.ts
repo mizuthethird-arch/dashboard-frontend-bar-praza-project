@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { meBody } from '../test/me-body'
 import { guardRoute } from './route-guard'
 import { LOGIN_ROUTE, PIN_NEW_ROUTE, STOCK_ROUTE } from '../features/auth/routes'
 
@@ -26,21 +27,21 @@ async function outcome(path: string) {
 
 describe('guardRoute', () => {
   it('lets a visitor with the permission open the page', async () => {
-    stubMe(200, { permissions: ['stock.manage'] })
+    stubMe(200, meBody({ permissions: ['stock.manage'] }))
     expect(await outcome(STOCK_ROUTE)).toEqual({ allowed: true })
   })
 
   it('marks the page refused when the visitor lacks the permission', async () => {
-    stubMe(200, { permissions: ['orders.view'] })
+    stubMe(200, meBody({ permissions: ['orders.view'] }))
     expect(await outcome(STOCK_ROUTE)).toEqual({ allowed: false })
   })
 
   it('refuses when /me sends no permission list, or a list that is not text', async () => {
-    stubMe(200, {})
+    stubMe(200, meBody({ permissions: undefined }))
     expect(await outcome(STOCK_ROUTE)).toEqual({ allowed: false })
-    stubMe(200, { permissions: 'stock.manage' })
+    stubMe(200, meBody({ permissions: 'stock.manage' }))
     expect(await outcome(STOCK_ROUTE)).toEqual({ allowed: false })
-    stubMe(200, { permissions: [42, { key: 'stock.manage' }] })
+    stubMe(200, meBody({ permissions: [42, { key: 'stock.manage' }] }))
     expect(await outcome(STOCK_ROUTE)).toEqual({ allowed: false })
   })
 
@@ -58,12 +59,12 @@ describe('guardRoute', () => {
   })
 
   it('still sends a visitor without a PIN to set one first', async () => {
-    stubMe(200, { has_pin: false, permissions: ['stock.manage'] })
+    stubMe(200, meBody({ has_pin: false, permissions: ['stock.manage'] }))
     expect(await outcome(STOCK_ROUTE)).toEqual({ redirect: PIN_NEW_ROUTE })
   })
 
   it('reads /me once per navigation', async () => {
-    stubMe(200, { permissions: ['stock.manage'] })
+    stubMe(200, meBody({ permissions: ['stock.manage'] }))
     await outcome(STOCK_ROUTE)
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1)
   })
