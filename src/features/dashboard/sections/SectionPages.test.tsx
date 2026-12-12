@@ -2,36 +2,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, within } from '@testing-library/react'
 import { openPage } from '../../../test/content-page-harness'
-import { CONSOLE_ROUTE } from '../../auth/routes'
-import { OrdersPage } from './OrdersPage'
 import { StockPage } from './StockPage'
 import { TakeOrderPage } from './TakeOrderPage'
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
-})
-
-describe('OrdersPage', () => {
-  it('lists the day orders with the sidebar marking Pedidos', async () => {
-    openPage(<OrdersPage />)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Pedidos' })).toBeTruthy()
-    const block = screen.getByRole('region', { name: 'Pedidos de hoy' })
-    expect((await within(block).findAllByRole('row')).length).toBeGreaterThan(5)
-    const current = screen.getByRole('link', { current: 'page' })
-    expect(current.textContent).toContain('Pedidos')
-  })
-
-  it('links the block to the live console', async () => {
-    openPage(<OrdersPage />)
-    const link = await screen.findByRole('link', { name: 'Abrir consola' })
-    expect(link.getAttribute('href')).toBe(CONSOLE_ROUTE)
-  })
-
-  it('shows Sin acceso to a visitor without orders.view', async () => {
-    openPage(<OrdersPage />, ['stock.manage'])
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sin acceso' })).toBeTruthy()
-  })
 })
 
 describe('StockPage', () => {

@@ -24,7 +24,7 @@ const PLAIN: readonly OrderStatus[] = ['collected', 'paid', 'cancelled']
 
 const COLUMNS = ['Nº', 'Cliente', 'Recogida', 'Artículos', 'Total', 'Estado'] as const
 
-function Badge({ status }: { status: OrderStatus }) {
+export function Badge({ status }: { status: OrderStatus }) {
   const { label, className } = STATUS[status]
   if (PLAIN.includes(status)) return <span className={className}>{label}</span>
   return (
