@@ -29,7 +29,8 @@ export const MAX_PER_KIND = 6
 /** The name and description of a dish in one language. */
 export type TranslatedTexts = { name: string; description: string }
 
-export type VariantRow = { name: string; price: string }
+/** One price; id is the catalog id of a saved price, which the recipe refers to. */
+export type VariantRow = { id?: string; name: string; price: string }
 
 /**
  * The dish as the form edits it. `allergens` is null until the owner saves them: null means unknown,

@@ -43,7 +43,7 @@ export type DishDetail = {
   badge: string | null
   channel: Channel
   allergens_confirmed: boolean
-  variants: { name: string; price_cents: number }[]
+  variants: { id?: string; name: string; price_cents: number }[]
   allergens: AllergenRow[]
   photo: Photo | null
   translations: Partial<
@@ -116,6 +116,7 @@ function dishFormOf(detail: DishDetail): DishForm {
     description: detail.description ?? '',
     badge: detail.badge ?? '',
     variants: detail.variants.map((variant) => ({
+      ...(typeof variant.id === 'string' && { id: variant.id }),
       name: variant.name,
       price: formatEuros(variant.price_cents),
     })),

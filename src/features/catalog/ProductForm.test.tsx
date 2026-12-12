@@ -7,6 +7,11 @@ import { ProductForm } from './ProductForm'
 import { UNCONFIRMED_ALLERGENS_MESSAGE, emptyDish, type DishForm } from './dish-form'
 
 vi.mock('./carta-api', () => ({ saveDish: vi.fn() }))
+vi.mock('./RecipeCard', () => ({
+  RecipeCard: (props: { productId: string; productName: string; variants: unknown[] }) => (
+    <p>{`receta ${props.productId} ${props.productName} ${JSON.stringify(props.variants)}`}</p>
+  ),
+}))
 
 const categories = [{ id: 'c1', slug: 'raciones', name: 'Raciones', sort: 0, count: 0 }]
 
@@ -227,5 +232,15 @@ describe('ProductForm', () => {
     const { onCancel } = renderForm()
     fireEvent.click(screen.getByRole('button', { name: 'Descartar' }))
     expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the recipe of a saved dish with the ids of its prices', () => {
+    renderForm({ name: 'Pulpo', variants: [{ id: 'v1', name: 'Ración', price: '19' }] }, 'dish-1')
+    expect(screen.getByText('receta dish-1 Pulpo [{"id":"v1","name":"Ración"}]')).toBeTruthy()
+  })
+
+  it('has no recipe for a new dish', () => {
+    renderForm()
+    expect(screen.queryByText(/^receta/)).toBeNull()
   })
 })
