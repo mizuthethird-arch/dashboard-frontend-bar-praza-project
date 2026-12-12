@@ -31,18 +31,10 @@ function isShort(value: unknown, max: number): boolean {
   return typeof value === 'string' && value.length <= max
 }
 
-// A successful login answers with the user and the staff membership; GET /me answers with the
-// same two as staff_member and a top-level role. Anything else, or any
-// field that is not text, is not a sign-in; fields the page does not use are dropped.
+/** Reads a sign-in body (user and staff membership). Anything else, or any field that is not short text, is not a sign-in. */
 export function toSession(body: unknown): StaffSession | undefined {
-  if (!isRecord(body) || !isRecord(body.user)) return undefined
-  const { user } = body
-  const staff = isRecord(body.staff)
-    ? body.staff
-    : isRecord(body.staff_member)
-      ? { ...body.staff_member, role: body.role }
-      : undefined
-  if (!staff) return undefined
+  if (!isRecord(body) || !isRecord(body.user) || !isRecord(body.staff)) return undefined
+  const { user, staff } = body
   const fields = [user.id, user.email, user.displayName, staff.id, staff.venueId, staff.role]
   const limits = [64, 254, 120, 64, 64, 32]
   if (!fields.every(isText) || !fields.every((field, index) => isShort(field, limits[index]))) {

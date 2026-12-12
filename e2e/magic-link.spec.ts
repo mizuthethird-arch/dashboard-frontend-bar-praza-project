@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
+import { meBody } from './me-body'
 
 // The magic-link calls are answered here, as the blueprint describes them. The session is one
 // flag, as in login.spec.ts: a valid verify sets it, /me and logout answer from it.
@@ -43,7 +44,7 @@ async function mockApi(page: Page, { verify, role = 'kitchen' }: Answers = {}) {
     route.fulfill({
       status: state.signedIn ? 200 : 401,
       contentType: 'application/json',
-      body: '{}',
+      body: state.signedIn ? JSON.stringify(meBody()) : '{}',
     }),
   )
   await page.route(DEVICE, (route) =>

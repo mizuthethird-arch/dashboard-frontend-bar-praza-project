@@ -1,15 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
+import { meBody } from './me-body'
 
 const ME_API = '**/api/v1/staff/auth/me'
-const SESSION = {
-  user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Ana Ruiz' },
-  staff: { id: 's-1', venueId: 'v-1', role: 'owner' },
-}
 const WIDTHS = [320, 390, 768, 1280, 1440]
 
 test.beforeEach(async ({ page }) => {
   await page.route(ME_API, (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(SESSION) }),
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(meBody('owner', 'Ana Ruiz', ['stock.manage'])),
+    }),
   )
 })
 
@@ -37,18 +38,16 @@ for (const width of WIDTHS) {
   })
 }
 
-test('the sidebar items that are not built yet do not navigate and are announced as unavailable', async ({
+test('every sidebar item is built, so none is announced as unavailable and Stock opens its page', async ({
   page,
 }) => {
   await openDashboard(page, 1440)
-  const before = page.url()
+  expect(await page.locator('aside [aria-disabled="true"]').count()).toBe(0)
 
-  const stock = page.locator('[aria-disabled="true"]', { hasText: 'Stock' })
-  await expect(stock).toHaveAttribute('aria-disabled', 'true')
-  await stock.click({ force: true })
+  await page.getByRole('link', { name: 'Stock' }).click()
 
-  expect(page.url()).toBe(before)
-  await expect(page.getByRole('heading', { level: 1, name: 'Hoy en la praza' })).toBeVisible()
+  await expect(page).toHaveURL(/\/stock$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Stock' })).toBeVisible()
 })
 
 test('pausing orders changes the badge and the button, and resuming restores them', async ({
