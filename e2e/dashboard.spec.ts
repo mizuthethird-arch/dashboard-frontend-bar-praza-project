@@ -38,7 +38,7 @@ test('every sidebar item is built, so none is announced as unavailable and Stock
   page,
 }) => {
   await openDashboard(page, 1440)
-  expect(await page.locator('[aria-disabled="true"]').count()).toBe(0)
+  expect(await page.locator('aside [aria-disabled="true"]').count()).toBe(0)
 
   await page.getByRole('link', { name: 'Stock' }).click()
 
