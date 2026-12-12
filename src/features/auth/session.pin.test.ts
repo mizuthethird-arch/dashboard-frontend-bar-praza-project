@@ -9,6 +9,11 @@ const json = (status: number, body?: unknown) =>
 const profile = (hasPin?: boolean) => ({
   user: { id: 'u1', email: 'ana@praza.es', displayName: 'Ana Ruiz' },
   staff: { id: 's1', venueId: 'v1', role: 'owner' },
+  staff_id: 's1',
+  display_name: 'Ana Ruiz',
+  role: 'owner',
+  role_name: 'Propietaria',
+  permissions: [],
   ...(hasPin === undefined ? {} : { has_pin: hasPin }),
 })
 

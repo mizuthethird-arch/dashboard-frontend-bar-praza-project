@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test'
+import { meBody } from './me-body'
 
 // The magic-link calls, answered for the whole browser context so that two tabs share one API.
 const REQUEST = '**/api/v1/staff/auth/magic-link'
@@ -34,7 +35,7 @@ async function mockApi(context: BrowserContext, role = 'kitchen') {
     route.fulfill({
       status: api.signedIn ? 200 : 401,
       contentType: 'application/json',
-      body: api.signedIn ? JSON.stringify(profile(role)) : '{}',
+      body: api.signedIn ? JSON.stringify(meBody(role)) : '{}',
     }),
   )
   await context.route(LOGOUT, (route) => {

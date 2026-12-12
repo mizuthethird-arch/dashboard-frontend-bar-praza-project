@@ -20,6 +20,8 @@ const LOGIN_BODY = {
   user: { id: 'user-1', email: 'iria@praza.es', displayName: 'Iria Pereira' },
   staff: { id: 'staff-1', venueId: 'venue-1', role: 'floor' },
   staff_id: 'staff-1',
+  role_name: 'Encargado',
+  has_pin: true,
   display_name: 'Iria Pereira',
   role: 'floor',
   permissions: ['orders:read'],

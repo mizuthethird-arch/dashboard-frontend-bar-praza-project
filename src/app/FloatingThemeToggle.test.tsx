@@ -11,10 +11,18 @@ function routerAt(path: string) {
 afterEach(cleanup)
 
 describe('the floating theme toggle', () => {
-  it.each(['/dashboard', '/ajustes/equipo', '/pair', '/reset'])('is on %s', (path) => {
+  it.each(['/pair', '/reset', '/switch', '/console'])('is on %s', (path) => {
     render(<FloatingThemeToggle router={routerAt(path)} />)
     expect(screen.getByRole('button', { name: /Activar modo/ })).toBeTruthy()
   })
+
+  it.each(['/dashboard', '/dashboard/carta', '/ajustes/equipo', '/contenido/agenda', '/clientes'])(
+    'is not on %s, whose sidebar has its own',
+    (path) => {
+      render(<FloatingThemeToggle router={routerAt(path)} />)
+      expect(screen.queryByRole('button')).toBeNull()
+    },
+  )
 
   it('is not on the login page, which has its own', () => {
     render(<FloatingThemeToggle router={routerAt('/login')} />)
@@ -24,7 +32,7 @@ describe('the floating theme toggle', () => {
   it('appears when the visitor navigates away from the login page', async () => {
     const router = routerAt('/login')
     render(<FloatingThemeToggle router={router} />)
-    await router.navigate('/dashboard')
+    await router.navigate('/pair')
     expect(await screen.findByRole('button', { name: /Activar modo/ })).toBeTruthy()
   })
 })

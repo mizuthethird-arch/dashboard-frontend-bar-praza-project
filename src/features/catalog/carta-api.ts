@@ -1,4 +1,4 @@
-import { ApiError } from '../../shared/api/errors'
+import { ApiError, unauthorizedError } from '../../shared/api/errors'
 import { send } from '../../shared/api/http'
 import {
   formatEuros,
@@ -60,7 +60,7 @@ export type DailyPick = { kind: DailyKind; product_id: string; note: string }
 async function call(path: string, init: RequestInit = {}): Promise<unknown> {
   const response = await send(`${CATALOG}${path}`, init)
   if (response === null) throw new ApiError('network')
-  if (response.status === 401) throw new ApiError('unauthorized')
+  if (response.status === 401) throw unauthorizedError()
   if (response.status === 403) throw new ApiError('forbidden')
   if (!response.ok) throw new ApiError('server')
   if (response.status === 204) return null
