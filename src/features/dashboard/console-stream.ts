@@ -1,6 +1,6 @@
 /**
  * The live feed of the bar: one WebSocket, reopened with a back-off after each drop. The page gets
- * only the event name; the payload is never passed on, so the page refetches what it shows.
+ * the event name and its data, and refetches what it shows.
  */
 
 export const STREAM_PATH = '/api/v1/console/stream'
@@ -15,6 +15,7 @@ export type StreamEvent = {
     | 'menu.availability'
     | 'venue.status'
     | 'resync'
+  data?: unknown
 }
 
 const EVENT_TYPES: readonly string[] = [
@@ -31,7 +32,7 @@ export function reconnectDelay(attempt: number): number {
   return Math.min(RECONNECT_BASE_MS * 2 ** attempt, RECONNECT_MAX_MS)
 }
 
-type RawMessage = { type?: unknown; at?: unknown }
+type RawMessage = { type?: unknown; at?: unknown; data?: unknown }
 
 function parse(data: unknown): RawMessage | undefined {
   if (typeof data !== 'string') return undefined
@@ -45,9 +46,10 @@ function parse(data: unknown): RawMessage | undefined {
 
 function readEvent(message: RawMessage | undefined): StreamEvent | undefined {
   const type = message?.type
-  return typeof type === 'string' && EVENT_TYPES.includes(type)
-    ? ({ type } as StreamEvent)
-    : undefined
+  if (typeof type !== 'string' || !EVENT_TYPES.includes(type)) return undefined
+  const event = { type } as StreamEvent
+  if (message?.data !== undefined) event.data = message.data
+  return event
 }
 
 /** The address of the stream on this page's host, with the WebSocket scheme. */
@@ -60,6 +62,7 @@ export function defaultStreamUrl(): string {
 type SocketLike = {
   close: () => void
   onmessage: ((event: MessageEvent) => void) | null
+  onopen: ((event: Event) => void) | null
   onclose: ((event: CloseEvent) => void) | null
 }
 
@@ -68,6 +71,8 @@ type SocketConstructor = new (url: string) => SocketLike
 export type StreamOptions = {
   url?: string
   onEvent: (event: StreamEvent) => void
+  /** Told true when the socket opens and false when it drops, until the stream is stopped. */
+  onStatus?: (online: boolean) => void
   SocketImpl?: SocketConstructor
 }
 
@@ -78,6 +83,7 @@ export type StreamOptions = {
 export function connectConsoleStream({
   url,
   onEvent,
+  onStatus = () => {},
   SocketImpl = WebSocket as unknown as SocketConstructor,
 }: StreamOptions): () => void {
   const address = url ?? defaultStreamUrl()
@@ -100,6 +106,9 @@ export function connectConsoleStream({
       since === null ? address : `${address}?since=${encodeURIComponent(since)}`,
     )
     socket = next
+    next.onopen = () => {
+      if (!stopped) onStatus(true)
+    }
     next.onmessage = (message) => {
       attempt = 0
       const parsed = parse(message.data)
@@ -110,7 +119,9 @@ export function connectConsoleStream({
     next.onclose = () => {
       socket = null
       since ??= new Date().toISOString()
-      if (!stopped) schedule()
+      if (stopped) return
+      onStatus(false)
+      schedule()
     }
   }
 

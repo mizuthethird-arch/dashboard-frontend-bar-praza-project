@@ -35,7 +35,7 @@ import {
   SWITCH_ROUTE,
 } from '../features/auth/routes'
 import { loginEntry, requireSession } from '../features/auth/session'
-import { ConsolePage } from '../features/console/ConsolePage'
+import { ConsolePage } from '../features/dashboard/console/ConsolePage'
 import { PinNewRoute } from '../features/auth/PinNewRoute'
 import { SwitchRoute } from '../features/auth/SwitchRoute'
 import { DashboardPage } from '../features/dashboard/DashboardPage'

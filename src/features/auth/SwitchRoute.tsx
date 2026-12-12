@@ -20,7 +20,7 @@ type List =
 async function loadList(): Promise<List> {
   const [people, session] = await Promise.all([loadPeople(), readSession()])
   if (!session || (!people.ok && people.kind === 'session-ended')) return { kind: 'ended' }
-  const currentName = session.user.displayName
+  const currentName = session.displayName
   if (!people.ok) return { kind: 'ready', currentName, people: [], notice: LOAD_FAILED_MESSAGE }
   return { kind: 'ready', currentName, people: people.people }
 }
