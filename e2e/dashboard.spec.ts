@@ -1,15 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
+import { meBody } from './me-body'
 
 const ME_API = '**/api/v1/staff/auth/me'
-const SESSION = {
-  user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Ana Ruiz' },
-  staff: { id: 's-1', venueId: 'v-1', role: 'owner' },
-}
 const WIDTHS = [320, 390, 768, 1280, 1440]
 
 test.beforeEach(async ({ page }) => {
   await page.route(ME_API, (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(SESSION) }),
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(meBody()) }),
   )
 })
 

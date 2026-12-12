@@ -249,3 +249,37 @@ describe('a message that is not text', () => {
     stop()
   })
 })
+
+describe('the console stream data and connection state', () => {
+  it('passes the data of an event on', () => {
+    const received: StreamEvent[] = []
+    connectConsoleStream({
+      url: 'wss://example.test/s',
+      onEvent: (e) => received.push(e),
+      SocketImpl,
+    })
+
+    FakeSocket.instances[0].receive({ type: 'order.created', data: { sound_cue: true } })
+
+    expect(received).toEqual([{ type: 'order.created', data: { sound_cue: true } }])
+  })
+
+  it('tells when the socket opens and when it drops', () => {
+    vi.useFakeTimers()
+    const states: boolean[] = []
+    const stop = connectConsoleStream({
+      url: 'wss://example.test/s',
+      onEvent: () => {},
+      onStatus: (online) => states.push(online),
+      SocketImpl,
+    })
+
+    FakeSocket.instances[0].onopen?.()
+    FakeSocket.instances[0].drop()
+    vi.advanceTimersByTime(1000)
+    FakeSocket.instances[1].onopen?.()
+    stop()
+
+    expect(states).toEqual([true, false, true])
+  })
+})
