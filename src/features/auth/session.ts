@@ -2,7 +2,8 @@ import { redirect } from 'react-router'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE, PIN_NEW_ROUTE } from './routes'
 import { readDevice } from './device'
 import { send } from '../../shared/api/http'
-import { toSession, type StaffSession } from './api'
+import { readMe, type Me } from '../../shared/api/me'
+import { sessionConfirmed } from '../../shared/api/session-expired'
 
 // The staff session is the httpOnly cookies the API sets. The page cannot read them, so it
 // asks the API: GET /me is the only source of truth for whether the visitor is signed in.
@@ -17,14 +18,10 @@ export async function isSignedIn(): Promise<boolean> {
 
 // The visitor's profile when /me says they are signed in, or null. Used where the role decides
 // where the visitor goes next.
-export async function readSession(): Promise<StaffSession | null> {
+export async function readSession(): Promise<Me | null> {
   const response = await send('/me')
   if (response?.status !== 200) return null
-  try {
-    return toSession(await response.json()) ?? null
-  } catch {
-    return null
-  }
+  return (await response.json().then(readMe, () => undefined)) ?? null
 }
 
 // Route loader for every protected route. It runs on every navigation, including Back and
@@ -34,24 +31,11 @@ export async function readSession(): Promise<StaffSession | null> {
 export async function requireSession(args?: { request?: Request }) {
   const response = await send('/me')
   if (response?.status !== 200) throw redirect(LOGIN_ROUTE)
-  const body = await readBody(response)
+  const me = await response.json().then(readMe, () => undefined)
+  sessionConfirmed()
   const path = args?.request ? new URL(args.request.url).pathname : ''
-  if (path !== PIN_NEW_ROUTE && body.has_pin === false) throw redirect(PIN_NEW_ROUTE)
-  return { permissions: permissionsOf(body.permissions) }
-}
-
-async function readBody(response: Response): Promise<Record<string, unknown>> {
-  try {
-    const body: unknown = await response.json()
-    return typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {}
-  } catch {
-    return {}
-  }
-}
-
-function permissionsOf(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value.filter((key): key is string => typeof key === 'string')
+  if (path !== PIN_NEW_ROUTE && me?.hasPin === false) throw redirect(PIN_NEW_ROUTE)
+  return { permissions: me?.permissions ?? [] }
 }
 
 // Route loader for the login page: a signed-in visitor is sent on to the dashboard.
