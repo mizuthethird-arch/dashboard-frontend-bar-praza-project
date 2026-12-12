@@ -8,6 +8,12 @@ import { heldMove, releaseHeld } from './auth-sync'
 const profile = (role: string) => ({
   user: { id: 'u1', email: 'ana@praza.es', displayName: 'Ana Ruiz' },
   staff: { id: 's1', venueId: 'v1', role },
+  staff_id: 's1',
+  permissions: [],
+  role_name: 'Encargado',
+  has_pin: true,
+  display_name: 'Ana Ruiz',
+  role,
 })
 
 // A login tab that waits: it uses the hook and reports where it was sent.

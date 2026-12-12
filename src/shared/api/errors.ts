@@ -1,3 +1,5 @@
+import { reportSessionExpired } from './session-expired'
+
 export type ApiErrorKind =
   'unauthorized' | 'forbidden' | 'network' | 'server' | 'contract' | 'invalid' | 'rate-limited'
 
@@ -24,8 +26,14 @@ const MESSAGES: Record<ApiErrorKind, string> = {
 
 /** The error a call answered with this status stands for. A status the page does not know is a server failure. */
 export function errorForStatus(status: number): ApiError {
-  if (status === 401) return new ApiError('unauthorized')
+  if (status === 401) return unauthorizedError()
   if (status === 403) return new ApiError('forbidden')
   if (status === 429) return new ApiError('rate-limited')
   return new ApiError('server')
+}
+
+/** The error of a call that answered 401, after reporting the expiry once. */
+export function unauthorizedError(): ApiError {
+  reportSessionExpired()
+  return new ApiError('unauthorized')
 }

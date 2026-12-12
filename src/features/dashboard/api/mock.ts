@@ -11,6 +11,7 @@ export type Transport = (path: string, init?: RequestInit) => Promise<Response |
 export type MockOptions = {
   whatsappReady?: boolean
   role?: string
+  roleName?: string
   displayName?: string
   permissions?: readonly string[]
   now?: () => number
@@ -282,9 +283,13 @@ export function createMockServer(options: MockOptions = {}) {
     if (method === 'GET' && at === '/api/v1/venue/settings') return json({ min_prep_minutes: 20 })
     if (method === 'GET' && at === '/api/v1/staff/auth/me') {
       return json({
+        staff_id: 'staff-demo',
         display_name: options.displayName ?? 'Ana Ruiz',
         role: options.role ?? 'owner',
+        role_name: options.roleName ?? 'Propietaria',
         permissions: [...permissions],
+        has_pin: true,
+        expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
       })
     }
     return json({ error: { code: 'not_found' } }, 404)
