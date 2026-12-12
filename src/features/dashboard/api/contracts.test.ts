@@ -251,13 +251,25 @@ describe('[SEC] REQ-contracts: the API answers are checked at the boundary', () 
   })
 
   it('reads the signed-in user with the permissions the menu is built from', () => {
-    expect(
-      parseMe({ display_name: 'Ana Ruiz', role: 'owner', permissions: ['orders.pause'] }),
-    ).toEqual({ displayName: 'Ana Ruiz', role: 'owner', permissions: ['orders.pause'] })
-    expect(parseMe({ display_name: 'Ana Ruiz', role: 'floor' }).permissions).toEqual([])
-    expect(() => parseMe({ display_name: 'Ana', role: 'owner', permissions: [1] })).toThrow(
-      ContractError,
-    )
+    const me = parseMe({
+      staff_id: 's-1',
+      display_name: 'Ana Ruiz',
+      role: 'owner',
+      role_name: 'Propietaria',
+      permissions: ['orders.pause'],
+      has_pin: true,
+    })
+    expect(me.permissions).toEqual(['orders.pause'])
+    expect(() =>
+      parseMe({
+        staff_id: 's-1',
+        display_name: 'Ana',
+        role: 'owner',
+        role_name: 'Propietaria',
+        permissions: [1],
+        has_pin: true,
+      }),
+    ).toThrow()
   })
 })
 

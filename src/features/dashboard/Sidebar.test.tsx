@@ -8,10 +8,20 @@ import { DASHBOARD_ROUTE, DEVICES_ROUTE, STOCK_ROUTE, TEAM_ROUTE } from '../auth
 
 afterEach(cleanup)
 
-const OWNER = { displayName: 'Ana Ruiz', role: 'owner', permissions: ALL_PERMISSIONS }
+const OWNER = {
+  staffId: 'staff-owner',
+  hasPin: true,
+  displayName: 'Ana Ruiz',
+  role: 'owner',
+  roleName: 'Propietaria',
+  permissions: ALL_PERMISSIONS,
+}
 const FLOOR = {
+  staffId: 'staff-floor',
+  hasPin: true,
   displayName: 'Lucía Pérez',
   role: 'floor',
+  roleName: 'Sala y barra',
   permissions: [
     'orders.view',
     'orders.take',
@@ -21,8 +31,11 @@ const FLOOR = {
   ],
 }
 const KITCHEN = {
+  staffId: 'staff-kitchen',
+  hasPin: true,
   displayName: 'Iria Vidal',
   role: 'kitchen',
+  roleName: 'Cocina',
   permissions: ['orders.view', 'products.soldout', 'console.status'],
 }
 
@@ -162,5 +175,12 @@ describe('the sidebar footer', () => {
     const avatar = screen.getByText('A')
     expect(avatar.className).toContain('bg-naranja')
     expect(avatar.className).toContain('rounded-pill')
+  })
+})
+
+describe('the sidebar footer', () => {
+  it('carries the theme toggle', () => {
+    render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
+    expect(screen.getByRole('button', { name: /Activar modo/ })).toBeTruthy()
   })
 })

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { heldMove, releaseHeld, subscribeHeld } from './auth-sync'
+import { heldMove, heldNotice, releaseHeld, subscribeHeld } from './auth-sync'
 import { PRIMARY_BUTTON } from './controls'
 
 /**
@@ -15,7 +15,7 @@ export function AuthSyncBanner() {
       role="status"
       className="fixed inset-x-4 bottom-4 mx-auto flex max-w-md flex-col gap-4 border-[length:var(--line-hair)] border-ink bg-paper p-4 text-ink shadow-block [font:var(--text-small)]"
     >
-      <p>Sesión iniciada en otra pestaña.</p>
+      <p>{heldNotice()}</p>
       <button type="button" className={PRIMARY_BUTTON} onClick={() => releaseHeld()?.()}>
         Continuar
       </button>

@@ -42,7 +42,7 @@ import {
 } from '../features/auth/routes'
 import { loginEntry } from '../features/auth/session'
 import { guardRoute } from './route-guard'
-import { ConsolePage } from '../features/console/ConsolePage'
+import { ConsolePage } from '../features/dashboard/console/ConsolePage'
 import { PinNewRoute } from '../features/auth/PinNewRoute'
 import { SwitchRoute } from '../features/auth/SwitchRoute'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
