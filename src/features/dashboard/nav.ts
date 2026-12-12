@@ -1,5 +1,6 @@
 import {
   AGENDA_ROUTE,
+  ANNOUNCEMENTS_ROUTE,
   AUDIT_ROUTE,
   BAR_ORDERS_ROUTE,
   BAR_ROUTE,
@@ -113,6 +114,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: 'Página Historia',
     group: 'main',
     href: HISTORIA_ROUTE,
+    anyOf: ['content.manage'],
+  },
+  {
+    key: 'announcements',
+    section: 'Contenido',
+    label: 'Anuncios',
+    group: 'main',
+    href: ANNOUNCEMENTS_ROUTE,
     anyOf: ['content.manage'],
   },
   {

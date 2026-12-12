@@ -10,6 +10,7 @@ import { magicLinkLoader } from '../features/auth/magic-route'
 import type { ReactNode } from 'react'
 import {
   AGENDA_ROUTE,
+  ANNOUNCEMENTS_ROUTE,
   AUDIT_ROUTE,
   BAR_ORDERS_ROUTE,
   BAR_ROUTE,
@@ -48,6 +49,7 @@ import { AuditPage } from '../features/dashboard/bar/AuditPage'
 import { BarDataPage } from '../features/dashboard/bar/BarDataPage'
 import { BarOrdersPage } from '../features/dashboard/bar/BarOrdersPage'
 import { AgendaPage } from '../features/dashboard/content/AgendaPage'
+import { AnnouncementsPage } from '../features/dashboard/content/AnnouncementsPage'
 import { HistoriaPage } from '../features/dashboard/content/HistoriaPage'
 import { CustomersPage } from '../features/dashboard/customers/CustomersPage'
 import { TallyPage } from '../features/dashboard/reports/TallyPage'
@@ -72,6 +74,7 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [AUDIT_ROUTE]: <AuditPage />,
   [AGENDA_ROUTE]: <AgendaPage />,
   [HISTORIA_ROUTE]: <HistoriaPage />,
+  [ANNOUNCEMENTS_ROUTE]: <AnnouncementsPage />,
   [CUSTOMERS_ROUTE]: <CustomersPage />,
   [REPORTS_CLOSE_ROUTE]: <TallyPage />,
 }
