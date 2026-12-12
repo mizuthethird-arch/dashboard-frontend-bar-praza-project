@@ -26,7 +26,7 @@ describe('StockPage inventory', () => {
     expect(table().getByText('3 kg')).toBeTruthy()
     expect(table().getByText('Pulpo á feira')).toBeTruthy()
     expect(table().getAllByText('Bajo mínimo')).toHaveLength(1)
-    expect(table().getByText('OK')).toBeTruthy()
+    expect(table().getByText('Justo')).toBeTruthy()
     expect(table().getByText('Archivado')).toBeTruthy()
     expect(table().getByText('No se controla')).toBeTruthy()
     expect(screen.getByText('4 artículos · 1 bajo mínimo')).toBeTruthy()
@@ -39,6 +39,44 @@ describe('StockPage inventory', () => {
     await user.selectOptions(screen.getByLabelText('Nivel'), 'below')
     expect(screen.queryByText('Aceite de oliva')).toBeNull()
     expect(screen.getByText('Pulpo cocido')).toBeTruthy()
+  })
+
+  it('opens the item in a drawer with the dishes that use it, and closes it with Escape', async () => {
+    stubStockApi()
+    const user = openPage(<StockPage />, MANAGER)
+    await user.click(await screen.findByRole('button', { name: 'Editar Pulpo cocido' }))
+    const drawer = within(screen.getByRole('dialog', { name: 'Pulpo cocido' }))
+    expect(drawer.getByText('Se usa en')).toBeTruthy()
+    expect(drawer.getByText('Pulpo á feira')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('says in the drawer when no dish uses the item, and closes with the cross', async () => {
+    stubStockApi()
+    const user = openPage(<StockPage />, MANAGER)
+    await user.click(await screen.findByRole('button', { name: 'Editar Aceite de oliva' }))
+    const drawer = within(screen.getByRole('dialog', { name: 'Aceite de oliva' }))
+    expect(drawer.getByText('Ningún plato lo usa todavía.')).toBeTruthy()
+    await user.click(drawer.getByRole('button', { name: 'Cerrar' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('opens a new item in a drawer', async () => {
+    stubStockApi()
+    const user = openPage(<StockPage />, MANAGER)
+    await screen.findByText('Pulpo cocido')
+    await user.click(screen.getByRole('button', { name: 'Nuevo artículo' }))
+    expect(screen.getByRole('dialog', { name: 'Nuevo artículo' })).toBeTruthy()
+  })
+
+  it('goes to the count from Hacer recuento', async () => {
+    stubStockApi()
+    const user = openPage(<StockPage />, ['stock.adjust'])
+    await screen.findByText('Pulpo cocido')
+    await user.click(screen.getByRole('button', { name: 'Hacer recuento' }))
+    expect(screen.getByRole('tab', { name: 'Recuento' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.queryByRole('button', { name: 'Hacer recuento' })).toBeNull()
   })
 
   it('says when there are no items yet', async () => {
