@@ -19,6 +19,7 @@ import {
   HISTORIA_ROUTE,
   CUSTOMERS_ROUTE,
   HOURS_ROUTE,
+  REPORTS_CLOSE_ROUTE,
   ROLES_ROUTE,
   TEAM_ROUTE,
   INVITE_ROUTE,
@@ -49,6 +50,7 @@ import { BarOrdersPage } from '../features/dashboard/bar/BarOrdersPage'
 import { AgendaPage } from '../features/dashboard/content/AgendaPage'
 import { HistoriaPage } from '../features/dashboard/content/HistoriaPage'
 import { CustomersPage } from '../features/dashboard/customers/CustomersPage'
+import { TallyPage } from '../features/dashboard/reports/TallyPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
 /**
@@ -71,6 +73,7 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [AGENDA_ROUTE]: <AgendaPage />,
   [HISTORIA_ROUTE]: <HistoriaPage />,
   [CUSTOMERS_ROUTE]: <CustomersPage />,
+  [REPORTS_CLOSE_ROUTE]: <TallyPage />,
 }
 
 export const routes: RouteObject[] = [

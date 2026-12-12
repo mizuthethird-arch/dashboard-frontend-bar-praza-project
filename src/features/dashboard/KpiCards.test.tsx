@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
+import { REPORTS_CLOSE_ROUTE } from '../auth/routes'
 import { KpiCards } from './KpiCards'
 import type { ReportsToday } from './api/contracts'
 
@@ -17,7 +19,9 @@ describe('the KPI cards on services', () => {
   afterEach(cleanup)
 
   it('always says the app sales are charged at the bar', () => {
-    render(<KpiCards today={TODAY} error={undefined} onRetry={() => {}} />)
+    render(<KpiCards today={TODAY} error={undefined} onRetry={() => {}} />, {
+      wrapper: MemoryRouter,
+    })
 
     expect(screen.getByText('Cobro en barra')).toBeTruthy()
   })
@@ -29,10 +33,20 @@ describe('the KPI cards on services', () => {
         error={undefined}
         onRetry={() => {}}
       />,
+      { wrapper: MemoryRouter },
     )
 
     const ticket = within(screen.getByRole('region', { name: 'Ticket medio' }))
     expect(ticket.getByText('—')).toBeTruthy()
     expect(ticket.getByText('0 pedidos')).toBeTruthy()
+  })
+  it('links the App vs WhatsApp card to the WhatsApp count', () => {
+    render(<KpiCards today={TODAY} error={undefined} onRetry={() => {}} />, {
+      wrapper: MemoryRouter,
+    })
+
+    const card = within(screen.getByRole('region', { name: 'App vs WhatsApp' }))
+    const link = card.getByRole('link', { name: 'Añadir recuento' })
+    expect(link.getAttribute('href')).toBe(REPORTS_CLOSE_ROUTE)
   })
 })

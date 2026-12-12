@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
+import { REPORTS_CLOSE_ROUTE } from '../auth/routes'
 import type { ReportsToday } from './api/contracts'
 import type { ApiError } from './api/client'
 import { BlockFailure, Skeleton } from './blocks'
@@ -99,9 +101,15 @@ export function KpiCards({
           {pending || app.appPct === null ? '—' : `${app.appPct} %`}
         </p>
         <p className="[font:var(--text-small)]">
-          {pending
-            ? `Pendiente del recuento de ${app.daysRequired} días`
-            : `Últimos ${app.daysCounted} días`}
+          <span>
+            {pending
+              ? `Pendiente del recuento de ${app.daysRequired} días`
+              : `Últimos ${app.daysCounted} días`}
+          </span>
+          {' · '}
+          <Link to={REPORTS_CLOSE_ROUTE} className="underline">
+            Añadir recuento
+          </Link>
         </p>
       </Card>
     </>
