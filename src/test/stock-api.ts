@@ -71,6 +71,36 @@ export const MERMA = {
   created_at: '2026-12-10T08:00:00.000Z',
 }
 
+export const COUNT = {
+  id: 'c1000000-0000-4000-8000-000000000001',
+  status: 'open',
+  started_at: '2026-12-10T10:40:00.000Z',
+  started_by: 'Carmen',
+  closed_at: null,
+  closed_by: null,
+  lines: [
+    {
+      stock_item_id: ACEITE.id,
+      name: ACEITE.name,
+      unit: 'ml',
+      expected_milli: 7_000_000,
+      counted_milli: 7_000_000,
+      delta_milli: 0,
+    },
+    {
+      stock_item_id: PULPO.id,
+      name: PULPO.name,
+      unit: 'g',
+      expected_milli: 1_200_000,
+      counted_milli: null,
+      delta_milli: null,
+    },
+  ],
+}
+
+export const COUNT_LINES = `/api/v1/stock/counts/${COUNT.id}/lines`
+export const COUNT_CLOSE = `/api/v1/stock/counts/${COUNT.id}/close`
+
 type Answer = () => Response | Promise<Response>
 
 /** Answers the inventory routes by "METHOD path". Returns the fetch mock so a test can read what was sent. */
@@ -86,6 +116,10 @@ export function stubStockApi(overrides: Record<string, Answer> = {}) {
       { movement: ENTRADA, item: { ...PULPO, on_hand_milli: 3_200_000, below_min: false } },
       201,
     ),
+    'GET /api/v1/stock/counts/current': json({ error: { code: 'not_found', message: 'x' } }, 404),
+    'POST /api/v1/stock/counts': json(COUNT, 201),
+    [`PUT ${COUNT_LINES}`]: json(COUNT),
+    [`POST ${COUNT_CLOSE}`]: json({ ...COUNT, status: 'closed', closed_by: 'Carmen' }),
     ...overrides,
   }
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {

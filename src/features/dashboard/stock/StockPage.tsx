@@ -8,6 +8,7 @@ import { StaffShell } from '../StaffShell'
 import { useCompactLayout } from '../use-compact'
 import { useLiveResource } from '../use-live-resource'
 import { useResource } from '../use-resource'
+import { CountTab } from './CountTab'
 import { ItemForm } from './ItemForm'
 import { MovementForm } from './MovementForm'
 import { MovementsTab } from './MovementsTab'
@@ -16,7 +17,7 @@ import { quantityText } from './quantity'
 import { loadStock, loadSuppliers, type StockItem, type Supplier } from './stock-api'
 import { SupplierForm } from './SupplierForm'
 
-type Tab = 'inventory' | 'movements' | 'suppliers'
+type Tab = 'inventory' | 'movements' | 'count' | 'suppliers'
 
 const NEEDS = ['stock.adjust', 'stock.manage']
 
@@ -177,6 +178,7 @@ export function StockPage() {
         <div role="tablist" aria-label="Secciones de stock" className="flex border-b-2 border-ink">
           {tabButton('inventory', 'Inventario')}
           {tabButton('movements', 'Movimientos')}
+          {tabButton('count', 'Recuento')}
           {tabButton('suppliers', 'Proveedores')}
         </div>
         {saved && (
@@ -184,7 +186,7 @@ export function StockPage() {
             {saved}
           </p>
         )}
-        {moving && tab !== 'suppliers' && (
+        {moving && (tab === 'inventory' || tab === 'movements') && (
           <MovementForm
             items={movable}
             first={moving}
@@ -202,6 +204,14 @@ export function StockPage() {
             items={items}
             version={movementsVersion}
             onNew={movable[0] ? () => setMoving(movable[0] as StockItem) : null}
+          />
+        )}
+        {tab === 'count' && (
+          <CountTab
+            onClosed={() => {
+              setMovementsVersion((version) => version + 1)
+              stock.reload()
+            }}
           />
         )}
         {tab === 'inventory' && (
