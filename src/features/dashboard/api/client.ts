@@ -16,7 +16,7 @@ import {
   type Settings,
   type VenueStatus,
 } from './contracts'
-import { ApiError } from '../../../shared/api/errors'
+import { ApiError, unauthorizedError } from '../../../shared/api/errors'
 import { createMockServer, DEMO_NOW, type Transport } from './mock'
 
 export type { Transport } from './mock'
@@ -41,7 +41,7 @@ export const liveTransport: Transport = (path, init) => send(path, init)
 async function call(transport: Transport, path: string, init?: RequestInit): Promise<Response> {
   const response = await transport(path, init).catch(() => null)
   if (!response) throw new ApiError('network')
-  if (response.status === 401) throw new ApiError('unauthorized')
+  if (response.status === 401) throw unauthorizedError()
   if (response.status === 403) throw new ApiError('forbidden')
   if (!response.ok) throw new ApiError('server')
   return response

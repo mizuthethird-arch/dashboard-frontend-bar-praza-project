@@ -107,11 +107,23 @@ jobs:
           path: dashboard-frontend-bar-praza-project
 
       # Both repositories are private: the token needs read access to their contents.
-      - name: Checkout bp-platform at dev
+      - name: Pick the bp-platform branch
+        id: platform
+        env:
+          BP_READ_TOKEN: ${{ secrets.BP_READ_TOKEN }}
+        run: |
+          ref=dev
+          file=dashboard-frontend-bar-praza-project/e2e/platform-branch
+          if [ -f "$file" ] && git ls-remote --exit-code --heads "https://x-access-token:${BP_READ_TOKEN}@github.com/mizuthethird-arch/bp-platform.git" "$(cat $file)" > /dev/null; then
+            ref="$(cat $file)"
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout bp-platform
         uses: actions/checkout@v4
         with:
           repository: mizuthethird-arch/bp-platform
-          ref: dev
+          ref: ${{ steps.platform.outputs.ref }}
           path: bp-platform
           token: ${{ secrets.BP_READ_TOKEN }}
           persist-credentials: false
@@ -119,7 +131,7 @@ jobs:
       # Staff sign-in goes through the gateway to identity, and ops is part of the core platform.
       - name: Checkout the core services at dev
         run: |
-          for service in gateway identity venue realtime catalog ordering ops; do
+          for service in gateway identity venue realtime catalog ordering ops payments inventory reports customers content notify; do
             git clone --depth 1 --branch dev "https://x-access-token:${BP_READ_TOKEN}@github.com/mizuthethird-arch/bp-${service}.git" "bp-${service}"
           done
         env:
@@ -177,7 +189,7 @@ jobs:
           for mock in payments-sim push-sink printer-sim; do
             sh scripts/ci/seed-verdaccio.sh "mocks/$mock"
           done
-          for service in gateway identity venue realtime catalog ordering ops; do
+          for service in gateway identity venue realtime catalog ordering ops payments inventory reports customers content notify; do
             sh scripts/ci/seed-verdaccio.sh "../bp-$service"
           done
 

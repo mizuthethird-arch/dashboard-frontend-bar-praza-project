@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test'
+import { meBody } from './me-body'
 
 const PHONE = { width: 390, height: 844 }
 const SESSION = {
@@ -39,7 +40,7 @@ test.beforeEach(async ({ page }) => {
       ? route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify(SESSION),
+          body: JSON.stringify(meBody()),
         })
       : route.fulfill({ status: 401, contentType: 'application/json', body: SESSION_EXPIRED }),
   )
