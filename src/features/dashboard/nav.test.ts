@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { NAV_ITEMS, roleLabel, visibleNav } from './nav'
 import { ALL_PERMISSIONS } from './api/permissions'
-import { AUDIT_ROUTE, CONSOLE_ROUTE, DEVICES_ROUTE, ROLES_ROUTE, TEAM_ROUTE } from '../auth/routes'
+import {
+  AUDIT_ROUTE,
+  CONSOLE_ROUTE,
+  DEVICES_ROUTE,
+  ORDERS_ROUTE,
+  ROLES_ROUTE,
+  STOCK_ROUTE,
+  TAKE_ORDER_ROUTE,
+  TEAM_ROUTE,
+} from '../auth/routes'
 
 describe('the navigation rules', () => {
   it('shows only Resumen to someone with no permission', () => {
@@ -16,6 +25,17 @@ describe('the navigation rules', () => {
     expect(visibleNav(ALL_PERMISSIONS).map((item) => item.key)).toEqual(
       NAV_ITEMS.map((item) => item.key),
     )
+  })
+
+  it('gives every item a page, so none is shown as Próximamente', () => {
+    expect(NAV_ITEMS.filter((item) => !item.href).map((item) => item.key)).toEqual([])
+  })
+
+  it('links Pedidos, Stock and Tomar pedido to their pages', () => {
+    const hrefOf = (key: string) => NAV_ITEMS.find((item) => item.key === key)?.href
+    expect(hrefOf('orders')).toBe(ORDERS_ROUTE)
+    expect(hrefOf('stock')).toBe(STOCK_ROUTE)
+    expect(hrefOf('take')).toBe(TAKE_ORDER_ROUTE)
   })
 
   it('links the live console to its page', () => {

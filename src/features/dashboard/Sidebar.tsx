@@ -1,7 +1,6 @@
 import { CONTROL } from '../auth/controls'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { DASHBOARD_ROUTE } from '../auth/routes'
-import { Inactive } from './blocks'
 import { NavIcon } from './nav-icons'
 import { roleLabel, visibleNav, type NavItem } from './nav'
 import type { Me } from './api/contracts'
@@ -16,31 +15,22 @@ const LINK =
   'flex items-center gap-3 px-4 py-[var(--sidebar-space)] text-left text-on-band [font:var(--text-price)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
 
 function NavEntry({ item, current }: { item: NavItem; current: string }) {
-  if (item.href) {
-    const isCurrent = item.pages ? item.pages.includes(current) : item.href === current
-    return (
-      <a
-        href={item.href}
-        aria-current={isCurrent ? 'page' : undefined}
-        className={isCurrent ? CURRENT_LINK : LINK}
-      >
-        <NavIcon name={item.key} />
-        <span>{item.label}</span>
-      </a>
-    )
-  }
+  const isCurrent = item.pages ? item.pages.includes(current) : item.href === current
   return (
-    <Inactive
-      label={item.label}
-      icon={<NavIcon name={item.key} />}
-      className="w-full gap-3 px-4 py-[var(--sidebar-space)] text-left text-on-band [font:var(--text-price)] opacity-60"
-    />
+    <a
+      href={item.href}
+      aria-current={isCurrent ? 'page' : undefined}
+      className={isCurrent ? CURRENT_LINK : LINK}
+    >
+      <NavIcon name={item.key} />
+      <span>{item.label}</span>
+    </a>
   )
 }
 
 /**
  * The sidebar: the logo, the sections the visitor may see, and the signed-in visitor with sign-out.
- * The page the visitor is on is marked by `current`. Items without a page are shown inactive.
+ * The page the visitor is on is marked by `current`.
  */
 export function Sidebar({
   current,

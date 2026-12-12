@@ -26,8 +26,8 @@ export function StaffShell({
   current: string
   me: Resource<Me>
   compact: boolean
-  /** The permission the page needs. A visitor who lacks it sees "Sin acceso" instead of the page. */
-  needs?: string
+  /** The permission the page needs, or a list of which one is enough. Without it the visitor sees "Sin acceso". */
+  needs?: string | readonly string[]
   children: ReactNode
 }) {
   const navigate = useNavigate()
@@ -63,8 +63,10 @@ export function StaffShell({
     navigate(LOGIN_ROUTE, { replace: true })
   }
 
+  const needed = typeof needs === 'string' ? [needs] : needs
+  const held = me.data?.permissions
   const denied =
-    needs !== undefined && me.data !== undefined && !me.data.permissions.includes(needs)
+    needed !== undefined && held !== undefined && !needed.some((key) => held.includes(key))
 
   const sidebar = (
     <Sidebar

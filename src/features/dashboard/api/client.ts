@@ -27,7 +27,7 @@ export type DashboardApi = {
   venueStatus(): Promise<VenueStatus>
   pause(duration: Duration): Promise<VenueStatus>
   resume(): Promise<VenueStatus>
-  orders(): Promise<OrdersPage>
+  orders(limit?: number): Promise<OrdersPage>
   products(category?: string): Promise<ProductsPage>
   setAvailability(id: string, isAvailable: boolean): Promise<void>
   hours(): Promise<Hours>
@@ -85,8 +85,10 @@ export function createDashboardApi(
         body: JSON.stringify({ duration }),
       }),
     resume: () => read(transport, '/api/v1/venue/pause', parseVenueStatus, { method: 'DELETE' }),
-    orders: () =>
-      read(transport, '/api/v1/orders?period=today&limit=5', (body) => parseOrders(body, now())),
+    orders: (limit = 5) =>
+      read(transport, `/api/v1/orders?period=today&limit=${limit}`, (body) =>
+        parseOrders(body, now()),
+      ),
     products: (category) =>
       read(
         transport,

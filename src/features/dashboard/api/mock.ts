@@ -263,7 +263,10 @@ export function createMockServer(options: MockOptions = {}) {
       return json(status())
     }
     if (method === 'GET' && at === '/api/v1/orders') {
-      return json({ data: orders.slice(0, 5), next_cursor: null })
+      return json({
+        data: orders.slice(0, Number(url.searchParams.get('limit') ?? 50)),
+        next_cursor: null,
+      })
     }
     if (method === 'GET' && at === '/api/v1/admin/products') {
       return json(productsFor(url.searchParams.get('category')))

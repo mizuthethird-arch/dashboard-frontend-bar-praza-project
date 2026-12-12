@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Sidebar } from './Sidebar'
 import { visibleNav, NAV_ITEMS } from './nav'
 import { ALL_PERMISSIONS } from './api/permissions'
-import { DASHBOARD_ROUTE, DEVICES_ROUTE, TEAM_ROUTE } from '../auth/routes'
+import { DASHBOARD_ROUTE, DEVICES_ROUTE, STOCK_ROUTE, TEAM_ROUTE } from '../auth/routes'
 
 afterEach(cleanup)
 
@@ -62,25 +62,13 @@ describe('the sidebar navigation', () => {
     expect(kitchenLabels).not.toContain('Carta y productos')
   })
 
-  it('draws the inactive items as aria-disabled, with no link, and says Próximamente', () => {
+  it('draws every item the owner sees as a link, with no Próximamente left', () => {
     render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
 
-    const stock = screen.getByText('Stock').closest('[aria-disabled]') as HTMLElement
-    expect(stock.getAttribute('aria-disabled')).toBe('true')
-    expect(stock.tagName).not.toBe('A')
-    expect(stock.getAttribute('href')).toBeNull()
-
-    const described = document.getElementById(stock.getAttribute('aria-describedby') ?? '')
-    expect(described?.textContent).toBe('Próximamente')
-  })
-
-  it('does nothing when an inactive item is pressed', () => {
-    const before = window.location.href
-    render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
-
-    fireEvent.click(screen.getByText('Stock'))
-
-    expect(window.location.href).toBe(before)
+    expect(screen.queryByText('Próximamente')).toBeNull()
+    expect(document.querySelector('[aria-disabled]')).toBeNull()
+    const stock = screen.getByText('Stock').closest('a') as HTMLAnchorElement
+    expect(stock.getAttribute('href')).toBe(STOCK_ROUTE)
   })
 
   it('links the logo to the dashboard with the name for screen readers', () => {

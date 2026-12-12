@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { routes } from './router'
+import {
+  CUSTOMERS_ROUTE,
+  LOGIN_ROUTE,
+  ORDERS_ROUTE,
+  PROTECTED_ROUTES,
+  STOCK_ROUTE,
+  TAKE_ORDER_ROUTE,
+} from '../features/auth/routes'
+import { stubStaffApi } from '../test/stub-staff-api'
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+function open(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  render(<RouterProvider router={router} />)
+  return router
+}
+
+const SECTIONS = [
+  [ORDERS_ROUTE, '/pedidos', 'Pedidos', ['orders.view']],
+  [STOCK_ROUTE, '/stock', 'Stock', ['stock.adjust']],
+  [TAKE_ORDER_ROUTE, '/tomar-pedido', 'Tomar pedido', ['orders.take']],
+] as const
+
+describe('the sidebar section routes', () => {
+  it.each(SECTIONS)('serves %s at its address under the sign-in guard', (route, path) => {
+    expect(route).toBe(path)
+    expect(PROTECTED_ROUTES).toContain(route)
+  })
+
+  it.each(SECTIONS)('sends a signed-out visitor from %s to the login page', async (route) => {
+    stubStaffApi()
+    const router = open(route)
+    await screen.findByRole('heading', { level: 1, name: 'Acceso del equipo' })
+    expect(router.state.location.pathname).toBe(LOGIN_ROUTE)
+  })
+
+  it.each(SECTIONS)(
+    'opens %s to a visitor with its permission',
+    async (route, _path, title, held) => {
+      stubStaffApi({ signedIn: true, permissions: held })
+      open(route)
+      expect(await screen.findByRole('heading', { level: 1, name: title })).toBeTruthy()
+    },
+  )
+
+  it.each(SECTIONS)('shows Sin acceso on %s to a visitor without its permission', async (route) => {
+    stubStaffApi({ signedIn: true, permissions: ['content.manage'] })
+    const router = open(route)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sin acceso' })).toBeTruthy()
+    expect(router.state.location.pathname).toBe(route)
+  })
+
+  it('guards a page built before the sections in the loader too', async () => {
+    stubStaffApi({ signedIn: true, permissions: ['orders.view'] })
+    open(CUSTOMERS_ROUTE)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sin acceso' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { level: 1, name: 'Clientes' })).toBeNull()
+  })
+})
