@@ -6,7 +6,11 @@ const WIDTHS = [320, 390, 768, 1280, 1440]
 
 test.beforeEach(async ({ page }) => {
   await page.route(ME_API, (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(meBody()) }),
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(meBody('owner', 'Ana Ruiz', ['stock.manage'])),
+    }),
   )
 })
 
