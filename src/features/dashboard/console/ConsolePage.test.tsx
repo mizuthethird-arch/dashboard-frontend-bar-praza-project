@@ -68,7 +68,7 @@ let answers: Record<string, Answer[]>
 let fetcher: ReturnType<typeof vi.fn>
 
 function stubApi(routes: Record<string, Answer | Answer[]>) {
-  answers = {}
+  answers = { 'GET /api/v1/shifts/current': [json({ shift: null })] }
   for (const [key, value] of Object.entries(routes))
     answers[key] = Array.isArray(value) ? value : [value]
   fetcher = vi.fn(async (url: string, init?: RequestInit) => {
@@ -630,14 +630,12 @@ describe('ConsolePage', () => {
     }
     stubApi(routes)
     openConsole()
-    expect(await screen.findByText('Fondo 100,00 €')).toBeTruthy()
+    expect(await screen.findByText('Fondo 100,00 â‚¬')).toBeTruthy()
     cleanup()
     stubApi(routes)
     openConsole({ permissions: ['orders.view', 'console.status'] })
     await screen.findByText('No hay pedidos ahora mismo.')
     expect(screen.queryByRole('region', { name: 'Turno' })).toBeNull()
-    expect(
-      fetcher.mock.calls.some(([url]) => url === '/api/v1/shifts/current'),
-    ).toBe(false)
+    expect(fetcher.mock.calls.some(([url]) => url === '/api/v1/shifts/current')).toBe(false)
   })
 })

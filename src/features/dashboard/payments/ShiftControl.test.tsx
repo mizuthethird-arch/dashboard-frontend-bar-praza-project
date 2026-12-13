@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { json } from '../../../test/bar-api'
-import { CLOSED_SHIFT, OPEN_SHIFT, SHIFT_ID, stubShiftApi } from '../../../test/shift-api'
+import { CLOSED_SHIFT, SHIFT_ID, stubShiftApi } from '../../../test/shift-api'
 import { ShiftControl } from './ShiftControl'
 
 const CURRENT = 'GET /api/v1/shifts/current'
@@ -81,7 +81,9 @@ describe('the shift strip', () => {
 
   it('shows a closed shift that matched without a difference warning', async () => {
     stubShiftApi({
-      [CURRENT]: json({ shift: { ...CLOSED_SHIFT, counted_cash_cents: 85540, difference_cents: 0 } }),
+      [CURRENT]: json({
+        shift: { ...CLOSED_SHIFT, counted_cash_cents: 85540, difference_cents: 0 },
+      }),
     })
     show()
     expect(await screen.findByText('Diferencia 0,00 €')).toBeTruthy()
@@ -116,8 +118,12 @@ describe('the shift strip', () => {
       const fetcher = stubShiftApi()
       show()
       await screen.findByText('Turno abierto')
-      await vi.advanceTimersByTimeAsync(60_000)
-      expect(calls(fetcher, 'GET', '/api/v1/shifts/current')).toBeGreaterThanOrEqual(2)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000)
+      })
+      await waitFor(() =>
+        expect(calls(fetcher, 'GET', '/api/v1/shifts/current')).toBeGreaterThanOrEqual(2),
+      )
     } finally {
       vi.useRealTimers()
     }
@@ -162,7 +168,9 @@ describe('opening a shift', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Abrir turno' })
     await user.type(within(dialog).getByLabelText('Fondo de caja (€)'), '0')
     await user.click(within(dialog).getByRole('button', { name: 'Abrir turno con 0,00 €' }))
-    await waitFor(() => expect(bodyOf(fetcher, 'POST', '/api/v1/shifts')).toEqual({ float_cents: 0 }))
+    await waitFor(() =>
+      expect(bodyOf(fetcher, 'POST', '/api/v1/shifts')).toEqual({ float_cents: 0 }),
+    )
   })
 
   it.each([
@@ -201,7 +209,9 @@ describe('opening a shift', () => {
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await user.click(screen.getByRole('button', { name: 'Abrir turno' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cerrar' }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cerrar' }),
+    )
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(calls(fetcher, 'POST', '/api/v1/shifts')).toBe(0)
   })
