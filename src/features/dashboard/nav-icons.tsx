@@ -58,6 +58,24 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M8 21h8M12 17v4" />
     </>
   ),
+  agenda: (
+    <>
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" />
+    </>
+  ),
+  historia: (
+    <>
+      <path d="M4 3h13a3 3 0 0 1 3 3v15H7a3 3 0 0 1-3-3Z" />
+      <path d="M8 8h8M8 12h8M8 16h5" />
+    </>
+  ),
+  announcements: (
+    <>
+      <path d="m3 11 18-8v18L3 13Z" />
+      <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+    </>
+  ),
   take: (
     <>
       <rect x="5" y="2" width="14" height="20" rx="2" />
@@ -70,8 +88,6 @@ const PATHS: Record<string, ReactNode> = {
 export function NavIcon({ name }: { name: string }) {
   return (
     <svg
-      width="24"
-      height="24"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -79,7 +95,7 @@ export function NavIcon({ name }: { name: string }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className="flex-none"
+      className="size-[var(--sidebar-icon)] flex-none"
     >
       {PATHS[name]}
     </svg>

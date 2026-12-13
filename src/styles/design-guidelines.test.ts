@@ -350,9 +350,17 @@ describe('sidebar height', () => {
     expect(tokensCss).toMatch(
       /--sidebar-space:\s*clamp\(var\(--space-1\),\s*1dvh,\s*var\(--space-2\)\)/,
     )
-    expect(sidebar).toContain('py-[var(--sidebar-space)]')
     expect(sidebar).toContain('pt-[var(--sidebar-space)]')
     expect(sidebar).toContain('mt-[var(--sidebar-space)]')
+  })
+
+  it('shrinks the rows, icons and gaps through tokens on short desktop screens', () => {
+    expect(sidebar).toContain('py-[var(--sidebar-row-pad)]')
+    expect(sidebar).toContain('gap-[var(--sidebar-gap)]')
+    expect(sidebar).toContain('[font:var(--sidebar-font)]')
+    expect(tokensCss).toMatch(/@media \(min-width: 768px\) and \(max-height: 1000px\)/)
+    expect(tokensCss).toMatch(/@media \(min-width: 768px\) and \(max-height: 800px\)/)
+    expect(tokensCss).toMatch(/@media \(min-width: 768px\) and \(max-height: 720px\)/)
   })
 
   it('uses no fixed vertical gap of 12px or more inside the sidebar', () => {

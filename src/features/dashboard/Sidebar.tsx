@@ -10,9 +10,9 @@ const SECTIONS = ['Hoy', 'Carta y almacén', 'El bar', 'Contenido'] as const
 const LOGO = `${import.meta.env.BASE_URL}brand/logo-praza.png`
 
 const CURRENT_LINK =
-  'flex items-center gap-3 bg-naranja px-4 py-[var(--sidebar-space)] text-left text-on-naranja [font:var(--text-price)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
+  'flex items-center gap-3 bg-naranja px-4 py-[var(--sidebar-row-pad)] text-left text-on-naranja [font:var(--sidebar-font)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
 const LINK =
-  'flex items-center gap-3 px-4 py-[var(--sidebar-space)] text-left text-on-band [font:var(--text-price)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
+  'flex items-center gap-3 px-4 py-[var(--sidebar-row-pad)] text-left text-on-band [font:var(--sidebar-font)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
 
 function NavEntry({ item, current }: { item: NavItem; current: string }) {
   const isCurrent = item.pages ? item.pages.includes(current) : item.href === current
@@ -60,13 +60,16 @@ export function Sidebar({
           className="h-auto w-full max-w-[var(--sidebar-logo-size)]"
         />
       </a>
-      <nav aria-label="Principal" className="mt-[var(--sidebar-space)] flex flex-col gap-1">
+      <nav
+        aria-label="Principal"
+        className="mt-[var(--sidebar-space)] flex flex-col gap-[var(--sidebar-gap)]"
+      >
         {SECTIONS.map((section) => {
           const inSection = main.filter((item) => item.section === section)
           if (inSection.length === 0) return null
           return (
-            <div key={section} className="flex flex-col gap-1">
-              <p className="mt-2 px-4 text-on-band/70 [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase">
+            <div key={section} className="flex flex-col gap-[var(--sidebar-gap)]">
+              <p className="mt-[var(--sidebar-space)] px-4 text-on-band/70 [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase">
                 {section}
               </p>
               {inSection.map((item) => (
@@ -78,7 +81,7 @@ export function Sidebar({
       </nav>
       <nav
         aria-label="Salón"
-        className="mt-auto flex flex-col gap-1 border-t border-on-band/30 pt-[var(--sidebar-space)]"
+        className="mt-auto flex flex-col gap-[var(--sidebar-gap)] border-t border-on-band/30 pt-[var(--sidebar-space)]"
       >
         {bar.map((item) => (
           <NavEntry key={item.key} item={item} current={current} />
@@ -89,7 +92,7 @@ export function Sidebar({
           {me && (
             <span
               aria-hidden="true"
-              className="flex size-10 flex-none items-center justify-center rounded-pill border-[length:var(--line-ui)] border-on-band bg-naranja text-on-naranja [font:var(--text-price)]"
+              className="flex size-[var(--sidebar-avatar)] flex-none items-center justify-center rounded-pill border-[length:var(--line-ui)] border-on-band bg-naranja text-on-naranja [font:var(--text-price)]"
             >
               {me.displayName.charAt(0).toUpperCase()}
             </span>
@@ -108,11 +111,11 @@ export function Sidebar({
             Reintentar
           </button>
         )}
-        <div className="mt-2 flex items-center gap-2">
+        <div className="mt-1 flex items-center gap-2">
           <button
             type="button"
             onClick={onLogout}
-            className={`${CONTROL} flex-1 border-[length:var(--line-hair)] border-on-band bg-transparent text-on-band`}
+            className={`${CONTROL} min-h-[var(--sidebar-control)] flex-1 py-1 border-[length:var(--line-hair)] border-on-band bg-transparent text-on-band`}
           >
             Cerrar sesión
           </button>
