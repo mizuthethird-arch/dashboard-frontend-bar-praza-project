@@ -61,34 +61,36 @@ export function Sidebar({
           className="h-auto w-full max-w-[var(--sidebar-logo-size)]"
         />
       </Link>
-      <nav
-        aria-label="Principal"
-        className="mt-[var(--sidebar-space)] flex flex-col gap-[var(--sidebar-gap)]"
-      >
-        {SECTIONS.map((section) => {
-          const inSection = main.filter((item) => item.section === section)
-          if (inSection.length === 0) return null
-          return (
-            <div key={section} className="flex flex-col gap-[var(--sidebar-gap)]">
-              <p className="mt-[var(--sidebar-space)] px-4 text-on-band/70 [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase">
-                {section}
-              </p>
-              {inSection.map((item) => (
-                <NavEntry key={item.key} item={item} current={current} />
-              ))}
-            </div>
-          )
-        })}
-      </nav>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [--scrollbar-thumb:var(--on-band)] [--scrollbar-track:var(--band)]">
+        <nav
+          aria-label="Principal"
+          className="mt-[var(--sidebar-space)] flex flex-col gap-[var(--sidebar-gap)]"
+        >
+          {SECTIONS.map((section) => {
+            const inSection = main.filter((item) => item.section === section)
+            if (inSection.length === 0) return null
+            return (
+              <div key={section} className="flex flex-col gap-[var(--sidebar-gap)]">
+                <p className="mt-[var(--sidebar-space)] px-4 text-on-band/70 [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase">
+                  {section}
+                </p>
+                {inSection.map((item) => (
+                  <NavEntry key={item.key} item={item} current={current} />
+                ))}
+              </div>
+            )
+          })}
+        </nav>
+      </div>
       <nav
         aria-label="Salón"
-        className="mt-auto flex flex-col gap-[var(--sidebar-gap)] border-t border-on-band/30 pt-[var(--sidebar-space)]"
+        className="flex flex-col gap-[var(--sidebar-gap)] border-t border-on-band/30 pt-[var(--sidebar-space)]"
       >
         {bar.map((item) => (
           <NavEntry key={item.key} item={item} current={current} />
         ))}
       </nav>
-      <div className="mt-[var(--sidebar-space)] flex flex-col gap-1 border-t border-on-band/30 px-4 pt-[var(--sidebar-space)] pb-[var(--sidebar-space)] [font:var(--text-small)]">
+      <div className="flex flex-col gap-1 border-t border-on-band/30 px-4 pt-[var(--sidebar-space)] pb-[var(--sidebar-space)] [font:var(--text-small)]">
         <div className="flex items-center gap-3">
           {me && (
             <span

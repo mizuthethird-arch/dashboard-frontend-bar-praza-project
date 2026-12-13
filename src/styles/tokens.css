@@ -146,7 +146,7 @@
   /* Sidebar vertical spacing: 8px on a tall screen, down to 4px on a short one. */
   --sidebar-space: clamp(var(--space-1), 1dvh, var(--space-2));
   /* Sidebar row, icon, avatar and button sizes: the short-screen blocks at the end of the file shrink them. */
-  --sidebar-row-pad: var(--space-2);
+  --sidebar-row-pad: var(--space-4);
   --sidebar-gap: var(--space-1);
   --sidebar-font: var(--text-price);
   --sidebar-icon: 24px;
@@ -269,11 +269,10 @@
   --shadow-icon-invert: 4px 4px 0 0 var(--icon-fill);
 }
 
-/* Desktop sidebar on short screens: every row tightens so the whole menu fits the viewport. */
+/* Desktop sidebar on short screens: icons and controls tighten; the menu scrolls for the rest. */
 @media (min-width: 768px) and (max-height: 1000px) {
   :root {
     --sidebar-gap: 0px;
-    --sidebar-row-pad: var(--space-1);
     --sidebar-icon: 20px;
     --sidebar-avatar: 32px;
     --sidebar-control: 36px;
@@ -282,7 +281,6 @@
 
 @media (min-width: 768px) and (max-height: 800px) {
   :root {
-    --sidebar-row-pad: 2px;
     --sidebar-icon: 20px;
     --sidebar-avatar: 28px;
     --sidebar-control: 32px;
