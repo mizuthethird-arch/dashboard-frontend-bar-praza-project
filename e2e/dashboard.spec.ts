@@ -86,10 +86,10 @@ test('pausing orders changes the badge and the button, and resuming restores the
     .getByRole('button', { name: '15 min' })
     .click()
 
-  await expect(page.getByText(/PEDIDOS PAUSADOS · hasta/)).toBeVisible()
+  await expect(page.locator('main').getByText(/PEDIDOS PAUSADOS · hasta/)).toBeVisible()
   await page.getByRole('button', { name: 'Reanudar pedidos' }).click()
 
-  await expect(page.getByText('PEDIDOS ABIERTOS')).toBeVisible()
+  await expect(page.locator('main').getByText('PEDIDOS ABIERTOS')).toBeVisible()
 })
 
 test('the phone layout keeps the pause control whole and full width at the bottom', async ({
