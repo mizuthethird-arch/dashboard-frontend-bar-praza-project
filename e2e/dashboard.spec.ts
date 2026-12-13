@@ -42,7 +42,7 @@ for (const width of WIDTHS) {
 const SIDEBAR_HEIGHTS = [660, 720, 768, 900, 1000, 1080, 1200, 1300]
 
 for (const height of SIDEBAR_HEIGHTS) {
-  test(`the whole sidebar fits a ${height} px tall desktop with no scrolling`, async ({ page }) => {
+  test(`the sidebar never overflows its frame on a ${height} px tall desktop`, async ({ page }) => {
     await page.route(ME_API, (route) =>
       route.fulfill({
         status: 200,
