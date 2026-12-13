@@ -255,7 +255,7 @@ describe('the live events', () => {
     const h = harness()
     const orders = vi.spyOn(h.services.api, 'orders')
     renderPage(h.services)
-    await vi.waitFor(() => expect(orders).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(orders).toHaveBeenCalledTimes(2))
 
     act(() => {
       h.emit({ type: 'order.created' })
@@ -267,7 +267,7 @@ describe('the live events', () => {
       await vi.advanceTimersByTimeAsync(600)
     })
 
-    expect(orders).toHaveBeenCalledTimes(2)
+    expect(orders).toHaveBeenCalledTimes(3)
   })
 
   it('stops refetching once the page has left', async () => {

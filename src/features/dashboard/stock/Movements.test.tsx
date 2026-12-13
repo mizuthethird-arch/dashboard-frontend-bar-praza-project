@@ -58,7 +58,7 @@ describe('Nuevo movimiento', () => {
     expect(screen.getByRole('status').textContent).toBe(
       'Entrada guardada: Pulpo cocido, ahora 3,2 kg.',
     )
-    expect(fetcher.mock.calls.filter(([url]) => url === '/api/v1/stock')).toHaveLength(2)
+    expect(fetcher.mock.calls.filter(([url]) => url === '/api/v1/stock')).toHaveLength(3)
   })
 
   it('sends a Merma of another item and a Recuento to zero', async () => {

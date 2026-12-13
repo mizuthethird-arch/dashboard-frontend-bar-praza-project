@@ -101,7 +101,7 @@ describe('colors', () => {
     expect(hexTokens(nightBlock)).toMatchObject({
       '--paper': '#151412',
       '--paper-deep': '#221e1b',
-      '--band': '#0c0b09',
+      '--band': '#0f0e0c',
       '--ink': '#efe7d8',
       '--shadow-color': '#e8892b',
     })

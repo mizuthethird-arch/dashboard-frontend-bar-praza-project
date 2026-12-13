@@ -23,6 +23,7 @@ function stubDevices(answer: Answer) {
         body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
       }
       if (path.endsWith('/confirm-pin')) return pinAccepted()
+      if (path === '/api/v1/stock') return json(403)
       calls.push(call)
       return answer(call)
     }),
