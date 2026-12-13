@@ -1,8 +1,25 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { json } from '../../../test/bar-api'
-import { BILL, COMP, ORDER_ID, PAYMENT, SPLIT, stubBillApi } from '../../../test/bill-api'
-import { cancelSplit, createSplit, giveComp, loadBill, payBill } from './bill-api'
+import {
+  BILL,
+  COMP,
+  ORDER_ID,
+  ORDER_PAYMENTS,
+  PAYMENT,
+  REFUND,
+  SPLIT,
+  stubBillApi,
+} from '../../../test/bill-api'
+import {
+  cancelSplit,
+  createSplit,
+  giveComp,
+  loadBill,
+  loadPayments,
+  payBill,
+  refundPayment,
+} from './bill-api'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -181,5 +198,72 @@ describe('giveComp', () => {
     await expect(
       giveComp(ORDER_ID, { kind: 'percent', percent: 10, reason: 'staff' }, 'k'),
     ).rejects.toMatchObject({ kind: 'contract' })
+  })
+})
+
+describe('loadPayments', () => {
+  it('reads the payments of the order without caching them', async () => {
+    const fetcher = stubBillApi()
+    expect(await loadPayments(ORDER_ID)).toEqual(ORDER_PAYMENTS)
+    expect(sent(fetcher).url).toBe(`${BASE}/payments`)
+    expect(sent(fetcher).init.cache).toBe('no-store')
+  })
+
+  it('refuses a body that does not follow the contract', async () => {
+    stubBillApi({ [`GET ${BASE}/payments`]: json({ ...ORDER_PAYMENTS, refunded_cents: '0' }) })
+    await expect(loadPayments(ORDER_ID)).rejects.toMatchObject({ kind: 'contract' })
+    stubBillApi({ [`GET ${BASE}/payments`]: json({ ...ORDER_PAYMENTS, items: [{ id: 'x' }] }) })
+    await expect(loadPayments(ORDER_ID)).rejects.toMatchObject({ kind: 'contract' })
+  })
+
+  it('turns 401 and 403 into their errors', async () => {
+    stubBillApi({ [`GET ${BASE}/payments`]: json({}, 401) })
+    await expect(loadPayments(ORDER_ID)).rejects.toMatchObject({ kind: 'unauthorized' })
+    stubBillApi({ [`GET ${BASE}/payments`]: json({}, 403) })
+    await expect(loadPayments(ORDER_ID)).rejects.toMatchObject({ kind: 'forbidden' })
+  })
+})
+
+describe('refundPayment', () => {
+  const URL = `/api/v1/payments/${PAYMENT.id}/refunds`
+  const request = { amount_cents: 500, reason: 'Plato frío' }
+
+  it('sends the amount and the reason with an Idempotency-Key and gives the refund', async () => {
+    const fetcher = stubBillApi()
+    expect(await refundPayment(PAYMENT.id, request, 'key-9')).toEqual({
+      kind: 'done',
+      value: REFUND,
+    })
+    const { url, init, body } = sent(fetcher)
+    expect(url).toBe(URL)
+    expect(init.method).toBe('POST')
+    expect((init.headers as Record<string, string>)['Idempotency-Key']).toBe('key-9')
+    expect(body).toEqual(request)
+  })
+
+  it.each([
+    [403, 'reauth_required'],
+    [403, 'forbidden'],
+    [404, 'not_found'],
+    [422, 'validation_error'],
+  ])('gives the code of a %i refusal: %s', async (status, code) => {
+    stubBillApi({ [`POST ${URL}`]: refusal(status, code) })
+    expect(await refundPayment(PAYMENT.id, request, 'k')).toEqual({ kind: 'refused', code })
+  })
+
+  it('refuses a refund body that does not follow the contract', async () => {
+    stubBillApi({ [`POST ${URL}`]: json({ id: 'x' }, 201) })
+    await expect(refundPayment(PAYMENT.id, request, 'k')).rejects.toMatchObject({
+      kind: 'contract',
+    })
+  })
+
+  it('turns a 401 and a 500 into their errors', async () => {
+    stubBillApi({ [`POST ${URL}`]: json({}, 401) })
+    await expect(refundPayment(PAYMENT.id, request, 'k')).rejects.toMatchObject({
+      kind: 'unauthorized',
+    })
+    stubBillApi({ [`POST ${URL}`]: json({}, 500) })
+    await expect(refundPayment(PAYMENT.id, request, 'k')).rejects.toMatchObject({ kind: 'server' })
   })
 })

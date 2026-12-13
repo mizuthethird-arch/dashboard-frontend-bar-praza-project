@@ -1,5 +1,5 @@
 import { formatEuros, parseEuros } from '../../catalog/dish-form'
-import type { Bill, BillLine, CompReason, LineQty } from './bill-api'
+import type { Bill, BillLine, CompReason, LineQty, Payment } from './bill-api'
 
 export { parseEuros }
 
@@ -28,6 +28,26 @@ const REFUSALS: Record<string, string> = {
 /** The words for a refusal code. A code the page does not know gets the generic words. */
 export const refusalText = (code: string) =>
   REFUSALS[code] ?? 'No se pudo hacer. Inténtalo de nuevo.'
+
+const REFUND_REFUSALS: Record<string, string> = {
+  forbidden: 'Solo el propietario puede reembolsar.',
+  reauth_required: 'Para reembolsar, vuelve a iniciar sesión con tu contraseña.',
+  not_found: 'Ese cobro ya no existe. Cierra y vuelve a abrir la cuenta.',
+  validation_error: 'Revisa el importe y el motivo: no puede pasar de lo que queda por reembolsar.',
+}
+
+/** The words for the refusal of a refund. A code the page does not know gets the generic words. */
+export const refundRefusalText = (code: string) =>
+  REFUND_REFUSALS[code] ?? 'No se pudo hacer. Inténtalo de nuevo.'
+
+/** What is left to give back of a payment. */
+export const refundable = (payment: Pick<Payment, 'amount_cents' | 'refunded_cents'>) =>
+  payment.amount_cents - payment.refunded_cents
+
+export const METHOD_LABELS = { cash: 'Efectivo', card_terminal: 'Tarjeta' } as const
+
+export const MIN_REASON = 3
+export const MAX_REASON = 200
 
 /** "Cuenta A" for the first account of a split by dishes, "Cuenta B" for the second. */
 export const accountLabel = (index: number) => `Cuenta ${String.fromCharCode(65 + index)}`

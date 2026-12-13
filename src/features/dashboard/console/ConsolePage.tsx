@@ -62,6 +62,7 @@ export function ConsolePage() {
   const canMove = permissions.includes('console.status')
   const canCharge = permissions.includes('payments.collect')
   const canComp = permissions.includes('payments.comp')
+  const canRefund = permissions.includes('payments.refund')
   const board = useResource<Board | null>(
     () => (canView ? loadBoard() : Promise.resolve(null)),
     canView,
@@ -229,6 +230,7 @@ export function ConsolePage() {
           orderId={charging.id}
           number={orderNumber(charging.number)}
           canComp={canComp}
+          canRefund={canRefund}
           onClose={() => setCharging(null)}
           onChanged={board.reload}
         />

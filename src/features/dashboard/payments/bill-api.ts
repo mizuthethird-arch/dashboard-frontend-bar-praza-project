@@ -49,8 +49,20 @@ export type Payment = {
   method: 'cash' | 'card_terminal'
   amount_cents: number
   change_cents: number
+  refunded_cents: number
   split_part_id: string | null
 }
+
+export type OrderPayments = {
+  order_id: string
+  paid_cents: number
+  refunded_cents: number
+  items: Payment[]
+}
+
+export type Refund = { id: string; payment_id: string; amount_cents: number; reason: string }
+
+export type RefundRequest = { amount_cents: number; reason: string }
 
 export type SplitRequest =
   | { mode: 'equal'; people: number }
@@ -119,7 +131,23 @@ const isPayment = (row: unknown): row is Payment =>
   isText(row.id) &&
   isText(row.method) &&
   isNumber(row.amount_cents) &&
-  isNumber(row.change_cents)
+  isNumber(row.change_cents) &&
+  isNumber(row.refunded_cents)
+
+const isOrderPayments = (row: unknown): row is OrderPayments =>
+  isRecord(row) &&
+  isText(row.order_id) &&
+  isNumber(row.paid_cents) &&
+  isNumber(row.refunded_cents) &&
+  Array.isArray(row.items) &&
+  row.items.every(isPayment)
+
+const isRefund = (row: unknown): row is Refund =>
+  isRecord(row) &&
+  isText(row.id) &&
+  isText(row.payment_id) &&
+  isNumber(row.amount_cents) &&
+  isText(row.reason)
 
 const isBill = (row: unknown): row is Bill =>
   isRecord(row) &&
@@ -162,9 +190,10 @@ async function change<T>(
   url: string,
   init: RequestInit,
   isValue: (row: unknown) => row is T,
+  refusedStatuses: number[] = REFUSED,
 ): Promise<Outcome<T>> {
   const response = await call(url, init)
-  if (REFUSED.includes(response.status))
+  if (refusedStatuses.includes(response.status))
     return { kind: 'refused', code: await refusalCode(response) }
   if (!response.ok) throw errorForStatus(response.status)
   const value: unknown = await response.json().catch(() => null)
@@ -201,3 +230,21 @@ export const payBill = (orderId: string, request: PaymentRequest, key: string) =
 /** Takes lines, a percent or an amount off what is left to pay. Needs payments.comp. */
 export const giveComp = (orderId: string, request: CompRequest, key: string) =>
   change(path(orderId, 'comps'), send('POST', key, request), isComp)
+
+/** The payments of an order with what was refunded of each. */
+export async function loadPayments(orderId: string): Promise<OrderPayments> {
+  const response = await call(path(orderId, 'payments'), { cache: 'no-store' })
+  if (!response.ok) throw errorForStatus(response.status)
+  const payments: unknown = await response.json().catch(() => null)
+  if (!isOrderPayments(payments)) throw new ApiError('contract')
+  return payments
+}
+
+/** Gives money back from a payment. Needs payments.refund. A 403 comes back as a refusal, to tell a lost permission from a PIN session that needs a new sign-in. */
+export const refundPayment = (paymentId: string, request: RefundRequest, key: string) =>
+  change(
+    `/api/v1/payments/${encodeURIComponent(paymentId)}/refunds`,
+    send('POST', key, request),
+    isRefund,
+    [...REFUSED, 403],
+  )

@@ -6,16 +6,26 @@ import { useExitMotion } from '../exit-motion'
 import { keepFocusInside } from '../focus-trap'
 import { PRIMARY, SECONDARY } from '../hours/parts'
 import { useResource } from '../use-resource'
-import { cancelSplit, loadBill, type Bill } from './bill-api'
+import {
+  cancelSplit,
+  loadBill,
+  loadPayments,
+  type Bill,
+  type OrderPayments,
+  type Payment,
+} from './bill-api'
 import { euros, partLabel, refusalText } from './bill-form'
 import { CompForm } from './CompForm'
 import { PayForm } from './PayForm'
+import { PaymentsList } from './PaymentsList'
+import { RefundForm } from './RefundForm'
 import { SplitForm } from './SplitForm'
 
 type View =
   | { name: 'bill' }
   | { name: 'split' }
   | { name: 'comp' }
+  | { name: 'refund'; payment: Payment }
   | { name: 'pay'; title: string; amount: number; partId?: string }
 
 const FORBIDDEN = 'No tienes permiso para cobrar.'
@@ -25,23 +35,30 @@ const ROW =
 /**
  * The bill of one order: total, paid, comped and what is left, with the ways to settle it: charge it all,
  * split it into parts and charge each part, or give an invitación or a discount (payments.comp only).
+ * The owner (payments.refund) also sees the payments taken and can give money back from one.
  */
 export function BillDialog({
   orderId,
   number,
   canComp,
+  canRefund,
   onClose,
   onChanged,
 }: {
   orderId: string
   number: string
   canComp: boolean
+  canRefund: boolean
   onClose: () => void
   onChanged: () => void
 }) {
   const titleId = useId()
   const panel = useRef<HTMLDivElement>(null)
   const bill = useResource(() => loadBill(orderId), orderId)
+  const payments = useResource(
+    () => (canRefund ? loadPayments(orderId) : Promise.resolve(null)),
+    `${orderId}:${String(canRefund)}`,
+  )
   const [view, setView] = useState<View>({ name: 'bill' })
   const [notice, setNotice] = useState('')
   const { leaving, exit } = useExitMotion(onClose)
@@ -50,6 +67,7 @@ export function BillDialog({
     setView({ name: 'bill' })
     setNotice('')
     bill.reload()
+    payments.reload()
     onChanged()
   }
 
@@ -103,6 +121,12 @@ export function BillDialog({
           />
         ) : view.name === 'comp' ? (
           <CompForm bill={bill.data} onGiven={changed} onBack={() => setView({ name: 'bill' })} />
+        ) : view.name === 'refund' ? (
+          <RefundForm
+            payment={view.payment}
+            onRefunded={changed}
+            onBack={() => setView({ name: 'bill' })}
+          />
         ) : view.name === 'pay' ? (
           <PayForm
             orderId={orderId}
@@ -115,6 +139,7 @@ export function BillDialog({
         ) : (
           <Summary
             bill={bill.data}
+            payments={payments.data ?? null}
             canComp={canComp}
             notice={notice}
             onView={setView}
@@ -128,12 +153,14 @@ export function BillDialog({
 
 function Summary({
   bill,
+  payments,
   canComp,
   notice,
   onView,
   onCancelSplit,
 }: {
   bill: Bill
+  payments: OrderPayments | null
   canComp: boolean
   notice: string
   onView: (view: View) => void
@@ -158,6 +185,12 @@ function Summary({
             <dd className="tabular-nums">{euros(bill.comped_cents)}</dd>
           </div>
         )}
+        {payments !== null && payments.refunded_cents > 0 && (
+          <div className={ROW}>
+            <dt>Reembolsado</dt>
+            <dd className="tabular-nums">{euros(payments.refunded_cents)}</dd>
+          </div>
+        )}
         <div className={ROW}>
           <dt className="[font:var(--text-subheading)]">Por cobrar</dt>
           <dd className="[font:var(--text-display-m)] tabular-nums">{euros(bill.due_cents)}</dd>
@@ -171,6 +204,13 @@ function Summary({
       )}
 
       {bill.due_cents === 0 && <p className="[font:var(--text-subheading)]">Cuenta cobrada.</p>}
+
+      {payments !== null && payments.items.length > 0 && (
+        <PaymentsList
+          payments={payments}
+          onRefund={(payment) => onView({ name: 'refund', payment })}
+        />
+      )}
 
       {split && (
         <section aria-label="División de la cuenta" className="flex flex-col gap-3">
