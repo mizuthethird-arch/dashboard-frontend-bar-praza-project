@@ -74,7 +74,6 @@ export function OrderCard({
         <button
           type="button"
           aria-label={`Cobrar ${number}`}
-          disabled={disabled}
           onClick={() => onCharge(card)}
           className="min-h-14 w-full border-[length:var(--line-ui)] border-ink bg-paper px-4 [font:var(--text-subheading)] disabled:opacity-40"
         >
