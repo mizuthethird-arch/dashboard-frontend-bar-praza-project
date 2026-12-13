@@ -145,6 +145,13 @@
   --sidebar-logo-size: min(var(--logo-width), 10dvh);
   /* Sidebar vertical spacing: 8px on a tall screen, down to 4px on a short one. */
   --sidebar-space: clamp(var(--space-1), 1dvh, var(--space-2));
+  /* Sidebar row, icon, avatar and button sizes: the short-screen blocks at the end of the file shrink them. */
+  --sidebar-row-pad: var(--space-2);
+  --sidebar-gap: var(--space-1);
+  --sidebar-font: var(--text-price);
+  --sidebar-icon: 24px;
+  --sidebar-avatar: 40px;
+  --sidebar-control: var(--control-min-height);
   --scrollbar-size: 14px; /* width of a vertical scrollbar, height of a horizontal one */
   --scrollbar-thumb: var(--ink); /* the draggable bar, square like every block of the system */
   --scrollbar-track: var(--paper-deep); /* the sunken rail behind it */
@@ -260,4 +267,32 @@
   /* Hover state: the block shadow takes the colour the fill had at rest. */
   --shadow-action-invert: 4px 4px 0 0 var(--action-fill);
   --shadow-icon-invert: 4px 4px 0 0 var(--icon-fill);
+}
+
+/* Desktop sidebar on short screens: every row tightens so the whole menu fits the viewport. */
+@media (min-width: 768px) and (max-height: 1000px) {
+  :root {
+    --sidebar-gap: 0px;
+    --sidebar-row-pad: var(--space-1);
+    --sidebar-icon: 20px;
+    --sidebar-avatar: 32px;
+    --sidebar-control: 36px;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 800px) {
+  :root {
+    --sidebar-row-pad: 2px;
+    --sidebar-icon: 20px;
+    --sidebar-avatar: 28px;
+    --sidebar-control: 32px;
+    --logo-width: 96px;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 720px) {
+  :root {
+    --sidebar-font: 600 16px / 20px var(--typeface-body);
+    --sidebar-icon: 18px;
+  }
 }
