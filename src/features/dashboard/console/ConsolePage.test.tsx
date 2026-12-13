@@ -272,6 +272,61 @@ describe('ConsolePage', () => {
     expect(within(column('Nuevos')).getByText('#44')).toBeTruthy()
   })
 
+  it('opens the bill of an order with Cobrar and reloads the board after a change', async () => {
+    const bill = {
+      order_id: 'o44',
+      total_cents: 1600,
+      paid_cents: 0,
+      comped_cents: 0,
+      due_cents: 1600,
+      items: [],
+      comps: [],
+      split: null,
+    }
+    stubApi({
+      'GET /api/v1/console/orders': json(BOARD),
+      'GET /api/v1/orders/o44/bill': json(bill),
+      'POST /api/v1/orders/o44/payments': json(
+        {
+          id: 'p1',
+          method: 'card_terminal',
+          amount_cents: 1600,
+          change_cents: 0,
+          split_part_id: null,
+        },
+        201,
+      ),
+    })
+    const { user } = openConsole()
+    await screen.findByText('#44')
+    await user.click(screen.getByRole('button', { name: 'Cobrar #44' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Cobrar #44' })
+    const before = boardCalls()
+    await user.click(await within(dialog).findByRole('button', { name: 'Cobrar 16,00 €' }))
+    await user.click(within(dialog).getByRole('tab', { name: 'Tarjeta' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Cobrar 16,00 €' }))
+    await waitFor(() => expect(boardCalls()).toBeGreaterThan(before))
+    await user.click(within(dialog).getByRole('button', { name: 'Cerrar' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('hides Cobrar without payments.collect', async () => {
+    stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
+    openConsole({ permissions: ['orders.view', 'console.status'] })
+    await screen.findByText('#44')
+    expect(screen.queryByRole('button', { name: 'Cobrar #44' })).toBeNull()
+  })
+
+  it('disables Cobrar while offline', async () => {
+    stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
+    openConsole()
+    await screen.findByText('#44')
+    act(() => stream.onStatus?.(false))
+    expect((screen.getByRole('button', { name: 'Cobrar #44' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    )
+  })
+
   it('hides the moves without console.status', async () => {
     stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
     openConsole({ permissions: ['orders.view'] })

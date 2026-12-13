@@ -9,6 +9,7 @@ import {
 import { CONTROL } from '../../auth/controls'
 import { LOGIN_ROUTE, SWITCH_ROUTE } from '../../auth/routes'
 import { DashboardServices } from '../api/services'
+import { BillDialog } from '../payments/BillDialog'
 import { BlockFailure } from '../blocks'
 import type { StreamEvent } from '../console-stream'
 import { useResource } from '../use-resource'
@@ -59,6 +60,8 @@ export function ConsolePage() {
   const permissions = me.data?.permissions ?? []
   const canView = permissions.includes('orders.view')
   const canMove = permissions.includes('console.status')
+  const canCharge = permissions.includes('payments.collect')
+  const canComp = permissions.includes('payments.comp')
   const board = useResource<Board | null>(
     () => (canView ? loadBoard() : Promise.resolve(null)),
     canView,
@@ -68,6 +71,7 @@ export function ConsolePage() {
   const [pause, setPause] = useState<Pause>({ paused: false, until: null })
   const [soldOut, setSoldOut] = useState<string[]>([])
   const [notice, setNotice] = useState('')
+  const [charging, setCharging] = useState<ConsoleCard | null>(null)
   const [soundOn, setSoundOn] = useState(false)
   const [now, setNow] = useState(() => new Date())
   const [chime] = useState(createChime)
@@ -210,8 +214,24 @@ export function ConsolePage() {
           {empty && (
             <p className="px-4 pt-4 [font:var(--text-body)]">No hay pedidos ahora mismo.</p>
           )}
-          <ConsoleBoard board={board.data} canMove={canMove} disabled={!online} onMove={move} />
+          <ConsoleBoard
+            board={board.data}
+            canMove={canMove}
+            canCharge={canCharge}
+            disabled={!online}
+            onMove={move}
+            onCharge={setCharging}
+          />
         </>
+      )}
+      {charging && (
+        <BillDialog
+          orderId={charging.id}
+          number={orderNumber(charging.number)}
+          canComp={canComp}
+          onClose={() => setCharging(null)}
+          onChanged={board.reload}
+        />
       )}
     </main>
   )

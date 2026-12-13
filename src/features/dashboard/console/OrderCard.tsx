@@ -17,13 +17,17 @@ const BUTTONS = {
 export function OrderCard({
   card,
   canMove,
+  canCharge,
   disabled,
   onMove,
+  onCharge,
 }: {
   card: ConsoleCard
   canMove: boolean
+  canCharge: boolean
   disabled: boolean
   onMove: (card: ConsoleCard) => void
+  onCharge: (card: ConsoleCard) => void
 }) {
   const number = orderNumber(card.number)
   const move = nextMove(card.status)
@@ -65,6 +69,17 @@ export function OrderCard({
             </li>
           ))}
         </ul>
+      )}
+      {canCharge && (
+        <button
+          type="button"
+          aria-label={`Cobrar ${number}`}
+          disabled={disabled}
+          onClick={() => onCharge(card)}
+          className="min-h-14 w-full border-[length:var(--line-ui)] border-ink bg-paper px-4 [font:var(--text-subheading)] disabled:opacity-40"
+        >
+          Cobrar
+        </button>
       )}
       {canMove && (
         <button
