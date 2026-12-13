@@ -367,6 +367,10 @@ describe('sidebar height', () => {
     expect(tokensCss).toMatch(/--sidebar-row-pad:\s*var\(--space-4\)/)
     expect(tokensCss).not.toMatch(/--sidebar-row-pad:[^;]*;[\s\S]*--sidebar-row-pad:/)
     expect(sidebar).toContain('overflow-y-auto')
+    expect(sidebar.indexOf('aria-label="Salón"')).toBeGreaterThan(
+      sidebar.indexOf('overflow-y-auto'),
+    )
+    expect(sidebar).toMatch(/<\/div>\s*<nav\s+aria-label="Salón"/)
     expect(sidebar).toContain('[--scrollbar-thumb:var(--on-band)]')
   })
 

@@ -80,16 +80,16 @@ export function Sidebar({
             )
           })}
         </nav>
-        <nav
-          aria-label="Salón"
-          className="mt-auto flex flex-col gap-[var(--sidebar-gap)] border-t border-on-band/30 pt-[var(--sidebar-space)]"
-        >
-          {bar.map((item) => (
-            <NavEntry key={item.key} item={item} current={current} />
-          ))}
-        </nav>
       </div>
-      <div className="mt-[var(--sidebar-space)] flex flex-col gap-1 border-t border-on-band/30 px-4 pt-[var(--sidebar-space)] pb-[var(--sidebar-space)] [font:var(--text-small)]">
+      <nav
+        aria-label="Salón"
+        className="flex flex-col gap-[var(--sidebar-gap)] border-t border-on-band/30 pt-[var(--sidebar-space)]"
+      >
+        {bar.map((item) => (
+          <NavEntry key={item.key} item={item} current={current} />
+        ))}
+      </nav>
+      <div className="flex flex-col gap-1 border-t border-on-band/30 px-4 pt-[var(--sidebar-space)] pb-[var(--sidebar-space)] [font:var(--text-small)]">
         <div className="flex items-center gap-3">
           {me && (
             <span

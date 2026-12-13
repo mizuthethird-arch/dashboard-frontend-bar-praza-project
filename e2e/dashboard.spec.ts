@@ -58,6 +58,8 @@ for (const height of SIDEBAR_HEIGHTS) {
     const overflow = await sidebar.evaluate((aside) => aside.scrollHeight - aside.clientHeight)
 
     expect(overflow).toBeLessThanOrEqual(0)
+    await expect(sidebar.getByRole('link', { name: 'Consola en vivo' })).toBeInViewport()
+    await expect(sidebar.getByRole('button', { name: 'Cerrar sesión' })).toBeInViewport()
   })
 }
 
