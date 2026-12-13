@@ -358,9 +358,16 @@ describe('sidebar height', () => {
     expect(sidebar).toContain('py-[var(--sidebar-row-pad)]')
     expect(sidebar).toContain('gap-[var(--sidebar-gap)]')
     expect(sidebar).toContain('[font:var(--sidebar-font)]')
+    expect(tokensCss).toMatch(/@media \(min-width: 768px\) and \(max-height: 1250px\)/)
     expect(tokensCss).toMatch(/@media \(min-width: 768px\) and \(max-height: 1000px\)/)
     expect(tokensCss).toMatch(/@media \(min-width: 768px\) and \(max-height: 800px\)/)
     expect(tokensCss).toMatch(/@media \(min-width: 768px\) and \(max-height: 720px\)/)
+  })
+
+  it('gives the rows 16px of vertical padding on a tall screen and less as it gets shorter', () => {
+    expect(tokensCss).toMatch(/--sidebar-row-pad:\s*var\(--space-4\)/)
+    expect(tokensCss).toMatch(/max-height: 1250px\) \{[^}]*--sidebar-row-pad:\s*11px/)
+    expect(tokensCss).toMatch(/max-height: 1000px\) \{[^}]*--sidebar-row-pad:\s*var\(--space-2\)/)
   })
 
   it('uses no fixed vertical gap of 12px or more inside the sidebar', () => {
