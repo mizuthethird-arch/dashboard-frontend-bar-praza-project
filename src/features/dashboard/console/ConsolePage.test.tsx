@@ -600,4 +600,44 @@ describe('ConsolePage', () => {
 
     expect(await screen.findByText('21:32')).toBeTruthy()
   })
+  it('shows the shift strip only with shifts.manage', async () => {
+    const shift = {
+      id: 's1',
+      business_date: '2026-12-11',
+      status: 'open',
+      opened_by: 'st',
+      opened_by_name: 'Iria',
+      opened_at: '2026-12-11T11:00:00.000Z',
+      float_cents: 10000,
+      totals: {
+        cash_cents: 0,
+        card_terminal_cents: 0,
+        comped_cents: 0,
+        cash_refunded_cents: 0,
+        card_terminal_refunded_cents: 0,
+      },
+      expected_cash_cents: 10000,
+      closed_by: null,
+      closed_by_name: null,
+      closed_at: null,
+      counted_cash_cents: null,
+      difference_cents: null,
+      note: null,
+    }
+    const routes = {
+      'GET /api/v1/console/orders': json(EMPTY),
+      'GET /api/v1/shifts/current': json({ shift }),
+    }
+    stubApi(routes)
+    openConsole()
+    expect(await screen.findByText('Fondo 100,00 €')).toBeTruthy()
+    cleanup()
+    stubApi(routes)
+    openConsole({ permissions: ['orders.view', 'console.status'] })
+    await screen.findByText('No hay pedidos ahora mismo.')
+    expect(screen.queryByRole('region', { name: 'Turno' })).toBeNull()
+    expect(
+      fetcher.mock.calls.some(([url]) => url === '/api/v1/shifts/current'),
+    ).toBe(false)
+  })
 })
