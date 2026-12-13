@@ -85,10 +85,10 @@ export type PaymentRequest = {
 /** What a change came back with: done, or refused with the code of the API (never its text). */
 export type Outcome<T> = { kind: 'done'; value: T } | { kind: 'refused'; code: string }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
-const isText = (value: unknown) => typeof value === 'string'
-const isNumber = (value: unknown) => typeof value === 'number'
+export const isText = (value: unknown) => typeof value === 'string'
+export const isNumber = (value: unknown) => typeof value === 'number'
 const isLines = (value: unknown) =>
   value === null ||
   (Array.isArray(value) && value.every((l) => isRecord(l) && isText(l.line_id) && isNumber(l.qty)))
@@ -165,13 +165,13 @@ const isBill = (row: unknown): row is Bill =>
 const path = (orderId: string, route: string) =>
   `/api/v1/orders/${encodeURIComponent(orderId)}/${route}`
 
-async function call(url: string, init: RequestInit): Promise<Response> {
+export async function call(url: string, init: RequestInit): Promise<Response> {
   const response = await attempt(url, init)
   if (!(response instanceof Response)) throw new ApiError('network')
   return response
 }
 
-const send = (method: string, key: string, body?: object): RequestInit => ({
+export const send = (method: string, key: string, body?: object): RequestInit => ({
   method,
   headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
   ...(body ? { body: JSON.stringify(body) } : {}),
@@ -186,7 +186,7 @@ async function refusalCode(response: Response): Promise<string> {
   return isRecord(error) && isText(error.code) ? String(error.code) : 'validation_error'
 }
 
-async function change<T>(
+export async function change<T>(
   url: string,
   init: RequestInit,
   isValue: (row: unknown) => row is T,

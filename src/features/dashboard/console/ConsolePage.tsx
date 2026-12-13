@@ -10,6 +10,7 @@ import { CONTROL } from '../../auth/controls'
 import { LOGIN_ROUTE, SWITCH_ROUTE } from '../../auth/routes'
 import { DashboardServices } from '../api/services'
 import { BillDialog } from '../payments/BillDialog'
+import { ShiftControl } from '../payments/ShiftControl'
 import { BlockFailure } from '../blocks'
 import type { StreamEvent } from '../console-stream'
 import { useResource } from '../use-resource'
@@ -63,6 +64,7 @@ export function ConsolePage() {
   const canCharge = permissions.includes('payments.collect')
   const canComp = permissions.includes('payments.comp')
   const canRefund = permissions.includes('payments.refund')
+  const canShift = permissions.includes('shifts.manage')
   const board = useResource<Board | null>(
     () => (canView ? loadBoard() : Promise.resolve(null)),
     canView,
@@ -74,6 +76,7 @@ export function ConsolePage() {
   const [notice, setNotice] = useState('')
   const [charging, setCharging] = useState<ConsoleCard | null>(null)
   const [soundOn, setSoundOn] = useState(false)
+  const [shiftTick, setShiftTick] = useState(0)
   const [now, setNow] = useState(() => new Date())
   const [chime] = useState(createChime)
   const wasOffline = useRef(false)
@@ -185,6 +188,8 @@ export function ConsolePage() {
         <time className="ml-auto [font:var(--text-display-m)] tabular-nums">{madridTime(now)}</time>
       </header>
 
+      {canShift && <ShiftControl refresh={shiftTick} />}
+
       {!online && (
         <p role="alert" className={`${BANNER} bg-vino text-paper`}>
           Sin conexión. Reconectando… Los botones vuelven al recuperar la conexión.
@@ -232,7 +237,10 @@ export function ConsolePage() {
           canComp={canComp}
           canRefund={canRefund}
           onClose={() => setCharging(null)}
-          onChanged={board.reload}
+          onChanged={() => {
+            board.reload()
+            setShiftTick((tick) => tick + 1)
+          }}
         />
       )}
     </main>
