@@ -292,6 +292,7 @@ describe('ConsolePage', () => {
           method: 'card_terminal',
           amount_cents: 1600,
           change_cents: 0,
+          refunded_cents: 0,
           split_part_id: null,
         },
         201,
@@ -308,6 +309,51 @@ describe('ConsolePage', () => {
     await waitFor(() => expect(boardCalls()).toBeGreaterThan(before))
     await user.click(within(dialog).getByRole('button', { name: 'Cerrar' }))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows the payments of an order to refund only with payments.refund', async () => {
+    const payments = {
+      order_id: 'o44',
+      paid_cents: 1600,
+      refunded_cents: 0,
+      items: [
+        {
+          id: 'p1',
+          method: 'cash',
+          amount_cents: 1600,
+          change_cents: 0,
+          refunded_cents: 0,
+          split_part_id: null,
+        },
+      ],
+    }
+    const bill = {
+      order_id: 'o44',
+      total_cents: 1600,
+      paid_cents: 1600,
+      comped_cents: 0,
+      due_cents: 0,
+      items: [],
+      comps: [],
+      split: null,
+    }
+    stubApi({
+      'GET /api/v1/console/orders': json(BOARD),
+      'GET /api/v1/orders/o44/bill': json(bill),
+      'GET /api/v1/orders/o44/payments': json(payments),
+    })
+    const owner = openConsole()
+    await screen.findByText('#44')
+    await owner.user.click(screen.getByRole('button', { name: 'Cobrar #44' }))
+    expect(await screen.findByRole('button', { name: 'Reembolsar efectivo 16,00 €' })).toBeTruthy()
+    cleanup()
+    const floor = openConsole({
+      permissions: ['orders.view', 'console.status', 'payments.collect'],
+    })
+    await screen.findByText('#44')
+    await floor.user.click(screen.getByRole('button', { name: 'Cobrar #44' }))
+    await screen.findByText('Cuenta cobrada.')
+    expect(screen.queryByRole('button', { name: /^Reembolsar/ })).toBeNull()
   })
 
   it('hides Cobrar without payments.collect', async () => {

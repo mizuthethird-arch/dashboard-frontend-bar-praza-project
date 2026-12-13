@@ -9,6 +9,8 @@ import {
   groupsFrom,
   parsePercent,
   partLabel,
+  refundable,
+  refundRefusalText,
   refusalText,
   unitsOf,
 } from './bill-form'
@@ -136,5 +138,26 @@ describe('parsePercent', () => {
 
   it.each(['0', '101', '', '1.5', 'diez', '-5', '1000'])('refuses %s', (text) => {
     expect(parsePercent(text)).toBeNull()
+  })
+})
+
+describe('refundRefusalText', () => {
+  it('has words for the refusals of a refund', () => {
+    const texts = ['forbidden', 'reauth_required', 'not_found', 'validation_error'].map(
+      refundRefusalText,
+    )
+    expect(new Set(texts).size).toBe(4)
+    expect(refundRefusalText('reauth_required')).toContain('contraseña')
+  })
+
+  it('has generic words for a code it does not know', () => {
+    expect(refundRefusalText('boom')).toBe('No se pudo hacer. Inténtalo de nuevo.')
+  })
+})
+
+describe('refundable', () => {
+  it('is what was paid minus what was refunded', () => {
+    expect(refundable({ amount_cents: 2000, refunded_cents: 500 })).toBe(1500)
+    expect(refundable({ amount_cents: 2000, refunded_cents: 2000 })).toBe(0)
   })
 })

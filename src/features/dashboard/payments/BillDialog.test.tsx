@@ -8,9 +8,12 @@ import {
   BILL,
   COMP,
   ORDER_ID,
+  ORDER_PAYMENTS,
   PAN_ID,
   PARTS,
+  PAYMENT,
   PULPO_ID,
+  REFUND,
   SPLIT,
   VINO_ID,
   stubBillApi,
@@ -31,7 +34,7 @@ const PAID_ONE = {
 let onClose: Mock<() => void>
 let onChanged: Mock<() => void>
 
-function open(options: { canComp?: boolean } = {}) {
+function open(options: { canComp?: boolean; canRefund?: boolean } = {}) {
   onClose = vi.fn<() => void>()
   onChanged = vi.fn<() => void>()
   render(
@@ -40,6 +43,7 @@ function open(options: { canComp?: boolean } = {}) {
         orderId={ORDER_ID}
         number="M-4"
         canComp={options.canComp ?? true}
+        canRefund={options.canRefund ?? false}
         onClose={onClose}
         onChanged={onChanged}
       />
@@ -546,5 +550,145 @@ describe('the invitación or discount', () => {
     await user.click(await screen.findByRole('button', { name: 'Invitación o descuento' }))
     await user.click(screen.getByRole('button', { name: 'Volver' }))
     expect(screen.getByRole('button', { name: 'Dividir la cuenta' })).toBeTruthy()
+  })
+})
+
+describe('refunding a payment', () => {
+  const REFUNDS = `/api/v1/payments/${PAYMENT.id}/refunds`
+  const cash = ORDER_PAYMENTS.items[0]
+  const withRefund = (refunded: number) =>
+    json({
+      ...ORDER_PAYMENTS,
+      refunded_cents: refunded,
+      items: [{ ...cash, refunded_cents: refunded }, ORDER_PAYMENTS.items[1]],
+    })
+
+  it('shows the payments of the order to the owner only', async () => {
+    const fetcher = stubBillApi()
+    const user = open({ canRefund: true })
+    const list = await screen.findByRole('region', { name: 'Cobros de la cuenta' })
+    expect(within(list).getByText('Efectivo · 20,00 €')).toBeTruthy()
+    expect(within(list).getByText('Tarjeta · 7,50 €')).toBeTruthy()
+    expect(user).toBeTruthy()
+    cleanup()
+    fetcher.mockClear()
+    open({ canRefund: false })
+    await screen.findByText('Por cobrar')
+    expect(screen.queryByRole('region', { name: 'Cobros de la cuenta' })).toBeNull()
+    expect(fetcher.mock.calls.some(([url]) => url === `${BASE}/payments`)).toBe(false)
+  })
+
+  it('shows no payments section when the order has no payments or they cannot be read', async () => {
+    stubBillApi({ [`GET ${BASE}/payments`]: json({ ...ORDER_PAYMENTS, items: [] }) })
+    open({ canRefund: true })
+    await screen.findByText('Por cobrar')
+    expect(screen.queryByRole('region', { name: 'Cobros de la cuenta' })).toBeNull()
+    cleanup()
+    stubBillApi({ [`GET ${BASE}/payments`]: json({}, 403) })
+    open({ canRefund: true })
+    await screen.findByText('Por cobrar')
+    expect(screen.queryByRole('region', { name: 'Cobros de la cuenta' })).toBeNull()
+  })
+
+  it('refunds part of a payment with a reason, then reloads and shows what was given back', async () => {
+    let refunded = false
+    const fetcher = stubBillApi({
+      [`GET ${BASE}/payments`]: () => (refunded ? withRefund(500)() : json(ORDER_PAYMENTS)()),
+      [`POST ${REFUNDS}`]: () => {
+        refunded = true
+        return json({ ...PAYMENT, payment_id: PAYMENT.id, reason: 'Plato frío' }, 201)()
+      },
+    })
+    const user = open({ canRefund: true })
+    await user.click(await screen.findByRole('button', { name: 'Reembolsar efectivo 20,00 €' }))
+    expect(screen.getByText(/hasta 20,00 €/)).toBeTruthy()
+    await user.type(screen.getByLabelText('Importe a reembolsar'), '5')
+    await user.type(screen.getByLabelText('Motivo'), '  Plato frío ')
+    await user.click(screen.getByRole('button', { name: 'Reembolsar 5,00 €' }))
+    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    expect(bodyOf(fetcher, 'POST', REFUNDS)).toEqual({ amount_cents: 500, reason: 'Plato frío' })
+    const list = await screen.findByRole('region', { name: 'Cobros de la cuenta' })
+    expect(within(list).getByText(/reembolsado 5,00 €/)).toBeTruthy()
+    expect(screen.getByText('Reembolsado')).toBeTruthy()
+  })
+
+  it('refunds all that is left when no amount is typed', async () => {
+    const cardRefunds = `/api/v1/payments/${String(ORDER_PAYMENTS.items[1]?.id)}/refunds`
+    const fetcher = stubBillApi({ [`POST ${cardRefunds}`]: json(REFUND, 201) })
+    const user = open({ canRefund: true })
+    await user.click(await screen.findByRole('button', { name: 'Reembolsar tarjeta 7,50 €' }))
+    await user.type(screen.getByLabelText('Motivo'), 'Pedido cancelado')
+    await user.click(screen.getByRole('button', { name: 'Reembolsar 7,50 €' }))
+    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    expect(bodyOf(fetcher, 'POST', cardRefunds)).toEqual({
+      amount_cents: 750,
+      reason: 'Pedido cancelado',
+    })
+  })
+
+  it('does not let the owner refund more than is left, nothing, or without a reason', async () => {
+    stubBillApi({ [`GET ${BASE}/payments`]: withRefund(500) })
+    const user = open({ canRefund: true })
+    await user.click(await screen.findByRole('button', { name: 'Reembolsar efectivo 20,00 €' }))
+    const send = screen.getByRole('button', { name: /^Reembolsar/ })
+    expect(send).toHaveProperty('disabled', true)
+    await user.type(screen.getByLabelText('Motivo'), 'Motivo claro')
+    expect(send).toHaveProperty('disabled', false)
+    const amount = screen.getByLabelText('Importe a reembolsar')
+    await user.type(amount, '15,01')
+    expect(screen.getByRole('alert').textContent).toContain('0,01 € a 15,00 €')
+    expect(send).toHaveProperty('disabled', true)
+    await user.clear(amount)
+    await user.type(amount, '0')
+    expect(send).toHaveProperty('disabled', true)
+    await user.clear(amount)
+    await user.type(amount, 'abc')
+    expect(send).toHaveProperty('disabled', true)
+    await user.clear(amount)
+    await user.type(amount, '15')
+    expect(send).toHaveProperty('disabled', false)
+    await user.clear(screen.getByLabelText('Motivo'))
+    await user.type(screen.getByLabelText('Motivo'), 'ab')
+    expect(send).toHaveProperty('disabled', true)
+  })
+
+  it('marks a payment refunded in full and offers no refund for it', async () => {
+    stubBillApi({ [`GET ${BASE}/payments`]: withRefund(2000) })
+    open({ canRefund: true })
+    const list = await screen.findByRole('region', { name: 'Cobros de la cuenta' })
+    expect(within(list).getByText('Reembolsado')).toBeTruthy()
+    expect(within(list).queryByRole('button', { name: 'Reembolsar efectivo 20,00 €' })).toBeNull()
+    expect(within(list).getByRole('button', { name: 'Reembolsar tarjeta 7,50 €' })).toBeTruthy()
+  })
+
+  it.each([
+    ['reauth_required', 403, 'vuelve a iniciar sesión con tu contraseña'],
+    ['forbidden', 403, 'Solo el propietario puede reembolsar'],
+    ['validation_error', 422, 'no puede pasar de lo que queda por reembolsar'],
+  ])('shows the words of the refusal %s and keeps the form', async (code, status, words) => {
+    stubBillApi({ [`POST ${REFUNDS}`]: refusal(status, code) })
+    const user = open({ canRefund: true })
+    await user.click(await screen.findByRole('button', { name: 'Reembolsar efectivo 20,00 €' }))
+    await user.type(screen.getByLabelText('Motivo'), 'Motivo claro')
+    await user.click(screen.getByRole('button', { name: 'Reembolsar 20,00 €' }))
+    expect((await screen.findByRole('alert')).textContent).toContain(words)
+    expect(onChanged).not.toHaveBeenCalled()
+  })
+
+  it('shows the generic words when the call fails', async () => {
+    stubBillApi({ [`POST ${REFUNDS}`]: () => Promise.reject(new TypeError('offline')) })
+    const user = open({ canRefund: true })
+    await user.click(await screen.findByRole('button', { name: 'Reembolsar efectivo 20,00 €' }))
+    await user.type(screen.getByLabelText('Motivo'), 'Motivo claro')
+    await user.click(screen.getByRole('button', { name: 'Reembolsar 20,00 €' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('No se pudo hacer')
+  })
+
+  it('goes back to the bill', async () => {
+    stubBillApi()
+    const user = open({ canRefund: true })
+    await user.click(await screen.findByRole('button', { name: 'Reembolsar efectivo 20,00 €' }))
+    await user.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(await screen.findByRole('region', { name: 'Cobros de la cuenta' })).toBeTruthy()
   })
 })

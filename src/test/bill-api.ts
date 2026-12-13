@@ -46,10 +46,40 @@ export const PAYMENT = {
   tendered_cents: 1375,
   change_cents: 0,
   status: 'succeeded',
+  refunded_cents: 0,
   split_part_id: 'd1',
   taken_by: 'staff-1',
   taken_by_name: 'Iria',
   created_at: '2026-12-13T12:01:00.000Z',
+}
+
+export const ORDER_PAYMENTS = {
+  order_id: ORDER_ID,
+  paid_cents: 2750,
+  refunded_cents: 0,
+  items: [
+    { ...PAYMENT, amount_cents: 2000, tendered_cents: 2000, split_part_id: null },
+    {
+      ...PAYMENT,
+      id: 'f1000000-0000-4000-8000-000000000002',
+      method: 'card_terminal',
+      amount_cents: 750,
+      tendered_cents: null,
+      split_part_id: null,
+    },
+  ],
+}
+
+export const REFUND = {
+  id: 'a3000000-0000-4000-8000-000000000001',
+  payment_id: PAYMENT.id,
+  order_id: ORDER_ID,
+  method: 'cash',
+  amount_cents: 500,
+  reason: 'Plato frío',
+  refunded_by: 'staff-1',
+  refunded_by_name: 'Uxía',
+  created_at: '2026-12-13T12:05:00.000Z',
 }
 
 export const COMP: Comp = {
@@ -73,6 +103,8 @@ export function stubBillApi(overrides: Record<string, Answer> = {}) {
     [`DELETE ${BASE}/split`]: () => new Response(null, { status: 204 }),
     [`POST ${BASE}/payments`]: json(PAYMENT, 201),
     [`POST ${BASE}/comps`]: json(COMP, 201),
+    [`GET ${BASE}/payments`]: json(ORDER_PAYMENTS),
+    [`POST /api/v1/payments/${PAYMENT.id}/refunds`]: json(REFUND, 201),
     ...overrides,
   }
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
