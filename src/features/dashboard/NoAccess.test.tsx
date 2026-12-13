@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render as renderPlain, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router'
 import { DASHBOARD_ROUTE } from '../auth/routes'
 import { NoAccess } from './NoAccess'
+
+const render = (ui: ReactElement) => renderPlain(ui, { wrapper: MemoryRouter })
 
 afterEach(cleanup)
 

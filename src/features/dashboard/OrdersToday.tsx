@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import type { OrderRow, OrderStatus } from './api/contracts'
 import type { ApiError } from './api/client'
 import { CONSOLE_ROUTE } from '../auth/routes'
@@ -68,9 +69,9 @@ export function OrdersToday({
       title="Pedidos de hoy"
       busy={loading}
       action={
-        <a href={CONSOLE_ROUTE} className="[font:var(--text-price)] underline underline-offset-2">
+        <Link to={CONSOLE_ROUTE} className="[font:var(--text-price)] underline underline-offset-2">
           Abrir consola
-        </a>
+        </Link>
       }
     >
       {!orders && error && (

@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { CONTROL } from '../auth/controls'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { DASHBOARD_ROUTE } from '../auth/routes'
@@ -17,14 +18,14 @@ const LINK =
 function NavEntry({ item, current }: { item: NavItem; current: string }) {
   const isCurrent = item.pages ? item.pages.includes(current) : item.href === current
   return (
-    <a
-      href={item.href}
+    <Link
+      to={item.href}
       aria-current={isCurrent ? 'page' : undefined}
       className={isCurrent ? CURRENT_LINK : LINK}
     >
       <NavIcon name={item.key} />
       <span>{item.label}</span>
-    </a>
+    </Link>
   )
 }
 
@@ -51,7 +52,7 @@ export function Sidebar({
 
   return (
     <aside className="flex h-dvh flex-col bg-band text-on-band">
-      <a href={DASHBOARD_ROUTE} className="block px-4 pt-[var(--sidebar-space)]">
+      <Link to={DASHBOARD_ROUTE} className="block px-4 pt-[var(--sidebar-space)]">
         <img
           src={LOGO}
           alt="Bar Praza"
@@ -59,7 +60,7 @@ export function Sidebar({
           height={192}
           className="h-auto w-full max-w-[var(--sidebar-logo-size)]"
         />
-      </a>
+      </Link>
       <nav
         aria-label="Principal"
         className="mt-[var(--sidebar-space)] flex flex-col gap-[var(--sidebar-gap)]"

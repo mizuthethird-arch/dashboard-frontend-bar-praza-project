@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { PRIMARY_BUTTON } from '../auth/controls'
 import { DASHBOARD_ROUTE } from '../auth/routes'
 
@@ -20,9 +21,9 @@ export function NoAccess() {
         <h1 className="[font:var(--text-display-m)] uppercase">Sin acceso</h1>
         <p className="[font:var(--text-body)] text-ink-muted">Tu rol no puede abrir esta página.</p>
       </div>
-      <a href={DASHBOARD_ROUTE} className={`${PRIMARY_BUTTON} w-auto px-6`}>
+      <Link to={DASHBOARD_ROUTE} className={`${PRIMARY_BUTTON} w-auto px-6`}>
         Volver al resumen
-      </a>
+      </Link>
     </main>
   )
 }
