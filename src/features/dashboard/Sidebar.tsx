@@ -8,14 +8,12 @@ import type { Me } from './api/contracts'
 
 const SECTIONS = ['Hoy', 'Carta y almacén', 'El bar', 'Contenido'] as const
 
-const LOGO = `${import.meta.env.BASE_URL}brand/logo-praza.png`
-
 const CURRENT_LINK =
   'flex items-center gap-3 bg-naranja px-4 py-[var(--sidebar-row-pad)] text-left text-on-naranja [font:var(--sidebar-font)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
 const LINK =
   'flex items-center gap-3 px-4 py-[var(--sidebar-row-pad)] text-left text-on-band [font:var(--sidebar-font)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
 
-function NavEntry({ item, current }: { item: NavItem; current: string }) {
+function NavEntry({ item, current, count }: { item: NavItem; current: string; count?: number }) {
   const isCurrent = item.pages ? item.pages.includes(current) : item.href === current
   return (
     <Link
@@ -25,24 +23,37 @@ function NavEntry({ item, current }: { item: NavItem; current: string }) {
     >
       <NavIcon name={item.key} />
       <span>{item.label}</span>
+      {count ? (
+        <span
+          className={`ml-auto rounded-pill px-2 [font:var(--text-caption)] ${isCurrent ? 'bg-band text-on-band' : 'bg-on-band text-band'}`}
+        >
+          {count}
+        </span>
+      ) : null}
     </Link>
   )
 }
 
 /**
- * The sidebar: the logo, the sections the visitor may see, and the signed-in visitor with sign-out.
+ * The sidebar: the PRAZA BAR wordmark, the orders tag, the sections the visitor may see, and the signed-in visitor with sign-out.
  * The page the visitor is on is marked by `current`.
  */
 export function Sidebar({
   current,
   me,
   meFailed = false,
+  accepting,
+  counts = {},
   onRetryMe,
   onLogout,
 }: {
   current: string
   me: Me | undefined
   meFailed?: boolean
+  /** Whether the bar accepts orders; the tag is left out while it is unknown. */
+  accepting?: boolean
+  /** The number shown beside each item key; zero shows nothing. */
+  counts?: Partial<Record<string, number>>
   onRetryMe?: () => void
   onLogout: () => void
 }) {
@@ -52,15 +63,25 @@ export function Sidebar({
 
   return (
     <aside className="flex h-dvh flex-col bg-band text-on-band">
-      <Link to={DASHBOARD_ROUTE} className="block px-4 pt-[var(--sidebar-space)]">
-        <img
-          src={LOGO}
-          alt="Bar Praza"
-          width={192}
-          height={192}
-          className="h-auto w-full max-w-[var(--sidebar-logo-size)]"
-        />
+      <Link
+        to={DASHBOARD_ROUTE}
+        aria-label="Bar Praza, ir a Resumen"
+        className="block px-4 pt-[var(--sidebar-space)] text-naranja [font:var(--text-band-label)]"
+      >
+        PRAZA
+        <small className="mt-1 block text-on-band [font:var(--text-caption)] tracking-[var(--wordmark-tracking)]">
+          BAR
+        </small>
       </Link>
+      {accepting !== undefined && (
+        <p
+          className={`mx-4 mt-[var(--sidebar-space)] w-fit rounded-pill border-[length:var(--line-ui)] px-3 [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase ${
+            accepting ? 'bg-olive text-paper' : 'bg-vino text-paper'
+          }`}
+        >
+          {accepting ? 'Pedidos abiertos' : 'Pedidos pausados'}
+        </p>
+      )}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [--scrollbar-thumb:var(--on-band)] [--scrollbar-track:var(--band)]">
         <nav
           aria-label="Principal"
@@ -75,7 +96,7 @@ export function Sidebar({
                   {section}
                 </p>
                 {inSection.map((item) => (
-                  <NavEntry key={item.key} item={item} current={current} />
+                  <NavEntry key={item.key} item={item} current={current} count={counts[item.key]} />
                 ))}
               </div>
             )
@@ -87,7 +108,7 @@ export function Sidebar({
         className="flex flex-col gap-[var(--sidebar-gap)] border-t border-on-band/30 pt-[var(--sidebar-space)]"
       >
         {bar.map((item) => (
-          <NavEntry key={item.key} item={item} current={current} />
+          <NavEntry key={item.key} item={item} current={current} count={counts[item.key]} />
         ))}
       </nav>
       <div className="flex flex-col gap-1 border-t border-on-band/30 px-4 pt-[var(--sidebar-space)] pb-[var(--sidebar-space)] [font:var(--text-small)]">

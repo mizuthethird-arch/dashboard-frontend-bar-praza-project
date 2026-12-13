@@ -345,7 +345,7 @@ describe('signing out from the sidebar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe(LOGIN_ROUTE))
-    expect((fetchMock.mock.calls[0] as unknown as [string] | undefined)?.[0]).toBe(
+    expect(fetchMock.mock.calls.map((call) => (call as unknown as [string])[0])).toContain(
       '/api/v1/staff/auth/logout',
     )
   })

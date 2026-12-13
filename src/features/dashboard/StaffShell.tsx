@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Toast } from '../auth/LoginPage'
 import { announceAuthEvent } from '../auth/auth-sync'
@@ -9,6 +9,9 @@ import { useExitMotion } from './exit-motion'
 import { keepFocusInside } from './focus-trap'
 import { useScrollLock } from './scroll-lock'
 import { Sidebar } from './Sidebar'
+import { DashboardServices } from './api/services'
+import { loadSidebarData } from './sidebar-data'
+import { useResource } from './use-resource'
 import type { Me } from './api/contracts'
 import type { Resource } from './use-resource'
 
@@ -31,6 +34,12 @@ export function StaffShell({
   children: ReactNode
 }) {
   const navigate = useNavigate()
+  const { api } = useContext(DashboardServices)
+  const permissions = me.data?.permissions
+  const sidebarData = useResource(
+    () => (permissions ? loadSidebarData(api, permissions) : Promise.resolve(undefined)),
+    permissions?.join(','),
+  ).data
   const { pathname } = useLocation()
   const [menuOpenOn, setMenuOpenOn] = useState<string | undefined>(undefined)
   const menuOpen = menuOpenOn === pathname
@@ -73,6 +82,8 @@ export function StaffShell({
       current={current}
       me={me.data}
       meFailed={me.error !== undefined}
+      accepting={sidebarData?.accepting}
+      counts={sidebarData?.counts}
       onRetryMe={me.reload}
       onLogout={signOut}
     />

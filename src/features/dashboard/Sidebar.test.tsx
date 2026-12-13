@@ -83,14 +83,45 @@ describe('the sidebar navigation', () => {
     expect(notPrevented).toBe(false)
   })
 
-  it('links the logo to the dashboard with the name for screen readers', () => {
+  it('shows the PRAZA BAR wordmark, not the logo image, linked to the dashboard', () => {
     render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
 
-    const logo = screen.getByRole('img', { name: 'Bar Praza' })
-    expect(logo.getAttribute('src')).toContain('brand/logo-praza.png')
-    expect(logo.closest('a')?.getAttribute('href')).toBe(
+    expect(screen.queryByRole('img')).toBeNull()
+    const brand = screen.getByRole('link', { name: 'Bar Praza, ir a Resumen' })
+    expect(brand.textContent).toBe('PRAZABAR')
+    expect(brand.getAttribute('href')).toBe(
       screen.getByText('Resumen').closest('a')?.getAttribute('href'),
     )
+  })
+
+  it('shows the Pedidos abiertos tag only while the bar accepts orders', () => {
+    const { rerender } = render(
+      <Sidebar current={DASHBOARD_ROUTE} me={OWNER} accepting onLogout={() => {}} />,
+    )
+    expect(screen.getByText('Pedidos abiertos')).toBeTruthy()
+
+    rerender(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} accepting={false} onLogout={() => {}} />)
+    expect(screen.queryByText('Pedidos abiertos')).toBeNull()
+    expect(screen.getByText('Pedidos pausados')).toBeTruthy()
+
+    rerender(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
+    expect(screen.queryByText(/Pedidos (abiertos|pausados)/)).toBeNull()
+  })
+
+  it('shows a count badge on the items that have a count above zero', () => {
+    render(
+      <Sidebar
+        current={DASHBOARD_ROUTE}
+        me={OWNER}
+        counts={{ orders: 12, stock: 3, customers: 0 }}
+        onLogout={() => {}}
+      />,
+    )
+
+    expect(screen.getByText('Pedidos').closest('a')?.textContent).toBe('Pedidos12')
+    expect(screen.getByText('Stock').closest('a')?.textContent).toBe('Stock3')
+    expect(screen.getByText('Clientes').closest('a')?.textContent).toBe('Clientes')
+    expect(screen.getByText('Resumen').closest('a')?.textContent).toBe('Resumen')
   })
 })
 
