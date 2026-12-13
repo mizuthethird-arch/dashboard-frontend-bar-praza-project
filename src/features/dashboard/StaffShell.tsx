@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { Toast } from '../auth/LoginPage'
 import { announceAuthEvent } from '../auth/auth-sync'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from '../auth/routes'
@@ -83,7 +83,7 @@ export function StaffShell({
       {!compact && sidebar}
       {compact && (
         <header className="flex items-center justify-between bg-band px-4 py-3 text-on-band">
-          <a href={DASHBOARD_ROUTE}>
+          <Link to={DASHBOARD_ROUTE}>
             <img
               src={`${import.meta.env.BASE_URL}brand/logo-praza.png`}
               alt="Bar Praza"
@@ -91,7 +91,7 @@ export function StaffShell({
               height={48}
               className="size-12"
             />
-          </a>
+          </Link>
           <button
             type="button"
             ref={menuButton}

@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { AUDIT_ROUTE, DEVICES_ROUTE, ROLES_ROUTE, TEAM_ROUTE } from '../auth/routes'
 
 const LINKS = [
@@ -14,14 +15,14 @@ export function SettingsSubnav({ current }: { current: string }) {
       {LINKS.map((link) => {
         const isCurrent = link.href === current
         return (
-          <a
+          <Link
             key={link.href}
-            href={link.href}
+            to={link.href}
             aria-current={isCurrent ? 'page' : undefined}
             className={`inline-flex min-h-11 items-center px-4 [font:var(--text-price)] ${isCurrent ? '-mb-0.5 border-2 border-ink border-b-0 bg-paper-deep text-ink' : 'border-2 border-transparent border-b-0 text-ink-muted'}`}
           >
             {link.label}
-          </a>
+          </Link>
         )
       })}
     </nav>

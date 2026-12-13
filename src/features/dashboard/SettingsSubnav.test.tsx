@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render as renderPlain, screen, within } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router'
 import { SettingsSubnav } from './SettingsSubnav'
 import { DEVICES_ROUTE, ROLES_ROUTE, TEAM_ROUTE } from '../auth/routes'
+
+const render = (ui: ReactElement) => renderPlain(ui, { wrapper: MemoryRouter })
 
 afterEach(cleanup)
 

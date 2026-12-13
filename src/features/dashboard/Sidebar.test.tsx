@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render as renderPlain, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router'
 import { Sidebar } from './Sidebar'
 import { visibleNav, NAV_ITEMS } from './nav'
 import { ALL_PERMISSIONS } from './api/permissions'
 import { DASHBOARD_ROUTE, DEVICES_ROUTE, STOCK_ROUTE, TEAM_ROUTE } from '../auth/routes'
+
+const render = (ui: ReactElement) => renderPlain(ui, { wrapper: MemoryRouter })
 
 afterEach(cleanup)
 
@@ -69,6 +73,14 @@ describe('the sidebar navigation', () => {
     expect(document.querySelector('[aria-disabled]')).toBeNull()
     const stock = screen.getByText('Stock').closest('a') as HTMLAnchorElement
     expect(stock.getAttribute('href')).toBe(STOCK_ROUTE)
+  })
+
+  it('moves between pages without reloading the app', () => {
+    render(<Sidebar current={DASHBOARD_ROUTE} me={OWNER} onLogout={() => {}} />)
+
+    const stock = screen.getByText('Stock').closest('a') as HTMLAnchorElement
+    const notPrevented = fireEvent.click(stock)
+    expect(notPrevented).toBe(false)
   })
 
   it('links the logo to the dashboard with the name for screen readers', () => {
