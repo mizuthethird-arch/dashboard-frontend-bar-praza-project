@@ -317,13 +317,13 @@ describe('ConsolePage', () => {
     expect(screen.queryByRole('button', { name: 'Cobrar #44' })).toBeNull()
   })
 
-  it('disables Cobrar while offline', async () => {
+  it('keeps Cobrar working while the live stream is offline', async () => {
     stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
     openConsole()
     await screen.findByText('#44')
     act(() => stream.onStatus?.(false))
     expect((screen.getByRole('button', { name: 'Cobrar #44' }) as HTMLButtonElement).disabled).toBe(
-      true,
+      false,
     )
   })
 
