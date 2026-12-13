@@ -11,13 +11,17 @@ const COLUMNS = [
 export function ConsoleBoard({
   board,
   canMove,
+  canCharge,
   disabled,
   onMove,
+  onCharge,
 }: {
   board: Board
   canMove: boolean
+  canCharge: boolean
   disabled: boolean
   onMove: (card: ConsoleCard) => void
+  onCharge: (card: ConsoleCard) => void
 }) {
   return (
     <div className="grid flex-1 gap-4 p-4 md:grid-cols-3">
@@ -36,8 +40,10 @@ export function ConsoleBoard({
               key={card.id}
               card={card}
               canMove={canMove}
+              canCharge={canCharge}
               disabled={disabled}
               onMove={onMove}
+              onCharge={onCharge}
             />
           ))}
         </section>
