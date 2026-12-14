@@ -184,6 +184,26 @@ describe('charging the whole bill', () => {
     expect(onChanged).not.toHaveBeenCalled()
   })
 
+  it('asks to open the shift first and keeps the dialog', async () => {
+    stubBillApi({ [`POST ${BASE}/payments`]: refusal(409, 'no_open_shift') })
+    const user = open()
+    await user.click(await screen.findByRole('button', { name: 'Cobrar 27,50 €' }))
+    await user.click(screen.getByRole('button', { name: 'Cobrar 27,50 €' }))
+    expect(await screen.findByText('Abre el turno antes de cobrar.')).toBeTruthy()
+    expect(onChanged).not.toHaveBeenCalled()
+  })
+
+  it('goes back to a fresh bill when the part was already paid', async () => {
+    const fetcher = stubBillApi({ [`POST ${BASE}/payments`]: refusal(409, 'part_paid') })
+    const user = open()
+    await user.click(await screen.findByRole('button', { name: 'Cobrar 27,50 €' }))
+    await user.click(screen.getByRole('button', { name: 'Cobrar 27,50 €' }))
+    expect(await screen.findByText('Esa parte ya está cobrada.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Dividir la cuenta' })).toBeTruthy()
+    expect(fetcher.mock.calls.filter(([url]) => url === `${BASE}/bill`).length).toBeGreaterThan(1)
+    expect(onChanged).toHaveBeenCalled()
+  })
+
   it('shows the generic words when the call fails', async () => {
     stubBillApi({ [`POST ${BASE}/payments`]: json({}, 500) })
     const user = open()
