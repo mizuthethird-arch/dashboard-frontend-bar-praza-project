@@ -130,6 +130,15 @@ describe('navigation fallback', () => {
   })
 })
 
+describe('service worker', () => {
+  it('never answers an API call from its cache', () => {
+    const viteConfig = readFileSync(join(ROOT, 'vite.config.ts'), 'utf8')
+
+    expect(viteConfig).toMatch(/pathname\.includes\('\/api\/'\),\s*handler: 'NetworkOnly'/)
+    expect(viteConfig).toContain('navigateFallbackDenylist: [/\\/api\\//')
+  })
+})
+
 describe('page head', () => {
   it('sets the browser toolbar colour for the day and the night theme', () => {
     const colours = tagsOf('meta')
