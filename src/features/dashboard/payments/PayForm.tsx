@@ -21,6 +21,7 @@ export function PayForm({
   amountCents,
   partId,
   onPaid,
+  onStale,
   onBack,
 }: {
   orderId: string
@@ -28,6 +29,7 @@ export function PayForm({
   amountCents: number
   partId?: string
   onPaid: () => void
+  onStale: (text: string) => void
   onBack: () => void
 }) {
   const [method, setMethod] = useState<Method>('cash')
@@ -52,6 +54,7 @@ export function PayForm({
     try {
       const outcome = await payBill(orderId, request, crypto.randomUUID())
       if (outcome.kind === 'done') return onPaid()
+      if (outcome.code === 'part_paid') return onStale(refusalText(outcome.code))
       setFailure(refusalText(outcome.code))
     } catch {
       setFailure(refusalText('network'))

@@ -20,6 +20,7 @@ const REFUSALS: Record<string, string> = {
   split_in_progress: 'Ya hay una parte cobrada: la división no se puede cambiar.',
   split_open: 'Hay una división abierta. Cobra sus partes o cancélala antes.',
   part_paid: 'Esa parte ya está cobrada.',
+  no_open_shift: 'Abre el turno antes de cobrar.',
   not_found: 'Ya no existe. Cierra y vuelve a abrir la cuenta.',
   order_total_unavailable: 'No se pudo comprobar el pedido. Inténtalo de nuevo.',
   validation_error: 'Revisa los importes: no cuadran con lo que queda por cobrar.',

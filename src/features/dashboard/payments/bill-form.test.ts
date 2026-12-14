@@ -28,6 +28,7 @@ describe('refusalText', () => {
       'split_in_progress',
       'split_open',
       'part_paid',
+      'no_open_shift',
       'not_found',
       'order_total_unavailable',
       'validation_error',
