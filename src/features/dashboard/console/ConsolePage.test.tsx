@@ -148,6 +148,7 @@ class FakeAudio {
 beforeEach(() => {
   document.cookie = 'bp_csrf=token-1'
   FakeAudio.plays = 0
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
   vi.stubGlobal('AudioContext', FakeAudio)
 })
 

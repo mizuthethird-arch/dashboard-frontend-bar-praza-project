@@ -2,7 +2,7 @@
   "name": "Bar Praza",
   "short_name": "Praza",
   "lang": "es",
-  "start_url": "/",
+  "start_url": "/console",
   "scope": "/",
   "display": "standalone",
   "launch_handler": { "client_mode": "navigate-existing" },
