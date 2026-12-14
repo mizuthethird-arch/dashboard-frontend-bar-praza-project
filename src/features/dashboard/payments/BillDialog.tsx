@@ -71,6 +71,11 @@ export function BillDialog({
     onChanged()
   }
 
+  const stale = (text: string) => {
+    changed()
+    setNotice(text)
+  }
+
   async function cancel() {
     const outcome = await cancelSplit(orderId).catch(() => null)
     if (outcome?.kind === 'done') return changed()
@@ -134,6 +139,7 @@ export function BillDialog({
             amountCents={view.amount}
             {...(view.partId ? { partId: view.partId } : {})}
             onPaid={changed}
+            onStale={stale}
             onBack={() => setView({ name: 'bill' })}
           />
         ) : (
