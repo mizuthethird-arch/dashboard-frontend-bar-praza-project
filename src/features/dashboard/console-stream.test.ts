@@ -283,3 +283,76 @@ describe('the console stream data and connection state', () => {
     expect(states).toEqual([true, false, true])
   })
 })
+
+describe('the browser going offline and back online', () => {
+  const open = (states: boolean[] = []) => {
+    const stop = connectConsoleStream({
+      url: 'wss://example.test/s',
+      onEvent: () => {},
+      onStatus: (online) => states.push(online),
+      SocketImpl,
+    })
+    FakeSocket.instances[0].onopen?.()
+    return stop
+  }
+
+  it('tells offline at once and closes the socket, without waiting for the socket to notice', () => {
+    vi.useFakeTimers()
+    const states: boolean[] = []
+    const stop = open(states)
+
+    window.dispatchEvent(new Event('offline'))
+
+    expect(states).toEqual([true, false])
+    expect(FakeSocket.instances[0].closed).toBe(true)
+    stop()
+  })
+
+  it('tells offline once when the socket drops after the browser did', () => {
+    vi.useFakeTimers()
+    const states: boolean[] = []
+    const stop = open(states)
+
+    window.dispatchEvent(new Event('offline'))
+    FakeSocket.instances[0].drop()
+    window.dispatchEvent(new Event('offline'))
+
+    expect(states).toEqual([true, false])
+    stop()
+  })
+
+  it('opens a new socket as soon as the browser is back online, with the time it went offline', () => {
+    vi.useFakeTimers()
+    const stop = open()
+
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('online'))
+
+    expect(FakeSocket.instances).toHaveLength(2)
+    expect(FakeSocket.instances[1].url).toContain('?since=')
+    vi.advanceTimersByTime(60_000)
+    expect(FakeSocket.instances).toHaveLength(2)
+    stop()
+  })
+
+  it('does nothing on online while a socket is open', () => {
+    const stop = open()
+
+    window.dispatchEvent(new Event('online'))
+
+    expect(FakeSocket.instances).toHaveLength(1)
+    stop()
+  })
+
+  it('ignores both events once stopped', () => {
+    const states: boolean[] = []
+    const stop = open(states)
+    stop()
+
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('online'))
+
+    expect(states).toEqual([true])
+    expect(FakeSocket.instances).toHaveLength(1)
+  })
+})
