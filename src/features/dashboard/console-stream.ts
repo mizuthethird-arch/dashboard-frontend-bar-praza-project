@@ -79,6 +79,7 @@ export type StreamOptions = {
 /**
  * Opens the stream and returns the stop. A stopped stream never reconnects. A reopened stream sends
  * the time of the last message it got; the server answers with a resync so the page reloads.
+ * The browser going offline closes the socket at once, and coming back online reopens it without waiting.
  */
 export function connectConsoleStream({
   url,
@@ -125,11 +126,35 @@ export function connectConsoleStream({
     }
   }
 
+  const goOffline = () => {
+    if (stopped || socket === null) return
+    const old = socket
+    socket = null
+    old.onclose = null
+    old.onmessage = null
+    old.close()
+    since ??= new Date().toISOString()
+    onStatus(false)
+    schedule()
+  }
+
+  const comeOnline = () => {
+    if (stopped || timer === undefined) return
+    clearTimeout(timer)
+    timer = undefined
+    attempt = 0
+    open()
+  }
+
+  window.addEventListener('offline', goOffline)
+  window.addEventListener('online', comeOnline)
   open()
 
   return () => {
     if (stopped) return
     stopped = true
+    window.removeEventListener('offline', goOffline)
+    window.removeEventListener('online', comeOnline)
     clearTimeout(timer)
     const current = socket
     socket = null
