@@ -80,11 +80,11 @@ describe('web app manifest', () => {
     expect(attr(linkWith('rel="manifest"'), 'href')).toBe('/manifest.webmanifest')
   })
 
-  it('names the app and starts it standalone from the root', () => {
+  it('names the app and starts it standalone on the console', () => {
     expect(manifest.name).toBe('Bar Praza')
     expect(manifest.short_name).toBe('Praza')
     expect(manifest.lang).toBe('es')
-    expect(manifest.start_url).toBe('/')
+    expect(manifest.start_url).toBe('/console')
     expect(manifest.scope).toBe('/')
     expect(manifest.display).toBe('standalone')
   })
