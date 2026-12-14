@@ -15,6 +15,7 @@ import { BlockFailure } from '../blocks'
 import type { StreamEvent } from '../console-stream'
 import { useResource } from '../use-resource'
 import { ConsoleBoard } from './ConsoleBoard'
+import { InstallHint } from './InstallHint'
 import {
   madridTime,
   moveCard,
@@ -188,6 +189,7 @@ export function ConsolePage() {
         <time className="ml-auto [font:var(--text-display-m)] tabular-nums">{madridTime(now)}</time>
       </header>
 
+      <InstallHint />
       {canShift && <ShiftControl refresh={shiftTick} />}
 
       {!online && (

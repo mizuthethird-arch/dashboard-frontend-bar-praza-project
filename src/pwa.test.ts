@@ -80,11 +80,11 @@ describe('web app manifest', () => {
     expect(attr(linkWith('rel="manifest"'), 'href')).toBe('/manifest.webmanifest')
   })
 
-  it('names the app and starts it standalone from the root', () => {
+  it('names the app and starts it standalone on the console', () => {
     expect(manifest.name).toBe('Bar Praza')
     expect(manifest.short_name).toBe('Praza')
     expect(manifest.lang).toBe('es')
-    expect(manifest.start_url).toBe('/')
+    expect(manifest.start_url).toBe('/console')
     expect(manifest.scope).toBe('/')
     expect(manifest.display).toBe('standalone')
   })
@@ -127,6 +127,15 @@ describe('navigation fallback', () => {
     expect(denylist).toContain('/\\/auth\\/magic/')
     expect(denylist).toContain('/\\/auth\\/reset/')
     expect(denylist).toContain('/\\/auth\\/google/')
+  })
+})
+
+describe('service worker', () => {
+  it('never answers an API call from its cache', () => {
+    const viteConfig = readFileSync(join(ROOT, 'vite.config.ts'), 'utf8')
+
+    expect(viteConfig).toMatch(/pathname\.includes\('\/api\/'\),\s*handler: 'NetworkOnly'/)
+    expect(viteConfig).toContain('navigateFallbackDenylist: [/\\/api\\//')
   })
 })
 
