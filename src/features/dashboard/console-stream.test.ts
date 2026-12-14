@@ -33,7 +33,15 @@ class FakeSocket {
 
 const SocketImpl = FakeSocket as unknown as typeof WebSocket
 
+const stops: (() => void)[] = []
+const track = (options: Parameters<typeof connectConsoleStream>[0]) => {
+  const stop = connectConsoleStream(options)
+  stops.push(stop)
+  return stop
+}
+
 afterEach(() => {
+  stops.splice(0).forEach((stop) => stop())
   vi.useRealTimers()
   FakeSocket.instances = []
 })
@@ -41,7 +49,7 @@ afterEach(() => {
 describe('the console stream', () => {
   it('passes the known events on and nothing else', () => {
     const received: StreamEvent[] = []
-    const stop = connectConsoleStream({
+    const stop = track({
       url: 'wss://example.test/api/v1/console/stream',
       onEvent: (event) => received.push(event),
       SocketImpl,
@@ -69,7 +77,7 @@ describe('the console stream', () => {
 
   it('ignores a message that is not JSON, and one that is hostile markup', () => {
     const received: StreamEvent[] = []
-    const stop = connectConsoleStream({
+    const stop = track({
       url: 'wss://example.test/s',
       onEvent: (event) => received.push(event),
       SocketImpl,
@@ -87,7 +95,7 @@ describe('the console stream', () => {
 
   it('does not hand the event payload to the page, only its name', () => {
     const received: unknown[] = []
-    const stop = connectConsoleStream({
+    const stop = track({
       url: 'wss://example.test/s',
       onEvent: (event) => received.push(event),
       SocketImpl,
@@ -101,7 +109,7 @@ describe('the console stream', () => {
 
   it('reconnects after a drop, waiting longer each time up to a cap', () => {
     vi.useFakeTimers()
-    const stop = connectConsoleStream({
+    const stop = track({
       url: 'wss://example.test/s',
       onEvent: () => {},
       SocketImpl,
@@ -123,7 +131,7 @@ describe('the console stream', () => {
 
   it('starts the back-off again once a connection is open', () => {
     vi.useFakeTimers()
-    const stop = connectConsoleStream({
+    const stop = track({
       url: 'wss://example.test/s',
       onEvent: () => {},
       SocketImpl,
@@ -142,7 +150,7 @@ describe('the console stream', () => {
   it('reopens with the time of the last message, so the server answers with a reload hint', () => {
     vi.useFakeTimers()
     const received: StreamEvent[] = []
-    const stop = connectConsoleStream({
+    const stop = track({
       url: 'wss://example.test/s',
       onEvent: (event) => received.push(event),
       SocketImpl,
@@ -164,7 +172,7 @@ describe('the console stream', () => {
   it('reopens with the time of the drop when no message came before it', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-09T11:00:00.000Z'))
-    const stop = connectConsoleStream({
+    const stop = track({
       url: 'wss://example.test/s',
       onEvent: () => {},
       SocketImpl,
@@ -179,7 +187,7 @@ describe('the console stream', () => {
 
   it('stops for good when stopped during a wait, even if the timer fires later', () => {
     vi.useFakeTimers()
-    const stop = connectConsoleStream({
+    const stop = track({
       url: 'wss://example.test/s',
       onEvent: () => {},
       SocketImpl,
@@ -193,7 +201,7 @@ describe('the console stream', () => {
   })
 
   it('a second stop does nothing and closes the socket once', () => {
-    const stop = connectConsoleStream({
+    const stop = track({
       url: 'wss://example.test/s',
       onEvent: () => {},
       SocketImpl,
@@ -220,7 +228,7 @@ describe('the stream address', () => {
 
   it('ignores a message that is valid JSON but not an object', () => {
     const received: StreamEvent[] = []
-    const stop = connectConsoleStream({
+    const stop = track({
       url: 'wss://example.test/s',
       onEvent: (event) => received.push(event),
       SocketImpl,
@@ -237,7 +245,7 @@ describe('the stream address', () => {
 describe('a message that is not text', () => {
   it('is ignored, with no event', () => {
     const received: StreamEvent[] = []
-    const stop = connectConsoleStream({
+    const stop = track({
       url: 'wss://example.test/s',
       onEvent: (event) => received.push(event),
       SocketImpl,
@@ -253,7 +261,7 @@ describe('a message that is not text', () => {
 describe('the console stream data and connection state', () => {
   it('passes the data of an event on', () => {
     const received: StreamEvent[] = []
-    connectConsoleStream({
+    track({
       url: 'wss://example.test/s',
       onEvent: (e) => received.push(e),
       SocketImpl,
@@ -267,7 +275,7 @@ describe('the console stream data and connection state', () => {
   it('tells when the socket opens and when it drops', () => {
     vi.useFakeTimers()
     const states: boolean[] = []
-    const stop = connectConsoleStream({
+    const stop = track({
       url: 'wss://example.test/s',
       onEvent: () => {},
       onStatus: (online) => states.push(online),
@@ -286,7 +294,7 @@ describe('the console stream data and connection state', () => {
 
 describe('the browser going offline and back online', () => {
   const open = (states: boolean[] = []) => {
-    const stop = connectConsoleStream({
+    const stop = track({
       url: 'wss://example.test/s',
       onEvent: () => {},
       onStatus: (online) => states.push(online),
