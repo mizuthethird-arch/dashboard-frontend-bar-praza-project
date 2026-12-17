@@ -228,8 +228,21 @@ describe('token references', () => {
   })
 })
 
+const LOGIN_VIEW_FILES = [
+  'LoginPage.tsx',
+  'AuthShell.tsx',
+  'LoginIcons.tsx',
+  'EmailSignIn.tsx',
+  'LinkSent.tsx',
+  'PasswordResetViews.tsx',
+  'MagicLinkSignIn.tsx',
+  'WaitingViews.tsx',
+  'TextField.tsx',
+]
+const loginViews = LOGIN_VIEW_FILES.map((name) => sources[`src/features/auth/${name}`]).join('\n')
+
 describe('responsive layout', () => {
-  const loginPage = sources['src/features/auth/LoginPage.tsx']
+  const loginPage = loginViews
 
   it('treats every width below 1280 as the mobile layout', () => {
     // The desktop layout may only start at xl (1280px). A md/sm/lg layout class
@@ -266,16 +279,16 @@ describe('view changes', () => {
 
   // A refusal is a toast over the form, not a view change, so it never slides the panel.
   it('tells a refusal in a toast that is not a view', () => {
-    expect(loginPage).toContain('data-toast')
-    expect(loginPage).toMatch(/role="alert"\s+data-toast/)
+    expect(loginViews).toContain('data-toast')
+    expect(loginViews).toMatch(/role="alert"\s+data-toast/)
     expect(sources['src/index.css']).toContain('@keyframes toast-in')
     expect(sources['src/index.css']).toContain('@keyframes toast-out')
   })
 
   // A refusal is a toast over the form, not a view change, so it never slides the panel.
   it('tells a refusal in a toast that is not a view', () => {
-    expect(loginPage).toContain('data-toast')
-    expect(loginPage).toMatch(/role="alert"\s+data-toast/)
+    expect(loginViews).toContain('data-toast')
+    expect(loginViews).toMatch(/role="alert"\s+data-toast/)
     expect(sources['src/index.css']).toContain('@keyframes toast-in')
     expect(sources['src/index.css']).toContain('@keyframes toast-out')
   })
