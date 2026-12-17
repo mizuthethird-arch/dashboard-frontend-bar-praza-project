@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, waitFor } from '@testing-library/react'
 import { useSignInElsewhere } from './useSignInElsewhere'
-import { AUTH_CHANNEL } from './cross-tab'
+import { AUTH_CHANNEL } from './auth-sync'
 import { heldMove, releaseHeld } from './auth-sync'
 
 const profile = (role: string) => ({

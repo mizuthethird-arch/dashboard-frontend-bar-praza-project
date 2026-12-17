@@ -5,7 +5,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { MagicLinkRoute } from './MagicLinkRoute'
 import { magicLinkLoader } from './magic-route'
-import { acknowledgeLogin, listenForLogin } from './cross-tab'
+import { acknowledgeLogin, listenForLogin } from './auth-sync'
 import { CONSOLE_ROUTE, DASHBOARD_ROUTE, LOGIN_ROUTE, MAGIC_LINK_ROUTE } from './routes'
 
 const json = (status: number, body?: unknown) =>

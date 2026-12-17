@@ -1,5 +1,4 @@
 import { readMe } from '../../shared/api/me'
-import { AUTH_CHANNEL } from './cross-tab'
 import { send } from '../../shared/api/http'
 import { homeFor } from './magic-route'
 import { LOGIN_ROUTE, PROTECTED_ROUTES } from './routes'
@@ -11,6 +10,11 @@ import { onSessionExpired } from '../../shared/api/session-expired'
  * answer. The message carries no token, no code and no profile, and a tab never acts on what a
  * message says beyond its name.
  */
+
+/** The one BroadcastChannel name every auth message of this browser travels on. */
+export const AUTH_CHANNEL = 'bp-auth'
+/** How long a tab that signed in waits for another tab to take the sign-in. */
+export const ACK_WAIT_MS = 500
 
 /** The storage key of the fallback for a browser without BroadcastChannel. It holds a name and a time. */
 export const AUTH_PING_KEY = 'bp-auth-ping'
@@ -358,4 +362,45 @@ export function startAuthSync(router: SyncRouter): () => void {
     window.removeEventListener('focus', onFocus)
     document.removeEventListener('visibilitychange', onVisible)
   }
+}
+
+type LoginMessage = { type: 'logged-in' } | { type: 'ack' }
+
+/**
+ * Says "logged in" after a magic link signs in a second tab. Resolves true when the waiting login
+ * tab answers within ACK_WAIT_MS, so this tab can stop; false when nobody answers.
+ */
+export function announceLogin(): Promise<boolean> {
+  const channel = openChannel()
+  if (!channel) return Promise.resolve(false)
+  return new Promise((resolve) => {
+    const finish = (acked: boolean) => {
+      clearTimeout(timer)
+      channel.close()
+      resolve(acked)
+    }
+    channel.onmessage = (event: MessageEvent<LoginMessage>) => {
+      if (event.data?.type === 'ack') finish(true)
+    }
+    const timer = setTimeout(() => finish(false), ACK_WAIT_MS)
+    channel.postMessage({ type: 'logged-in' } satisfies LoginMessage)
+  })
+}
+
+/** Calls onLogin when another tab says "logged in". Returns the stop. */
+export function listenForLogin(onLogin: () => void): () => void {
+  const channel = openChannel()
+  if (!channel) return () => {}
+  channel.onmessage = (event: MessageEvent<LoginMessage>) => {
+    if (event.data?.type === 'logged-in') onLogin()
+  }
+  return () => channel.close()
+}
+
+/** Answers the tab that signed in, once this tab has confirmed the session. */
+export function acknowledgeLogin(): void {
+  const channel = openChannel()
+  if (!channel) return
+  channel.postMessage({ type: 'ack' } satisfies LoginMessage)
+  channel.close()
 }

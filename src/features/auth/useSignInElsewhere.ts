@@ -9,7 +9,7 @@ import {
   latestTurns,
   RECHECK_MIN_MS,
 } from './auth-sync'
-import { acknowledgeLogin, listenForLogin } from './cross-tab'
+import { acknowledgeLogin, listenForLogin } from './auth-sync'
 import { LOGIN_ROUTE } from './routes'
 
 /**
