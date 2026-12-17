@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { acknowledgeLogin, announceLogin, listenForLogin } from './cross-tab'
+import { acknowledgeLogin, announceLogin, listenForLogin } from './auth-sync'
 
 afterEach(() => {
   vi.unstubAllGlobals()

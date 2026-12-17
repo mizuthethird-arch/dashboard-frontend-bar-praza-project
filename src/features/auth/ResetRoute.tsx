@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useLoaderData, useNavigate } from 'react-router'
 import { UNAVAILABLE_MESSAGE } from './api'
 import { announceAuthEvent } from './auth-sync'
-import { AuthShell, ArrowLeftIcon, TextField, Toast } from './LoginPage'
 import { PRIMARY_BUTTON, TEXT_ACTION } from './controls'
 import { NO_ACCESS_MESSAGE, SERVER_ERROR_MESSAGE } from './magic-link'
 import { RESET_RATE_LIMIT_MESSAGE, resetPassword, RESET_MIN_LENGTH } from './password-reset'
 import { LOGIN_ROUTE } from './routes'
+import { ArrowLeftIcon } from './LoginIcons'
+import { TextField } from './TextField'
+import { AuthShell, Toast } from './AuthShell'
 
 // How long the success screen stays before the visitor is sent to the sign-in.
 export const RESET_SUCCESS_MS = 2500

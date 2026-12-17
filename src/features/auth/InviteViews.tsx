@@ -1,6 +1,5 @@
 import type { RefObject } from 'react'
 import { SpinnerIcon } from './SpinnerIcon'
-import { FIELD, TextField } from './LoginPage'
 import { PRIMARY_BUTTON, TEXT_ACTION } from './controls'
 import {
   INVITE_MAX_DISPLAY_NAME_LENGTH,
@@ -11,6 +10,8 @@ import { formatInviteDay, formatInviteDayTime } from './invite-dates'
 import type { InviteDetails } from './invite-details'
 import { PinBoxes, PinKeypad } from './pin-keys'
 import { NO_ACCESS_MESSAGE } from './magic-link'
+import { FIELD } from './login-views-shared'
+import { TextField } from './TextField'
 
 export type HeadingRef = RefObject<HTMLHeadingElement | null>
 

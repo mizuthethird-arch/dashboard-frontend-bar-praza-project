@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { acknowledgeLogin, ACK_WAIT_MS, announceLogin, listenForLogin } from './cross-tab'
+import { acknowledgeLogin, ACK_WAIT_MS, announceLogin, listenForLogin } from './auth-sync'
 
 afterEach(() => {
   vi.useRealTimers()

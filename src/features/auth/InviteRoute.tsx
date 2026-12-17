@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLoaderData, useNavigate } from 'react-router'
 import { announceAuthEvent } from './auth-sync'
-import { AuthShell, Toast } from './LoginPage'
 import {
   ClosedStep,
   ExpiredStep,
@@ -27,6 +26,7 @@ import { PIN_LENGTH } from './pin-keys'
 import { usePinKeyboard } from './pin-keyboard'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from './routes'
 import { goSignedIn } from './sign-in-transition'
+import { AuthShell, Toast } from './AuthShell'
 
 /** How long the success screen stays before the visitor is sent to the dashboard. */
 export const INVITE_SUCCESS_MS = 2500

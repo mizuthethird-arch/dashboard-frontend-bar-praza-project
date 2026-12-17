@@ -1,6 +1,5 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { Toast } from '../auth/LoginPage'
 import { announceAuthEvent } from '../auth/auth-sync'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from '../auth/routes'
 import { endSession } from '../auth/session'
@@ -14,6 +13,7 @@ import { loadSidebarData } from './sidebar-data'
 import { useResource } from './use-resource'
 import type { Me } from './api/contracts'
 import type { Resource } from './use-resource'
+import { Toast } from '../auth/AuthShell'
 
 /**
  * The frame every signed-in page shares: the sidebar beside the content, or on the phone a bar

@@ -3,7 +3,7 @@ import { useLoaderData, useNavigate } from 'react-router'
 import { goSignedIn } from './sign-in-transition'
 import { UNAVAILABLE_MESSAGE } from './api'
 import { fetchSessionCheck } from './auth-sync'
-import { announceLogin } from './cross-tab'
+import { announceLogin } from './auth-sync'
 import { PRIMARY_BUTTON } from './controls'
 import { homeFor, isIosBrowser } from './magic-route'
 import {

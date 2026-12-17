@@ -1,5 +1,4 @@
 import { useContext, useEffect, useRef, useState } from 'react'
-import { Toast } from '../auth/LoginPage'
 import { DASHBOARD_ROUTE } from '../auth/routes'
 import { ApiError, type DashboardApi } from './api/client'
 import { DashboardServices } from './api/services'
@@ -15,6 +14,7 @@ import { useLiveResource } from './use-live-resource'
 import { useCompactLayout } from './use-compact'
 import type { Product } from './api/contracts'
 import type { StreamEvent } from './console-stream'
+import { Toast } from '../auth/AuthShell'
 
 /** The category the carta opens on, as the design shows it. */
 const DEFAULT_CATEGORY = 'raciones'
