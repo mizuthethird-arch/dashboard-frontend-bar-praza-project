@@ -47,7 +47,9 @@ describe('the image of an event', () => {
     await user.click(screen.getByRole('button', { name: 'Publicar' }))
     await screen.findByText('Evento publicado. Ya aparece en la agenda de la web.')
     const [post] = sentTo(fetcher, 'POST', '/api/v1/events')
-    expect(JSON.parse(String((post[1] as RequestInit).body))).toMatchObject({ image_url: IMAGE_URL })
+    expect(JSON.parse(String((post[1] as RequestInit).body))).toMatchObject({
+      image_url: IMAGE_URL,
+    })
   })
 
   it('blocks saving while the image uploads', async () => {
@@ -58,7 +60,9 @@ describe('the image of an event', () => {
     await openNewEvent()
     choose(picture())
     expect(await screen.findByText('Subiendo imagen…')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Guardar borrador' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Guardar borrador' }).hasAttribute('disabled')).toBe(
+      true,
+    )
     expect(screen.getByRole('button', { name: 'Publicar' }).hasAttribute('disabled')).toBe(true)
     finish(new Response(null, { status: 200 }))
     await screen.findByAltText('Imagen del evento')
@@ -97,18 +101,35 @@ describe('the image of an event', () => {
   it('ignores a cancelled file choice', async () => {
     const fetcher = stubContentApi()
     await openNewEvent()
-    fireEvent.change(screen.getByLabelText('Imagen del evento (opcional)'), { target: { files: [] } })
+    fireEvent.change(screen.getByLabelText('Imagen del evento (opcional)'), {
+      target: { files: [] },
+    })
     expect(sentTo(fetcher, 'POST', '/api/v1/media/uploads')).toHaveLength(0)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it.each([
-    ['the storage refuses the file', { [`PUT ${UPLOAD_URL}`]: () => new Response(null, { status: 403 }) }],
-    ['the storage cannot be reached', { [`PUT ${UPLOAD_URL}`]: () => Promise.reject(new Error('down')) }],
-    ['the upload is refused', { 'POST /api/v1/media/uploads': () => new Response(null, { status: 403 }) }],
+    [
+      'the storage refuses the file',
+      { [`PUT ${UPLOAD_URL}`]: () => new Response(null, { status: 403 }) },
+    ],
+    [
+      'the storage cannot be reached',
+      { [`PUT ${UPLOAD_URL}`]: () => Promise.reject(new Error('down')) },
+    ],
+    [
+      'the upload is refused',
+      { 'POST /api/v1/media/uploads': () => new Response(null, { status: 403 }) },
+    ],
     ['the ticket is not what the contract says', { 'POST /api/v1/media/uploads': json({}) }],
-    ['the confirmation fails', { 'POST /api/v1/media/uploads/m1/confirm': () => new Response(null, { status: 422 }) }],
-    ['the confirmation has no url', { 'POST /api/v1/media/uploads/m1/confirm': json({ id: 'm1' }) }],
+    [
+      'the confirmation fails',
+      { 'POST /api/v1/media/uploads/m1/confirm': () => new Response(null, { status: 422 }) },
+    ],
+    [
+      'the confirmation has no url',
+      { 'POST /api/v1/media/uploads/m1/confirm': json({ id: 'm1' }) },
+    ],
   ])('tells the owner when %s and keeps the form usable', async (_name, answers) => {
     stubContentApi(answers)
     await openNewEvent()
@@ -128,7 +149,9 @@ describe('the image of an event', () => {
     })
     const user = openPage(<AgendaPage />)
     await user.click(await screen.findByRole('button', { name: 'Editar Celta – Deportivo' }))
-    expect(screen.getByAltText('Imagen del evento').getAttribute('src')).toBe('https://cdn.test/cartel.jpg')
+    expect(screen.getByAltText('Imagen del evento').getAttribute('src')).toBe(
+      'https://cdn.test/cartel.jpg',
+    )
 
     choose(picture())
     await waitFor(() =>
@@ -138,7 +161,9 @@ describe('the image of an event', () => {
     await user.click(screen.getByRole('button', { name: 'Quitar imagen' }))
     expect(screen.queryByAltText('Imagen del evento')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Guardar borrador' }))
-    await waitFor(() => expect(sentTo(fetcher, 'PATCH', `/api/v1/events/${EVENT.id}`)).toHaveLength(1))
+    await waitFor(() =>
+      expect(sentTo(fetcher, 'PATCH', `/api/v1/events/${EVENT.id}`)).toHaveLength(1),
+    )
     const [patch] = sentTo(fetcher, 'PATCH', `/api/v1/events/${EVENT.id}`)
     expect(JSON.parse(String((patch[1] as RequestInit).body))).toMatchObject({ image_url: null })
   })

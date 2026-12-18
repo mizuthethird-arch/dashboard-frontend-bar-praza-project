@@ -147,7 +147,11 @@ export function imageProblem(file: File): string | null {
  */
 export async function uploadImage(file: File): Promise<string> {
   const ticket = await call('/media/uploads', 'POST', { content_type: file.type, bytes: file.size })
-  if (!isRecord(ticket) || typeof ticket.media_id !== 'string' || typeof ticket.upload_url !== 'string')
+  if (
+    !isRecord(ticket) ||
+    typeof ticket.media_id !== 'string' ||
+    typeof ticket.upload_url !== 'string'
+  )
     throw new ApiError('contract')
   const sent = await fetch(ticket.upload_url, {
     method: 'PUT',
@@ -156,7 +160,11 @@ export async function uploadImage(file: File): Promise<string> {
   }).catch(() => null)
   if (sent === null) throw new ApiError('network')
   if (!sent.ok) throw new ApiError('server')
-  const image = await call(`/media/uploads/${encodeURIComponent(ticket.media_id)}/confirm`, 'POST', {})
+  const image = await call(
+    `/media/uploads/${encodeURIComponent(ticket.media_id)}/confirm`,
+    'POST',
+    {},
+  )
   if (!isRecord(image) || typeof image.url !== 'string') throw new ApiError('contract')
   return image.url
 }

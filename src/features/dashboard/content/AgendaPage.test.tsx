@@ -103,11 +103,6 @@ describe('AgendaPage', () => {
       { Título: 'X', Empieza: '2026-12-05T21:00', 'Aforo (opcional)': '2.5' },
       'El aforo es un número entero mayor que cero.',
     ],
-    [
-      'an http image',
-      { Título: 'X', Empieza: '2026-12-05T21:00', 'Imagen (enlace https, opcional)': 'http://x' },
-      'La imagen tiene que ser un enlace https.',
-    ],
   ])('refuses %s before sending', async (_name, fields, words) => {
     const fetcher = stubContentApi()
     const user = openPage(<AgendaPage />)

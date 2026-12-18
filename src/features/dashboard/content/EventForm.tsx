@@ -189,7 +189,9 @@ export function EventForm({
         />
       </label>
       <div className={LABEL}>
-        {draft.image && <img src={draft.image} alt="Imagen del evento" className="h-32 w-auto object-cover" />}
+        {draft.image && (
+          <img src={draft.image} alt="Imagen del evento" className="h-32 w-auto object-cover" />
+        )}
         <label className={LABEL}>
           Imagen del evento (opcional)
           <input
@@ -244,7 +246,12 @@ export function EventForm({
         </p>
       )}
       <div className="flex flex-wrap gap-3">
-        <button type="button" disabled={saving || uploading} onClick={() => send('draft')} className={SECONDARY}>
+        <button
+          type="button"
+          disabled={saving || uploading}
+          onClick={() => send('draft')}
+          className={SECONDARY}
+        >
           Guardar borrador
         </button>
         {draft.publishAt && (
