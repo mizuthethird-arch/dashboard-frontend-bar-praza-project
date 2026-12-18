@@ -200,7 +200,7 @@ export function EventForm({
             className={INPUT}
           />
         </label>
-        {uploading && <p className="[font:var(--text-small)]">Subiendo imagen…</p>}
+        {uploading && <p className="[font:var(--text-small)]">Subiendo imagenâ€¦</p>}
         {draft.image && !uploading && (
           <button type="button" onClick={() => set({ image: '' })} className={SECONDARY}>
             Quitar imagen

@@ -136,7 +136,7 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024
 /** The reason the file cannot be uploaded: it has to be a JPEG, PNG or WebP of at most 8 MB. */
 export function imageProblem(file: File): string | null {
   if (!IMAGE_TYPES.includes(file.type) || file.size > MAX_IMAGE_BYTES) {
-    return 'La imagen tiene que ser JPEG, PNG o WebP de 8 MB como m·ximo.'
+    return 'La imagen tiene que ser JPEG, PNG o WebP de 8 MB como m√°ximo.'
   }
   return null
 }
