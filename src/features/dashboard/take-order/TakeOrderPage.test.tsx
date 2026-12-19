@@ -52,6 +52,20 @@ describe('open tickets', () => {
     expect(screen.getByText('Teléfono · Xan')).toBeTruthy()
   })
 
+  it('names a phone ticket without a name and a table that is no longer in use', async () => {
+    await openList({
+      'GET /api/v1/staff/orders': json({
+        tickets: [
+          { ...TICKET, table_id: 'gone' },
+          { ...PHONE_TICKET, customer_name: null },
+        ],
+      }),
+    })
+    const list = within(screen.getByRole('region', { name: 'Cuentas abiertas' }))
+    expect(list.getByText('Mesa')).toBeTruthy()
+    expect(list.getByText('Teléfono')).toBeTruthy()
+  })
+
   it('shows the failure and retries', async () => {
     let fail = true
     stubTakeOrderApi({
@@ -83,7 +97,10 @@ describe('a new ticket', () => {
     const { user, fetcher } = await openList()
     await user.click(screen.getByRole('button', { name: 'Mesa' }))
     const tables = within(screen.getByLabelText('Mesa')).getAllByRole('option')
-    expect(tables.map((option) => option.textContent)).toEqual(['Elige una mesa', 'Terraza · Mesa 4'])
+    expect(tables.map((option) => option.textContent)).toEqual([
+      'Elige una mesa',
+      'Terraza · Mesa 4',
+    ])
     await user.selectOptions(screen.getByLabelText('Mesa'), 'tb4')
     await user.click(screen.getByRole('button', { name: 'Abrir cuenta' }))
     expect(await screen.findByRole('region', { name: 'Cuenta #15' })).toBeTruthy()
@@ -163,7 +180,9 @@ describe('a ticket', () => {
   it('filters the menu by category and marks sold-out dishes', async () => {
     const { user, ticket } = await openTicket()
     expect(ticket.getByRole('button', { name: 'Añadir Croquetas · Ración' })).toBeTruthy()
-    const soldOut = ticket.getByRole('button', { name: 'Pulpo · Media, agotado' }) as HTMLButtonElement
+    const soldOut = ticket.getByRole('button', {
+      name: 'Pulpo · Media, agotado',
+    }) as HTMLButtonElement
     expect(soldOut.disabled).toBe(true)
     await user.click(ticket.getByRole('button', { name: 'Bebidas' }))
     expect(ticket.queryByRole('button', { name: 'Añadir Croquetas · Ración' })).toBeNull()
@@ -195,9 +214,15 @@ describe('a ticket', () => {
     })
     await user.click(ticket.getByRole('button', { name: 'Añadir Croquetas · Ración' }))
     expect(await ticket.findByText('Sin conexión. Inténtalo de nuevo.')).toBeTruthy()
-    expect(ticket.getByText('Croquetas · Ración')).toBeTruthy()
+    expect(
+      within(ticket.getByRole('list', { name: 'Líneas de la cuenta' })).getByText(
+        'Croquetas · Ración',
+      ),
+    ).toBeTruthy()
     await user.click(ticket.getByRole('button', { name: 'Añadir Croquetas · Ración' }))
-    await vi.waitFor(() => expect(calls(fetcher, 'POST', '/api/v1/orders/t1/items')).toHaveLength(2))
+    await vi.waitFor(() =>
+      expect(calls(fetcher, 'POST', '/api/v1/orders/t1/items')).toHaveLength(2),
+    )
     const [one, two] = calls(fetcher, 'POST', '/api/v1/orders/t1/items')
     expect(keyOf(one)).toBe(keyOf(two))
   })
@@ -225,8 +250,16 @@ describe('a ticket', () => {
   it('removes an unsent line with its version', async () => {
     const { user, fetcher, ticket } = await openTicket()
     await user.click(ticket.getByRole('button', { name: 'Quitar Croquetas · Ración' }))
-    await vi.waitFor(() => expect(ticket.queryByText('Croquetas · Ración')).toBeNull())
-    expect(bodyOf(calls(fetcher, 'DELETE', '/api/v1/orders/t1/items/l1')[0])).toEqual({ version: 1 })
+    await vi.waitFor(() =>
+      expect(
+        within(ticket.getByRole('list', { name: 'Líneas de la cuenta' })).queryByText(
+          'Croquetas · Ración',
+        ),
+      ).toBeNull(),
+    )
+    expect(bodyOf(calls(fetcher, 'DELETE', '/api/v1/orders/t1/items/l1')[0])).toEqual({
+      version: 1,
+    })
   })
 
   it('tells when another tablet changed the line first', async () => {
@@ -234,7 +267,9 @@ describe('a ticket', () => {
       'DELETE /api/v1/orders/t1/items/l1': refusal(409, 'stale_version'),
     })
     await user.click(ticket.getByRole('button', { name: 'Quitar Croquetas · Ración' }))
-    expect(await ticket.findByText('Otro dispositivo cambió esta línea. Se ha actualizado la cuenta.')).toBeTruthy()
+    expect(
+      await ticket.findByText('Otro dispositivo cambió esta línea. Se ha actualizado la cuenta.'),
+    ).toBeTruthy()
   })
 
   it('sends the new lines to the kitchen', async () => {
@@ -242,12 +277,16 @@ describe('a ticket', () => {
     await user.click(ticket.getByRole('button', { name: 'Enviar a cocina' }))
     expect(await ticket.findByText('En cocina')).toBeTruthy()
     expect(calls(fetcher, 'POST', '/api/v1/orders/t1/send-to-kitchen')).toHaveLength(1)
-    expect((ticket.getByRole('button', { name: 'Enviar a cocina' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(
+      (ticket.getByRole('button', { name: 'Enviar a cocina' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
   })
 
   it('does not offer the kitchen when every line is already sent', async () => {
     const { ticket } = await openTicket({}, 'Ver cuenta #13')
-    expect((ticket.getByRole('button', { name: 'Enviar a cocina' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(
+      (ticket.getByRole('button', { name: 'Enviar a cocina' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
   })
 
   it('says there is nothing new to send when the kitchen refuses', async () => {
@@ -284,12 +323,55 @@ describe('a ticket', () => {
   it('loads the menu failure with a retry', async () => {
     let fail = true
     const { user } = await openList({
-      'GET /api/v1/menu': () => (fail ? new Response(null, { status: 500 }) : json({ categories: [] })()),
+      'GET /api/v1/menu': () =>
+        fail ? new Response(null, { status: 500 }) : json({ categories: [] })(),
     })
     await user.click(screen.getByRole('button', { name: 'Ver cuenta #12' }))
     const retry = await screen.findByRole('button', { name: /reintentar/i })
     fail = false
     await user.click(retry)
     expect(await screen.findByText('La carta está vacía.')).toBeTruthy()
+  })
+
+  it('sends a closed session to sign-in when opening or changing a ticket', async () => {
+    const { user } = await openList({
+      'POST /api/v1/staff/orders': () => new Response(null, { status: 401 }),
+    })
+    await user.click(screen.getByRole('button', { name: 'Barra' }))
+    await user.click(screen.getByRole('button', { name: 'Abrir cuenta' }))
+    expect(await screen.findByText('Login page')).toBeTruthy()
+    cleanup()
+    const second = await openTicket({
+      'POST /api/v1/orders/t1/send-to-kitchen': () => new Response(null, { status: 401 }),
+    })
+    await second.user.click(second.ticket.getByRole('button', { name: 'Enviar a cocina' }))
+    expect(await screen.findByText('Login page')).toBeTruthy()
+  })
+
+  it('says a refusal it does not know in general words and keeps the same key', async () => {
+    const { user, fetcher, ticket } = await openTicket({
+      'POST /api/v1/orders/t1/items': refusal(409, 'conflict'),
+    })
+    await user.click(ticket.getByRole('button', { name: 'Añadir Croquetas · Ración' }))
+    expect(await ticket.findByText('No se pudo guardar. Inténtalo de nuevo.')).toBeTruthy()
+    await user.click(ticket.getByRole('button', { name: 'Añadir Croquetas · Ración' }))
+    await vi.waitFor(() =>
+      expect(calls(fetcher, 'POST', '/api/v1/orders/t1/items')).toHaveLength(2),
+    )
+    const [one, two] = calls(fetcher, 'POST', '/api/v1/orders/t1/items')
+    expect(keyOf(one)).toBe(keyOf(two))
+  })
+
+  it('shows the note of a line', async () => {
+    const withNote = { ...TICKET, lines: [{ ...TICKET.lines[0], note: 'sin sal' }] }
+    await openTicket({ 'GET /api/v1/staff/orders': json({ tickets: [withNote] }) })
+    expect(screen.getByText('sin sal')).toBeTruthy()
+  })
+
+  it('says a refusal of the open and keeps the form', async () => {
+    const { user } = await openList({ 'POST /api/v1/staff/orders': refusal(409, 'conflict') })
+    await user.click(screen.getByRole('button', { name: 'Barra' }))
+    await user.click(screen.getByRole('button', { name: 'Abrir cuenta' }))
+    expect(await screen.findByText('No se pudo guardar. Inténtalo de nuevo.')).toBeTruthy()
   })
 })

@@ -20,7 +20,7 @@ describe('take order api', () => {
     stubTakeOrderApi()
     expect(await loadTickets()).toHaveLength(2)
     expect((await loadMenu()).map((category) => category.slug)).toEqual(['raciones', 'bebidas'])
-    expect(await loadTables()).toEqual([{ id: 'tb4', label: 'Terraza · Mesa 4' }])
+    expect(await loadTables()).toEqual([{ id: 'tb4', label: 'Mesa 4', zone: 'Terraza' }])
     expect(MENU.categories).toHaveLength(2)
     expect(ZONES.zones).toHaveLength(1)
   })
@@ -32,6 +32,10 @@ describe('take order api', () => {
     await expect(loadTickets()).rejects.toMatchObject({ kind: 'contract' })
     stubTakeOrderApi({ 'GET /api/v1/menu': json({ categories: [{ slug: 1 }] }) })
     await expect(loadMenu()).rejects.toMatchObject({ kind: 'contract' })
+    stubTakeOrderApi({ 'GET /api/v1/staff/orders': () => new Response('null') })
+    await expect(loadTickets()).rejects.toMatchObject({ kind: 'contract' })
+    stubTakeOrderApi({ 'GET /api/v1/menu': () => new Response('null') })
+    await expect(loadMenu()).rejects.toMatchObject({ kind: 'contract' })
     stubTakeOrderApi({ 'GET /api/v1/staff/orders': () => new Response('<html>') })
     await expect(loadTickets()).rejects.toMatchObject({ kind: 'contract' })
     stubTakeOrderApi({ 'POST /api/v1/staff/orders': json({ nope: true }, 201) })
@@ -41,7 +45,9 @@ describe('take order api', () => {
   it('raises the error of a refused read or write', async () => {
     stubTakeOrderApi({ 'GET /api/v1/staff/orders': () => new Response(null, { status: 403 }) })
     await expect(loadTickets()).rejects.toMatchObject({ kind: 'forbidden' })
-    stubTakeOrderApi({ 'POST /api/v1/orders/t1/send-to-kitchen': () => new Response(null, { status: 500 }) })
+    stubTakeOrderApi({
+      'POST /api/v1/orders/t1/send-to-kitchen': () => new Response(null, { status: 500 }),
+    })
     await expect(sendToKitchen('t1')).rejects.toMatchObject({ kind: 'server' })
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
     await expect(loadMenu()).rejects.toMatchObject({ kind: 'network' })
@@ -55,9 +61,13 @@ describe('take order api', () => {
     expect(await addLines('t1', [{ variant_id: 'v', qty: 1 }], 'k')).toMatchObject({ kind: 'ok' })
     stubTakeOrderApi({ 'POST /api/v1/orders/t1/send-to-kitchen': refusal(409, 'nothing_to_send') })
     expect(await sendToKitchen('t1')).toEqual({ kind: 'refused', code: 'nothing_to_send' })
-    stubTakeOrderApi({ 'POST /api/v1/orders/t1/send-to-kitchen': () => new Response(null, { status: 404 }) })
+    stubTakeOrderApi({
+      'POST /api/v1/orders/t1/send-to-kitchen': () => new Response(null, { status: 404 }),
+    })
     expect(await sendToKitchen('t1')).toEqual({ kind: 'refused', code: 'not_found' })
-    stubTakeOrderApi({ 'POST /api/v1/orders/t1/send-to-kitchen': () => new Response('x', { status: 409 }) })
+    stubTakeOrderApi({
+      'POST /api/v1/orders/t1/send-to-kitchen': () => new Response('x', { status: 409 }),
+    })
     expect(await sendToKitchen('t1')).toEqual({ kind: 'refused', code: 'conflict' })
     expect(TICKET.id).toBe('t1')
   })

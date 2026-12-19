@@ -37,13 +37,39 @@ export const BAR_TICKET = {
   table_id: null,
   total_cents: 900,
   lines: [
-    line('l2', { name: 'Caña', qty: 1, line_cents: 300, sent_at: '2026-11-20T12:10:00.000Z', station: 'kitchen' }),
-    line('l3', { name: 'Pulpo', qty: 1, line_cents: 600, sent_at: '2026-11-20T12:10:00.000Z', served_at: '2026-11-20T12:15:00.000Z' }),
-    line('l4', { name: 'Tortilla', qty: 1, line_cents: 0, voided_at: '2026-11-20T12:12:00.000Z', sent_at: '2026-11-20T12:10:00.000Z' }),
+    line('l2', {
+      name: 'Caña',
+      qty: 1,
+      line_cents: 300,
+      sent_at: '2026-11-20T12:10:00.000Z',
+      station: 'kitchen',
+    }),
+    line('l3', {
+      name: 'Pulpo',
+      qty: 1,
+      line_cents: 600,
+      sent_at: '2026-11-20T12:10:00.000Z',
+      served_at: '2026-11-20T12:15:00.000Z',
+    }),
+    line('l4', {
+      name: 'Tortilla',
+      qty: 1,
+      line_cents: 0,
+      voided_at: '2026-11-20T12:12:00.000Z',
+      sent_at: '2026-11-20T12:10:00.000Z',
+    }),
   ],
 }
 
-export const PHONE_TICKET = { ...TICKET, id: 't3', number: '14', channel: 'phone', table_id: null, customer_name: 'Xan', lines: [] }
+export const PHONE_TICKET = {
+  ...TICKET,
+  id: 't3',
+  number: '14',
+  channel: 'phone',
+  table_id: null,
+  customer_name: 'Xan',
+  lines: [],
+}
 
 export const ZONES = {
   zones: [
@@ -58,7 +84,12 @@ export const ZONES = {
   ],
 }
 
-const item = (id: string, name: string, variants: { id: string; name: string; price_cents: number }[], available = true) => ({
+const item = (
+  id: string,
+  name: string,
+  variants: { id: string; name: string; price_cents: number }[],
+  available = true,
+) => ({
   id,
   name,
   description: null,
@@ -83,7 +114,11 @@ export const MENU = {
         item('p2', 'Pulpo', [{ id: 'v-pulpo', name: 'Media', price_cents: 900 }], false),
       ],
     },
-    { slug: 'bebidas', name: 'Bebidas', items: [item('p3', 'Caña', [{ id: 'v-cana', name: 'Caña', price_cents: 300 }])] },
+    {
+      slug: 'bebidas',
+      name: 'Bebidas',
+      items: [item('p3', 'Caña', [{ id: 'v-cana', name: 'Caña', price_cents: 300 }])],
+    },
   ],
 }
 
@@ -91,17 +126,33 @@ type Answer = () => Response | Promise<Response>
 
 /** Answers the take-order routes by "METHOD url". Returns the fetch mock so a test can read the calls. */
 export function stubTakeOrderApi(overrides: Record<string, Answer> = {}) {
-  const added = { ...TICKET, lines: [...TICKET.lines, line('l9', { name: 'Caña', qty: 1, line_cents: 300 })], total_cents: 1600 }
+  const added = {
+    ...TICKET,
+    lines: [...TICKET.lines, line('l9', { name: 'Caña', qty: 1, line_cents: 300 })],
+    total_cents: 1600,
+  }
   const answers: Record<string, Answer> = {
     'GET /api/v1/staff/orders': json({ tickets: [TICKET, BAR_TICKET] }),
     'GET /api/v1/tables': json(ZONES),
     'GET /api/v1/menu': json(MENU),
-    'POST /api/v1/staff/orders': json({ ...TICKET, id: 'tn', number: '15', lines: [], total_cents: 0 }, 201),
+    'POST /api/v1/staff/orders': json(
+      { ...TICKET, id: 'tn', number: '15', lines: [], total_cents: 0 },
+      201,
+    ),
     'POST /api/v1/orders/t1/items': json(added, 201),
     'POST /api/v1/orders/tn/items': json(added, 201),
     'DELETE /api/v1/orders/t1/items/l1': json({ ...TICKET, lines: [], total_cents: 0 }),
-    'POST /api/v1/orders/t1/send-to-kitchen': json({ ...TICKET, lines: [line('l1', { sent_at: '2026-11-20T12:20:00.000Z', station: 'kitchen' })] }),
-    'POST /api/v1/orders/t2/items/l2/served': json({ ...BAR_TICKET, lines: [{ ...BAR_TICKET.lines[0], served_at: '2026-11-20T12:30:00.000Z' }, ...BAR_TICKET.lines.slice(1)] }),
+    'POST /api/v1/orders/t1/send-to-kitchen': json({
+      ...TICKET,
+      lines: [line('l1', { sent_at: '2026-11-20T12:20:00.000Z', station: 'kitchen' })],
+    }),
+    'POST /api/v1/orders/t2/items/l2/served': json({
+      ...BAR_TICKET,
+      lines: [
+        { ...BAR_TICKET.lines[0], served_at: '2026-11-20T12:30:00.000Z' },
+        ...BAR_TICKET.lines.slice(1),
+      ],
+    }),
     ...overrides,
   }
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
