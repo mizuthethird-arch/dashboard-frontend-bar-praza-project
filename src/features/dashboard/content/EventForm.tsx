@@ -4,6 +4,9 @@ import {
   CATEGORIES,
   CATEGORY_LABELS,
   EMPTY_EVENT,
+  IMAGE_TYPES,
+  imageProblem,
+  uploadImage,
   type AgendaEvent,
   type Category,
   type EventInput,
@@ -51,9 +54,6 @@ function readDraft(draft: Draft, status: EventStatus): string | EventInput {
   if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1)) {
     return 'El aforo es un número entero mayor que cero.'
   }
-  if (draft.image && !draft.image.startsWith('https://')) {
-    return 'La imagen tiene que ser un enlace https.'
-  }
   return {
     title: draft.title.trim(),
     category: draft.category,
@@ -87,6 +87,7 @@ export function EventForm({
   const [draft, setDraft] = useState<Draft>(() => draftOf(event ?? EMPTY_EVENT))
   const [problem, setProblem] = useState('')
   const [confirming, setConfirming] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const set = (next: Partial<Draft>) => setDraft({ ...draft, ...next })
 
   const send = (status: EventStatus) => {
@@ -94,6 +95,20 @@ export function EventForm({
     if (typeof result === 'string') return setProblem(result)
     setProblem('')
     onSave(result)
+  }
+
+  const onImage = async (file: File | undefined) => {
+    if (file === undefined) return
+    const reason = imageProblem(file)
+    if (reason !== null) return setProblem(reason)
+    setProblem('')
+    setUploading(true)
+    try {
+      set({ image: await uploadImage(file) })
+    } catch {
+      setProblem('No se pudo subir la imagen. Prueba otra vez.')
+    }
+    setUploading(false)
   }
 
   return (
@@ -173,15 +188,27 @@ export function EventForm({
           className={`${INPUT} py-2`}
         />
       </label>
-      <label className={LABEL}>
-        Imagen (enlace https, opcional)
-        <input
-          value={draft.image}
-          maxLength={500}
-          onChange={(change) => set({ image: change.target.value })}
-          className={INPUT}
-        />
-      </label>
+      <div className={LABEL}>
+        {draft.image && (
+          <img src={draft.image} alt="Imagen del evento" className="h-32 w-auto object-cover" />
+        )}
+        <label className={LABEL}>
+          Imagen del evento (opcional)
+          <input
+            type="file"
+            accept={IMAGE_TYPES.join(',')}
+            disabled={uploading}
+            onChange={(change) => void onImage(change.target.files?.[0])}
+            className={INPUT}
+          />
+        </label>
+        {uploading && <p className="[font:var(--text-small)]">Subiendo imagen…</p>}
+        {draft.image && !uploading && (
+          <button type="button" onClick={() => set({ image: '' })} className={SECONDARY}>
+            Quitar imagen
+          </button>
+        )}
+      </div>
       <label className={CHECK}>
         <input
           type="checkbox"
@@ -219,13 +246,18 @@ export function EventForm({
         </p>
       )}
       <div className="flex flex-wrap gap-3">
-        <button type="button" disabled={saving} onClick={() => send('draft')} className={SECONDARY}>
+        <button
+          type="button"
+          disabled={saving || uploading}
+          onClick={() => send('draft')}
+          className={SECONDARY}
+        >
           Guardar borrador
         </button>
         {draft.publishAt && (
           <button
             type="button"
-            disabled={saving}
+            disabled={saving || uploading}
             onClick={() => send('scheduled')}
             className={SECONDARY}
           >
@@ -234,7 +266,7 @@ export function EventForm({
         )}
         <button
           type="button"
-          disabled={saving}
+          disabled={saving || uploading}
           onClick={() => send('published')}
           className={PRIMARY}
         >

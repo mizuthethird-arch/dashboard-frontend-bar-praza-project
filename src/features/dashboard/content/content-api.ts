@@ -130,6 +130,45 @@ function versionsOf(body: unknown): PageVersion[] {
   return rows as PageVersion[]
 }
 
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024
+
+/** The reason the file cannot be uploaded: it has to be a JPEG, PNG or WebP of at most 8 MB. */
+export function imageProblem(file: File): string | null {
+  if (!IMAGE_TYPES.includes(file.type) || file.size > MAX_IMAGE_BYTES) {
+    return 'La imagen tiene que ser JPEG, PNG o WebP de 8 MB como máximo.'
+  }
+  return null
+}
+
+/**
+ * Asks for a signed address, sends the file straight to the storage with it, confirms the upload
+ * and answers the public path of the image to use as the image of an event.
+ */
+export async function uploadImage(file: File): Promise<string> {
+  const ticket = await call('/media/uploads', 'POST', { content_type: file.type, bytes: file.size })
+  if (
+    !isRecord(ticket) ||
+    typeof ticket.media_id !== 'string' ||
+    typeof ticket.upload_url !== 'string'
+  )
+    throw new ApiError('contract')
+  const sent = await fetch(ticket.upload_url, {
+    method: 'PUT',
+    headers: { 'Content-Type': file.type },
+    body: file,
+  }).catch(() => null)
+  if (sent === null) throw new ApiError('network')
+  if (!sent.ok) throw new ApiError('server')
+  const image = await call(
+    `/media/uploads/${encodeURIComponent(ticket.media_id)}/confirm`,
+    'POST',
+    {},
+  )
+  if (!isRecord(image) || typeof image.url !== 'string') throw new ApiError('contract')
+  return image.url
+}
+
 /** Every event of the bar for the panel, the latest start first. */
 export async function loadEvents(): Promise<AgendaEvent[]> {
   const body = await call('/content/events')

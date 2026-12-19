@@ -84,6 +84,18 @@ export function stubContentApi(overrides: Record<string, Answer> = {}) {
     }),
     [`PATCH /api/v1/events/${EVENT.id}`]: json({ ...EVENT, title: 'Celta – Depor' }),
     [`DELETE /api/v1/events/${EVENT.id}`]: () => new Response(null, { status: 204 }),
+    'POST /api/v1/media/uploads': json({
+      media_id: 'm1',
+      upload_url: 'https://media.bp.localhost/bp-media/content/m1/original?sig=1',
+      expires_at: '2026-12-11T10:10:00.000Z',
+    }),
+    'PUT https://media.bp.localhost/bp-media/content/m1/original?sig=1': () =>
+      new Response(null, { status: 200 }),
+    'POST /api/v1/media/uploads/m1/confirm': json({
+      id: 'm1',
+      url: '/media/content/m1/1600.webp',
+      content_type: 'image/webp',
+    }),
     'GET /api/v1/content/pages/historia': json({ slug: 'historia', versions: VERSIONS }),
     'PUT /api/v1/pages/historia': json({ slug: 'historia', versions: VERSIONS }),
     'GET /api/v1/content/announcements': json({ items: [NOTICE, QUIET] }),
