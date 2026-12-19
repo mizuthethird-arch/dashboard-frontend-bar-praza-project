@@ -6,6 +6,8 @@ import { whenText } from '../bar/audit-format'
 import { Block, BlockFailure, Skeleton } from '../blocks'
 import { INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
 import { StaffShell } from '../StaffShell'
+import { Tabs } from '../payments/Tabs'
+import { DataRequestsTab } from './DataRequestsTab'
 import { useCompactLayout } from '../use-compact'
 import { useLiveResource } from '../use-live-resource'
 import { useResource } from '../use-resource'
@@ -157,6 +159,8 @@ export function CustomersPage() {
   const [q, setQ] = useState('')
   const [cursors, setCursors] = useState<(string | null)[]>([null])
   const [open, setOpen] = useState<string | null>(null)
+  const [tab, setTab] = useState<'customers' | 'requests'>('customers')
+  const canPrivacy = me.data?.permissions.includes('customers.privacy') ?? false
   const cursor = cursors[cursors.length - 1] ?? null
   const query = { kind, q, cursor }
   const list = useResource(() => loadCustomers(query), listPath(query))
@@ -180,72 +184,89 @@ export function CustomersPage() {
             Clientes
           </h1>
         </div>
-        <form onSubmit={search} className="flex flex-wrap items-end gap-3">
-          <label className={LABEL}>
-            Tipo
-            <select
-              value={kind}
-              onChange={(change) => {
-                setKind(change.target.value as CustomerKind | '')
-                setCursors([null])
-              }}
-              className={INPUT}
-            >
-              <option value="">Todos</option>
-              <option value="account">Con cuenta</option>
-              <option value="guest">Invitados</option>
-            </select>
-          </label>
-          <label className={`${LABEL} grow`}>
-            Buscar por nombre o últimos 3 dígitos
-            <input
-              value={typed}
-              maxLength={80}
-              onChange={(change) => setTyped(change.target.value)}
-              className={INPUT}
-            />
-          </label>
-          <button type="submit" className={PRIMARY}>
-            Buscar
-          </button>
-        </form>
-        {open && <CustomerDetailPanel id={open} onClose={() => setOpen(null)} />}
-        <Block id="clientes" title="Lista de clientes" busy={list.loading}>
-          {page ? (
-            page.items.length === 0 ? (
-              <div className="flex flex-col gap-1">
-                <p className="font-bold">{empty}</p>
-                <p className="[font:var(--text-small)]">
-                  Los invitados solo aparecen si dejaron teléfono o email al pedir.
-                </p>
+        {canPrivacy && (
+          <Tabs
+            label="Secciones de clientes"
+            value={tab}
+            options={[
+              { value: 'customers', label: 'Clientes' },
+              { value: 'requests', label: 'Solicitudes de datos' },
+            ]}
+            onChange={setTab}
+          />
+        )}
+        {tab === 'requests' && canPrivacy ? (
+          <DataRequestsTab />
+        ) : (
+          <>
+            <form onSubmit={search} className="flex flex-wrap items-end gap-3">
+              <label className={LABEL}>
+                Tipo
+                <select
+                  value={kind}
+                  onChange={(change) => {
+                    setKind(change.target.value as CustomerKind | '')
+                    setCursors([null])
+                  }}
+                  className={INPUT}
+                >
+                  <option value="">Todos</option>
+                  <option value="account">Con cuenta</option>
+                  <option value="guest">Invitados</option>
+                </select>
+              </label>
+              <label className={`${LABEL} grow`}>
+                Buscar por nombre o últimos 3 dígitos
+                <input
+                  value={typed}
+                  maxLength={80}
+                  onChange={(change) => setTyped(change.target.value)}
+                  className={INPUT}
+                />
+              </label>
+              <button type="submit" className={PRIMARY}>
+                Buscar
+              </button>
+            </form>
+            {open && <CustomerDetailPanel id={open} onClose={() => setOpen(null)} />}
+            <Block id="clientes" title="Lista de clientes" busy={list.loading}>
+              {page ? (
+                page.items.length === 0 ? (
+                  <div className="flex flex-col gap-1">
+                    <p className="font-bold">{empty}</p>
+                    <p className="[font:var(--text-small)]">
+                      Los invitados solo aparecen si dejaron teléfono o email al pedir.
+                    </p>
+                  </div>
+                ) : (
+                  <CustomerTable items={page.items} onOpen={setOpen} />
+                )
+              ) : list.error ? (
+                <BlockFailure error={list.error} forbidden={FORBIDDEN} onRetry={list.reload} />
+              ) : (
+                <Skeleton lines={4} />
+              )}
+              <div className="mt-4 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  disabled={cursors.length === 1}
+                  onClick={() => setCursors(cursors.slice(0, -1))}
+                  className={SECONDARY}
+                >
+                  Anterior
+                </button>
+                <button
+                  type="button"
+                  disabled={!page?.next_cursor}
+                  onClick={() => setCursors([...cursors, page?.next_cursor ?? null])}
+                  className={SECONDARY}
+                >
+                  Siguiente
+                </button>
               </div>
-            ) : (
-              <CustomerTable items={page.items} onOpen={setOpen} />
-            )
-          ) : list.error ? (
-            <BlockFailure error={list.error} forbidden={FORBIDDEN} onRetry={list.reload} />
-          ) : (
-            <Skeleton lines={4} />
-          )}
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button
-              type="button"
-              disabled={cursors.length === 1}
-              onClick={() => setCursors(cursors.slice(0, -1))}
-              className={SECONDARY}
-            >
-              Anterior
-            </button>
-            <button
-              type="button"
-              disabled={!page?.next_cursor}
-              onClick={() => setCursors([...cursors, page?.next_cursor ?? null])}
-              className={SECONDARY}
-            >
-              Siguiente
-            </button>
-          </div>
-        </Block>
+            </Block>
+          </>
+        )}
       </main>
     </StaffShell>
   )

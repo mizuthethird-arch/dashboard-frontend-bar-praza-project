@@ -20,7 +20,12 @@ export const ERASURE_REQUEST = {
   customer_name: null,
 }
 
-export const DONE_REQUEST = { ...ACCESS_REQUEST, id: 'r3', status: 'done', resolved_at: '2026-12-02T10:00:00.000Z' }
+export const DONE_REQUEST = {
+  ...ACCESS_REQUEST,
+  id: 'r3',
+  status: 'done',
+  resolved_at: '2026-12-02T10:00:00.000Z',
+}
 
 type Answer = () => Response | Promise<Response>
 
@@ -28,7 +33,9 @@ type Answer = () => Response | Promise<Response>
 export function stubDataRequestsApi(overrides: Record<string, Answer> = {}) {
   const answers: Record<string, Answer> = {
     'GET /api/v1/customers': json({ items: [], next_cursor: null }),
-    'GET /api/v1/data-requests': json({ requests: [ACCESS_REQUEST, ERASURE_REQUEST, DONE_REQUEST] }),
+    'GET /api/v1/data-requests': json({
+      requests: [ACCESS_REQUEST, ERASURE_REQUEST, DONE_REQUEST],
+    }),
     'PATCH /api/v1/data-requests/r1': json({ ...ACCESS_REQUEST, status: 'done' }),
     ...overrides,
   }

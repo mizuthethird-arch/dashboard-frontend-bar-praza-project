@@ -1,11 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { json } from '../../../test/bar-api'
-import {
-  ACCESS_REQUEST,
-  DONE_REQUEST,
-  stubDataRequestsApi,
-} from '../../../test/data-requests-api'
+import { ACCESS_REQUEST, DONE_REQUEST, stubDataRequestsApi } from '../../../test/data-requests-api'
 import { closeDataRequest, loadDataRequests } from './data-requests-api'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -70,6 +66,15 @@ describe('data requests api', () => {
     stubDataRequestsApi({ 'PATCH /api/v1/data-requests/r1': failure(403) })
     await expect(closeDataRequest('r1', 'done', '')).rejects.toMatchObject({ kind: 'forbidden' })
     stubDataRequestsApi({ 'PATCH /api/v1/data-requests/r1': json({ nope: true }) })
+    await expect(closeDataRequest('r1', 'done', '')).rejects.toMatchObject({ kind: 'contract' })
+  })
+
+  it('refuses an answer that is not JSON', async () => {
+    stubDataRequestsApi({
+      'GET /api/v1/data-requests': () => new Response('<html>', { status: 200 }),
+      'PATCH /api/v1/data-requests/r1': () => new Response('<html>', { status: 200 }),
+    })
+    await expect(loadDataRequests('')).rejects.toMatchObject({ kind: 'contract' })
     await expect(closeDataRequest('r1', 'done', '')).rejects.toMatchObject({ kind: 'contract' })
   })
 })
