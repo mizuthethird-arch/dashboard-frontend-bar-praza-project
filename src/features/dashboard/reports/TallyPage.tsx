@@ -9,6 +9,7 @@ import { useCompactLayout } from '../use-compact'
 import { useLiveResource } from '../use-live-resource'
 import { useResource } from '../use-resource'
 import { madridBusinessDate, shortDay } from './business-date'
+import { ReportsTabs } from './ReportsTabs'
 import { ExportCard } from './ExportCard'
 import { loadWeek, saveTally, type TallyDay } from './tally-api'
 
@@ -150,6 +151,7 @@ export function TallyPage() {
             Cierre y exportaciones
           </h1>
         </div>
+        <ReportsTabs current={REPORTS_CLOSE_ROUTE} />
         <ExportCard today={today} />
         <section
           aria-labelledby="recuento"

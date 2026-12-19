@@ -33,7 +33,11 @@ export const PREVIOUS_SUMMARY = {
 export const DAYS = {
   from: '2026-11-15',
   to: '2026-11-21',
-  days: [day('2026-11-15', 30, 20, 4), day('2026-11-16', 10, 5, null), day('2026-11-17', 0, 0, null)],
+  days: [
+    day('2026-11-15', 30, 20, 4),
+    day('2026-11-16', 10, 5, null),
+    day('2026-11-17', 0, 0, null),
+  ],
 }
 
 export const PREVIOUS_DAYS = {

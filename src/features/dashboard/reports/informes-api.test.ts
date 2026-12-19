@@ -49,9 +49,15 @@ describe('loadReport', () => {
   it('refuses answers that do not match the contract', async () => {
     const bad = [
       [CURRENT_SUMMARY, json({ orders: 'many' })],
-      ['/api/v1/reports/orders-by-day?from=2026-11-15&to=2026-11-21', json({ days: [{ total: 1 }] })],
+      [
+        '/api/v1/reports/orders-by-day?from=2026-11-15&to=2026-11-21',
+        json({ days: [{ total: 1 }] }),
+      ],
       ['/api/v1/reports/orders-by-day?from=2026-11-15&to=2026-11-21', json({})],
-      ['/api/v1/reports/top-products?from=2026-11-15&to=2026-11-21', json({ products: [{ qty: 1 }] })],
+      [
+        '/api/v1/reports/top-products?from=2026-11-15&to=2026-11-21',
+        json({ products: [{ qty: 1 }] }),
+      ],
       ['/api/v1/reports/peak-hours?from=2026-11-15&to=2026-11-21', json({ hours: [{ hour: 1 }] })],
       ['/api/v1/reports/peak-hours?from=2026-11-15&to=2026-11-21', () => new Response('null')],
     ] as const

@@ -15,6 +15,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+const eur = (cents: number) => euro(cents).replace(/\s/g, ' ')
 const card = (name: string) => within(screen.getByRole('region', { name }))
 const CURRENT = 'from=2026-11-15&to=2026-11-21'
 
@@ -37,9 +38,9 @@ describe('InformesPage', () => {
     await openReport()
     expect(card('Pedidos').getByText('251')).toBeTruthy()
     expect(card('Pedidos').getByText('+12 %')).toBeTruthy()
-    expect(card('Ventas').getByText(euro(SUMMARY.revenue_cents))).toBeTruthy()
+    expect(card('Ventas').getByText(eur(SUMMARY.revenue_cents))).toBeTruthy()
     expect(card('Ventas').getByText('+9 %')).toBeTruthy()
-    expect(card('Ticket medio').getByText('12,78 €')).toBeTruthy()
+    expect(card('Ticket medio').getByText(eur(1278))).toBeTruthy()
     expect(card('Ticket medio').getByText('−2 %')).toBeTruthy()
     expect(card('A tiempo').getByText('92 %')).toBeTruthy()
     expect(card('A tiempo').getByText('+3 pts · 19 retrasados')).toBeTruthy()
@@ -78,7 +79,9 @@ describe('InformesPage', () => {
   it('shows the rush hour and the late orders', async () => {
     await openReport()
     const hours = card('Horas punta')
-    expect(hours.getByText('21:00–22:00 concentra el 56 % de los pedidos y 11 de los 19 retrasos.')).toBeTruthy()
+    expect(
+      hours.getByText('21:00–22:00 concentra el 56 % de los pedidos y 11 de los 19 retrasos.'),
+    ).toBeTruthy()
     expect(hours.getByText('13')).toBeTruthy()
     expect(hours.queryByText('3')).toBeNull()
   })
@@ -102,10 +105,22 @@ describe('InformesPage', () => {
     expect(cancelled.getByText('+2')).toBeTruthy()
   })
 
+  it('shows no change in cancelled orders when they are the same', async () => {
+    await openReport({
+      [`/api/v1/reports/summary?${CURRENT}`]: json({ ...SUMMARY, cancelled: 4 }),
+    })
+    const table = within(screen.getByRole('table', { name: 'Comparar periodos' }))
+    expect(within(table.getByRole('row', { name: /Cancelados/ })).getByText('0')).toBeTruthy()
+  })
+
   it('links to the day close and to the exports', async () => {
     await openReport()
-    expect(screen.getByRole('link', { name: 'Cierre del día' }).getAttribute('href')).toBe('/informes/cierre')
-    expect(screen.getByRole('link', { name: 'Exportar' }).getAttribute('href')).toBe('/informes/cierre')
+    expect(screen.getByRole('link', { name: 'Cierre del día' }).getAttribute('href')).toBe(
+      '/informes/cierre',
+    )
+    expect(screen.getByRole('link', { name: 'Exportar' }).getAttribute('href')).toBe(
+      '/informes/cierre',
+    )
     expect(screen.getByRole('link', { name: 'Cierre y exportaciones' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Ventas' }).getAttribute('aria-current')).toBe('page')
   })
@@ -180,7 +195,9 @@ describe('InformesPage', () => {
   })
 
   it('sends a closed session to sign-in', async () => {
-    stubInformesApi({ [`/api/v1/reports/summary?${CURRENT}`]: () => new Response(null, { status: 401 }) })
+    stubInformesApi({
+      [`/api/v1/reports/summary?${CURRENT}`]: () => new Response(null, { status: 401 }),
+    })
     openPage(<InformesPage />)
     expect(await screen.findByText('Login page')).toBeTruthy()
   })

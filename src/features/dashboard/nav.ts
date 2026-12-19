@@ -13,6 +13,7 @@ import {
   HOURS_ROUTE,
   ORDERS_ROUTE,
   REPORTS_CLOSE_ROUTE,
+  REPORTS_ROUTE,
   ROLES_ROUTE,
   STOCK_ROUTE,
   TAKE_ORDER_ROUTE,
@@ -89,7 +90,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     section: 'El bar',
     label: 'Informes',
     group: 'main',
-    href: REPORTS_CLOSE_ROUTE,
+    href: REPORTS_ROUTE,
+    pages: [REPORTS_ROUTE, REPORTS_CLOSE_ROUTE],
     anyOf: ['reports.view'],
   },
   {
