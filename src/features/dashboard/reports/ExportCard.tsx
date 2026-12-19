@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
 import { lastWeek, thisMonth, type Period } from './business-date'
 import { requestExport, type ExportKind } from './export-api'
+import { periodText } from './period'
 
 const HEAD =
   'border-b-2 border-ink bg-paper-deep p-3 text-left [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase'
@@ -21,21 +22,6 @@ type Job = {
   period: Period
   status: 'busy' | 'ready' | 'failed'
   url?: string
-}
-
-const monthName = new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', month: 'short' })
-
-function dayMonth(date: string): { day: string; month: string } {
-  const at = new Date(`${date}T12:00:00Z`)
-  return { day: String(at.getUTCDate()), month: monthName.format(at).replace('.', '') }
-}
-
-/** A period as the table writes it: "1–9 dic" or "30 nov–6 dic". */
-function periodText(period: Period): string {
-  const from = dayMonth(period.from)
-  const to = dayMonth(period.to)
-  if (from.month === to.month) return `${from.day}–${to.day} ${to.month}`
-  return `${from.day} ${from.month}–${to.day} ${to.month}`
 }
 
 function JobRow({ job, onRetry }: { job: Job; onRetry: () => void }) {

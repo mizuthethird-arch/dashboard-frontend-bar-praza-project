@@ -61,7 +61,8 @@ export const ANNOUNCEMENTS_ROUTE = '/contenido/anuncios'
 // The customers who order at the bar, with masked phones. Signed-in only.
 export const CUSTOMERS_ROUTE = '/clientes'
 
-// Informes, Cierre y exportaciones: where the owner enters the WhatsApp count. Signed-in only.
+// Informes: the sales figures, and the day close with the exports and the WhatsApp count. Signed-in only.
+export const REPORTS_ROUTE = '/informes'
 export const REPORTS_CLOSE_ROUTE = '/informes/cierre'
 
 // The day's orders, the stock and the phone order screen of the sidebar. Signed-in only.
@@ -90,6 +91,7 @@ export const PROTECTED_ROUTES = [
   HISTORIA_ROUTE,
   ANNOUNCEMENTS_ROUTE,
   CUSTOMERS_ROUTE,
+  REPORTS_ROUTE,
   REPORTS_CLOSE_ROUTE,
   ORDERS_ROUTE,
   STOCK_ROUTE,

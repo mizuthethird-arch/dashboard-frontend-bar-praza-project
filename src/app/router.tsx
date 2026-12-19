@@ -25,6 +25,7 @@ import {
   STOCK_ROUTE,
   TAKE_ORDER_ROUTE,
   REPORTS_CLOSE_ROUTE,
+  REPORTS_ROUTE,
   ROLES_ROUTE,
   TEAM_ROUTE,
   INVITE_ROUTE,
@@ -58,6 +59,7 @@ import { AgendaPage } from '../features/dashboard/content/AgendaPage'
 import { AnnouncementsPage } from '../features/dashboard/content/AnnouncementsPage'
 import { HistoriaPage } from '../features/dashboard/content/HistoriaPage'
 import { CustomersPage } from '../features/dashboard/customers/CustomersPage'
+import { InformesPage } from '../features/dashboard/reports/InformesPage'
 import { TallyPage } from '../features/dashboard/reports/TallyPage'
 import { OrdersPage } from '../features/dashboard/orders/OrdersPage'
 import { StockPage } from '../features/dashboard/stock/StockPage'
@@ -85,6 +87,7 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [HISTORIA_ROUTE]: <HistoriaPage />,
   [ANNOUNCEMENTS_ROUTE]: <AnnouncementsPage />,
   [CUSTOMERS_ROUTE]: <CustomersPage />,
+  [REPORTS_ROUTE]: <InformesPage />,
   [REPORTS_CLOSE_ROUTE]: <TallyPage />,
   [ORDERS_ROUTE]: <OrdersPage />,
   [STOCK_ROUTE]: <StockPage />,
