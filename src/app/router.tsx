@@ -63,7 +63,7 @@ import { InformesPage } from '../features/dashboard/reports/InformesPage'
 import { TallyPage } from '../features/dashboard/reports/TallyPage'
 import { OrdersPage } from '../features/dashboard/orders/OrdersPage'
 import { StockPage } from '../features/dashboard/stock/StockPage'
-import { TakeOrderPage } from '../features/dashboard/sections/TakeOrderPage'
+import { TakeOrderPage } from '../features/dashboard/take-order/TakeOrderPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
 /**
