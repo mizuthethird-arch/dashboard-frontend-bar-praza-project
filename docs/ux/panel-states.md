@@ -1,0 +1,162 @@
+# Estados del panel: vacío, carga, error y sin acceso
+
+Una sola guía para que cada sección del panel diga lo mismo en los mismos casos. Los textos en castellano (es) son los que ya usa la vista; los marcados con * son la propuesta para cuando la vista no tiene texto propio. El gallego (gl) sigue el mismo tono corto y de tú.
+
+## Patrones
+
+Todas las secciones reutilizan los componentes de `src/features/dashboard/blocks.tsx`. No se inventan estados nuevos por vista.
+
+| Estado                   | Componente                                                                 | Cuándo                                                                   | Texto                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| Cargando                 | `Skeleton` dentro de un `Block` con `busy`                                 | Mientras llega la respuesta; la tarjeta mantiene su alto                 | Sin texto, oculto para lectores de pantalla                                           |
+| Error                    | `BlockFailure` con `Reintentar`                                            | La carga falla por red o servidor; las demás tarjetas siguen funcionando | es: No se pudo cargar. Inténtalo de nuevo. · gl: Non se puido cargar. Téntao de novo. |
+| Sesión caducada          | Redirección al inicio de sesión                                            | Un 401 en cualquier llamada                                              | es: La sesión ha caducado. · gl: A sesión caducou.                                    |
+| Sin acceso a una tarjeta | `BlockFailure` sin `Reintentar`                                            | Un 403 en una tarjeta                                                    | El texto de «Sin acceso» de cada sección                                              |
+| Sin acceso a la página   | `NoAccess`                                                                 | El rol no tiene el permiso que pide la página                            | es: Tu rol no puede abrir esta página. · gl: O teu rol non pode abrir esta páxina.    |
+| Vacío                    | Una frase corta dentro del `Block`, con el filtro o la búsqueda si los hay | La respuesta llega sin filas                                             | El texto de «Vacío» de cada sección                                                   |
+| Sin conexión al guardar  | Mensaje con `role="alert"` y el mismo botón para reintentar                | Falla la red al guardar                                                  | es: Sin conexión. Inténtalo de nuevo. · gl: Sen conexión. Téntao de novo.             |
+
+Reglas: el botón de reintentar repite la misma operación con la misma clave de idempotencia; un error nunca borra lo que la persona ya había escrito; los textos de error no repiten lo que dice el servidor.
+
+## Resumen
+
+| Estado     | es                                           | gl                                         |
+| ---------- | -------------------------------------------- | ------------------------------------------ |
+| Título     | Resumen                                      | Resumo                                     |
+| Vacío      | No hay pedidos ahora mismo.                  | Non hai pedidos agora mesmo.               |
+| Error      | No se pudo cargar. Inténtalo de nuevo.       | Non se puido cargar. Téntao de novo.       |
+| Sin acceso | No tienes permiso para ver los datos de hoy. | Non tes permiso para ver os datos de hoxe. |
+
+## Pedidos
+
+| Estado     | es                                      | gl                                   |
+| ---------- | --------------------------------------- | ------------------------------------ |
+| Título     | Pedidos                                 | Pedidos                              |
+| Vacío      | No hay pedidos ahora mismo.             | Non hai pedidos agora mesmo.         |
+| Error      | No se pudo cargar. Inténtalo de nuevo.  | Non se puido cargar. Téntao de novo. |
+| Sin acceso | No tienes permiso para ver los pedidos. | Non tes permiso para ver os pedidos. |
+
+## Carta y productos
+
+| Estado     | es                                     | gl                                   |
+| ---------- | -------------------------------------- | ------------------------------------ |
+| Título     | Carta y productos                      | Carta e produtos                     |
+| Vacío      | No hay platos con estos filtros.       | Non hai pratos con estes filtros.    |
+| Error      | No se pudo cargar. Inténtalo de nuevo. | Non se puido cargar. Téntao de novo. |
+| Sin acceso | No tienes permiso para ver la carta. * | Non tes permiso para ver a carta.    |
+
+## Stock
+
+| Estado     | es                                     | gl                                   |
+| ---------- | -------------------------------------- | ------------------------------------ |
+| Título     | Stock                                  | Stock                                |
+| Vacío      | Todavía no hay artículos.              | Aínda non hai artigos.               |
+| Error      | No se pudo cargar. Inténtalo de nuevo. | Non se puido cargar. Téntao de novo. |
+| Sin acceso | No tienes permiso para ver el stock.   | Non tes permiso para ver o stock.    |
+
+## Horario y pedidos
+
+| Estado     | es                                           | gl                                      |
+| ---------- | -------------------------------------------- | --------------------------------------- |
+| Título     | Horario y pedidos                            | Horario e pedidos                       |
+| Vacío      | Todavía no hay pausas.                       | Aínda non hai pausas.                   |
+| Error      | No se pudo cargar. Inténtalo de nuevo.       | Non se puido cargar. Téntao de novo.    |
+| Sin acceso | No tienes permiso para cambiar el horario. * | Non tes permiso para cambiar o horario. |
+
+## Clientes
+
+| Estado     | es                                       | gl                                    |
+| ---------- | ---------------------------------------- | ------------------------------------- |
+| Título     | Clientes                                 | Clientes                              |
+| Vacío      | Ningún cliente con estos filtros.        | Ningún cliente con estes filtros.     |
+| Error      | No se pudo cargar. Inténtalo de nuevo.   | Non se puido cargar. Téntao de novo.  |
+| Sin acceso | No tienes permiso para ver los clientes. | Non tes permiso para ver os clientes. |
+
+## Informes
+
+| Estado     | es                                       | gl                                    |
+| ---------- | ---------------------------------------- | ------------------------------------- |
+| Título     | Informes                                 | Informes                              |
+| Vacío      | Sin pedidos en este periodo.             | Sen pedidos neste período.            |
+| Error      | No se pudo cargar. Inténtalo de nuevo.   | Non se puido cargar. Téntao de novo.  |
+| Sin acceso | No tienes permiso para ver los informes. | Non tes permiso para ver os informes. |
+
+## Datos del bar
+
+| Estado     | es                                                  | gl                                            |
+| ---------- | --------------------------------------------------- | --------------------------------------------- |
+| Título     | Datos del bar                                       | Datos do bar                                  |
+| Vacío      | Todavía no hay cambios                              | Aínda non hai cambios                         |
+| Error      | No se pudo cargar. Inténtalo de nuevo.              | Non se puido cargar. Téntao de novo.          |
+| Sin acceso | No tienes permiso para cambiar los datos del bar. * | Non tes permiso para cambiar os datos do bar. |
+
+## Personal y ajustes
+
+| Estado     | es                                            | gl                                       |
+| ---------- | --------------------------------------------- | ---------------------------------------- |
+| Título     | Personal y ajustes                            | Persoal e axustes                        |
+| Vacío      | Todavía no hay dispositivos vinculados.       | Aínda non hai dispositivos vinculados.   |
+| Error      | No se pudo cargar. Inténtalo de nuevo.        | Non se puido cargar. Téntao de novo.     |
+| Sin acceso | No tienes permiso para gestionar el equipo. * | Non tes permiso para xestionar o equipo. |
+
+## Agenda
+
+| Estado     | es                                            | gl                                     |
+| ---------- | --------------------------------------------- | -------------------------------------- |
+| Título     | Agenda                                        | Axenda                                 |
+| Vacío      | No hay eventos con estos filtros.             | Non hai eventos con estes filtros.     |
+| Error      | No se pudo cargar. Inténtalo de nuevo.        | Non se puido cargar. Téntao de novo.   |
+| Sin acceso | No tienes permiso para editar el contenido. * | Non tes permiso para editar o contido. |
+
+## Página Historia
+
+| Estado     | es                                            | gl                                     |
+| ---------- | --------------------------------------------- | -------------------------------------- |
+| Título     | Página Historia                               | Páxina Historia                        |
+| Vacío      | Todavía no hay texto publicado. *             | Aínda non hai texto publicado.         |
+| Error      | No se pudo cargar. Inténtalo de nuevo.        | Non se puido cargar. Téntao de novo.   |
+| Sin acceso | No tienes permiso para editar el contenido. * | Non tes permiso para editar o contido. |
+
+## Anuncios
+
+| Estado     | es                                            | gl                                     |
+| ---------- | --------------------------------------------- | -------------------------------------- |
+| Título     | Anuncios                                      | Anuncios                               |
+| Vacío      | No hay anuncios. *                            | Non hai anuncios.                      |
+| Error      | No se pudo cargar. Inténtalo de nuevo.        | Non se puido cargar. Téntao de novo.   |
+| Sin acceso | No tienes permiso para editar el contenido. * | Non tes permiso para editar o contido. |
+
+## Consola en vivo
+
+| Estado     | es                                       | gl                                   |
+| ---------- | ---------------------------------------- | ------------------------------------ |
+| Título     | Consola en vivo                          | Consola en vivo                      |
+| Vacío      | No hay pedidos ahora mismo.              | Non hai pedidos agora mesmo.         |
+| Error      | No se pudo cargar. Inténtalo de nuevo.   | Non se puido cargar. Téntao de novo. |
+| Sin acceso | No tienes permiso para ver la consola. * | Non tes permiso para ver a consola.  |
+
+## Tomar pedido (móvil)
+
+| Estado     | es                                     | gl                                   |
+| ---------- | -------------------------------------- | ------------------------------------ |
+| Título     | Tomar pedido                           | Tomar pedido                         |
+| Vacío      | No hay cuentas abiertas.               | Non hai contas abertas.              |
+| Error      | No se pudo cargar. Inténtalo de nuevo. | Non se puido cargar. Téntao de novo. |
+| Sin acceso | No tienes permiso para tomar pedidos.  | Non tes permiso para tomar pedidos.  |
+
+## Confirmaciones
+
+Cada acción que no se puede deshacer pide confirmar en un diálogo con foco atrapado, `Escape` para cerrar y el botón de cancelar primero.
+
+| Acción                            | es                                               | gl                                            |
+| --------------------------------- | ------------------------------------------------ | --------------------------------------------- |
+| Cancelar un pedido                | Cancelar el pedido {número}                      | Cancelar o pedido {número}                    |
+| Desconectar un dispositivo        | ¿Desconectar «{nombre}»? Dejará de tener acceso. | ¿Desconectar «{nome}»? Deixará de ter acceso. |
+| Eliminar a una persona del equipo | ¿Eliminar a {nombre} del equipo?                 | ¿Eliminar a {nome} do equipo?                 |
+| Rechazar una solicitud de datos   | Rechazar la solicitud                            | Rexeitar a solicitude                         |
+| Eliminar un evento                | Eliminar evento                                  | Eliminar evento                               |
+| Eliminar un anuncio               | Eliminar anuncio                                 | Eliminar anuncio                              |
+
+## Revisión en tableta y móvil
+
+Al revisar cada vista en 1024 px y 390 px se comprueba: colores y tipografías solo de `src/styles/tokens.css`, objetivos táctiles de 44 px o más, y los cuatro estados de esta guía. Cada desviación se apunta como tarea.
