@@ -44,10 +44,9 @@ async function readJson(response: Response): Promise<unknown> {
   })
 }
 
-/** The GDPR requests of the venue, newest first, all or one status. */
-export async function loadDataRequests(status: RequestStatus | ''): Promise<DataRequest[]> {
-  const path = status ? `/api/v1/data-requests?status=${status}` : '/api/v1/data-requests'
-  const response = await call(path, { cache: 'no-store' })
+/** The GDPR requests of the venue, newest first. */
+export async function loadDataRequests(): Promise<DataRequest[]> {
+  const response = await call('/api/v1/data-requests', { cache: 'no-store' })
   if (!response.ok) throw errorForStatus(response.status)
   const body = await readJson(response)
   const requests = isRecord(body) ? body.requests : undefined

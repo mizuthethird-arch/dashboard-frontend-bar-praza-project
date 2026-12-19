@@ -4,7 +4,11 @@ import { cleanup, screen, within } from '@testing-library/react'
 import { json } from '../../../test/bar-api'
 import { openPage } from '../../../test/content-page-harness'
 import { stubCustomersApi } from '../../../test/customers-api'
-import { ACCESS_REQUEST, DONE_REQUEST, stubDataRequestsApi } from '../../../test/data-requests-api'
+import {
+  ACCESS_REQUEST,
+  OVERDUE_REQUEST,
+  stubDataRequestsApi,
+} from '../../../test/data-requests-api'
 import { CustomersPage } from './CustomersPage'
 
 afterEach(() => {
@@ -12,46 +16,72 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function openTab(permissions?: string[]) {
-  const user = openPage(<CustomersPage />, permissions)
+async function openTab() {
+  const user = openPage(<CustomersPage />)
   await user.click(await screen.findByRole('tab', { name: 'Solicitudes de datos' }))
   return user
 }
 
+const rows = () => screen.getAllByRole('row').length - 1
+
 describe('Solicitudes de datos', () => {
-  it('lists the requests with kind, customer, state and deadline', async () => {
+  it('lists the open requests first with kind, customer, state and deadline', async () => {
     stubDataRequestsApi()
     await openTab()
     const table = within(await screen.findByRole('table', { name: 'Solicitudes de datos' }))
-    expect(table.getAllByText('Acceso')).toHaveLength(2)
-    expect(table.getByText('Supresión')).toBeTruthy()
-    expect(table.getAllByText('Lucía')).toHaveLength(2)
+    expect(table.getByText('Acceso')).toBeTruthy()
+    expect(table.getByText('Borrado')).toBeTruthy()
+    expect(table.getByText('Lucía')).toBeTruthy()
     expect(table.getByText('Sin nombre')).toBeTruthy()
-    expect(table.getByText('Pendiente')).toBeTruthy()
+    expect(table.getAllByText('Recibida')).toHaveLength(2)
     expect(table.getByText('Esperando pedidos')).toBeTruthy()
-    expect(table.getByText('Atendida')).toBeTruthy()
+    expect(rows()).toBe(2)
   })
 
-  it('marks an overdue open request and not a closed one', async () => {
-    const late = { ...ACCESS_REQUEST, id: 'r9', due_at: '2020-01-01T00:00:00.000Z' }
+  it('filters with the segmented control and counts the open ones', async () => {
+    stubDataRequestsApi()
+    const user = await openTab()
+    const group = within(await screen.findByRole('group', { name: 'Estado' }))
+    expect(group.getByRole('button', { name: 'Pendientes (2)' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+    await user.click(group.getByRole('button', { name: 'Completadas' }))
+    expect(rows()).toBe(1)
+    expect(screen.getByText('Completada')).toBeTruthy()
+    await user.click(group.getByRole('button', { name: 'Todas' }))
+    expect(rows()).toBe(3)
+  })
+
+  it('warns about requests that expire in less than 15 days', async () => {
+    stubDataRequestsApi()
+    await openTab()
+    expect(await screen.findByText('1 solicitud vence en menos de 15 días.')).toBeTruthy()
+  })
+
+  it('warns in the plural and marks the days late of an overdue request', async () => {
     stubDataRequestsApi({
       'GET /api/v1/data-requests': json({
-        requests: [late, { ...DONE_REQUEST, due_at: '2020-01-01T00:00:00.000Z' }],
+        requests: [OVERDUE_REQUEST, { ...OVERDUE_REQUEST, id: 'r8' }],
       }),
     })
     await openTab()
-    expect(await screen.findAllByText('Vencida')).toHaveLength(1)
+    expect(await screen.findByText('2 solicitudes vencen en menos de 15 días.')).toBeTruthy()
+    expect(screen.getAllByText(/10 días de retraso/)).toHaveLength(2)
   })
 
-  it('filters by state', async () => {
-    const fetcher = stubDataRequestsApi({
-      'GET /api/v1/data-requests?status=done': json({ requests: [DONE_REQUEST] }),
-    })
-    const user = await openTab()
+  it('shows no warning and no delay when nothing is close', async () => {
+    stubDataRequestsApi({ 'GET /api/v1/data-requests': json({ requests: [ACCESS_REQUEST] }) })
+    await openTab()
     await screen.findByRole('table', { name: 'Solicitudes de datos' })
-    await user.selectOptions(screen.getByLabelText('Estado'), 'done')
-    await vi.waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(2))
-    expect(fetcher.mock.calls.map(([url]) => url)).toContain('/api/v1/data-requests?status=done')
+    expect(screen.queryByText(/vence/)).toBeNull()
+    expect(screen.queryByText(/de retraso/)).toBeNull()
+  })
+
+  it('explains the steps of a request', async () => {
+    stubDataRequestsApi()
+    await openTab()
+    const steps = within(await screen.findByRole('list', { name: 'Pasos de cada solicitud' }))
+    expect(steps.getAllByRole('listitem')).toHaveLength(4)
   })
 
   it('says when there are no requests', async () => {
@@ -83,16 +113,17 @@ describe('Solicitudes de datos', () => {
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ status: 'rejected' })
   })
 
-  it('offers only reject on an erasure that is not finished, and nothing on a closed request', async () => {
+  it('offers only reject on an erasure, and nothing on a closed request', async () => {
     stubDataRequestsApi()
-    await openTab()
+    const user = await openTab()
     await screen.findByRole('table', { name: 'Solicitudes de datos' })
     expect(screen.queryByRole('button', { name: 'Atender solicitud de Sin nombre' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Rechazar solicitud de Sin nombre' })).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: /solicitud de/ })).toHaveLength(3)
+    await user.click(screen.getByRole('button', { name: 'Completadas' }))
+    expect(screen.queryAllByRole('button', { name: /solicitud de/ })).toHaveLength(0)
   })
 
-  it('keeps the dialog open and says so when the request changed meanwhile', async () => {
+  it('tells the owner when the request changed meanwhile', async () => {
     stubDataRequestsApi({
       'PATCH /api/v1/data-requests/r1': () => new Response(null, { status: 409 }),
     })
@@ -117,18 +148,13 @@ describe('Solicitudes de datos', () => {
     ).toBeTruthy()
   })
 
-  it('closes the dialog with Volver', async () => {
-    stubDataRequestsApi()
+  it('closes the dialog with Volver and with Escape without sending', async () => {
+    const fetcher = stubDataRequestsApi()
     const user = await openTab()
     await user.click(await screen.findByRole('button', { name: 'Atender solicitud de Lucía' }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Volver' }))
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  })
-
-  it('closes the dialog with Escape and sends nothing', async () => {
-    const fetcher = stubDataRequestsApi()
-    const user = await openTab()
-    await user.click(await screen.findByRole('button', { name: 'Atender solicitud de Lucía' }))
+    await user.click(screen.getByRole('button', { name: 'Atender solicitud de Lucía' }))
     await user.keyboard('{Escape}')
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(fetcher.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false)

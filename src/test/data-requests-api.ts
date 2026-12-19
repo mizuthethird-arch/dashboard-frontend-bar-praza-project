@@ -1,13 +1,16 @@
 import { vi } from 'vitest'
 import { json } from './bar-api'
 
+const DAY = 86_400_000
+const inDays = (days: number) => new Date(Date.now() + days * DAY).toISOString()
+
 export const ACCESS_REQUEST = {
   id: 'r1',
   kind: 'access',
   status: 'pending',
   customer_name: 'Lucía',
-  requested_at: '2026-12-01T10:00:00.000Z',
-  due_at: '2027-01-01T10:00:00.000Z',
+  requested_at: inDays(-10),
+  due_at: inDays(20),
   resolved_at: null,
   note: null,
 }
@@ -18,7 +21,10 @@ export const ERASURE_REQUEST = {
   kind: 'erasure',
   status: 'waiting',
   customer_name: null,
+  due_at: inDays(5),
 }
+
+export const OVERDUE_REQUEST = { ...ACCESS_REQUEST, id: 'r9', due_at: inDays(-10) }
 
 export const DONE_REQUEST = {
   ...ACCESS_REQUEST,
