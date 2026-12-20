@@ -1,14 +1,20 @@
 type Chime = {
   /** Starts audio after a tap, as tablets require. Answers whether sound is now available. */
   unlock: () => Promise<boolean>
-  /** Plays the new-order sound. Answers false while audio is still locked. */
-  play: () => boolean
+  /** Plays the new-order sound, or the late-order one. Answers false while audio is still locked. */
+  play: (kind?: 'order' | 'late') => boolean
 }
 
-const NOTES = [880, 1320]
+const NOTES = { order: [880, 1320], late: [660, 660, 660] }
+const KEY = 'bp_console_sound'
 const NOTE_SECONDS = 0.18
 
-/** The short two-note sound the console plays for a new app order. */
+/** Whether this tablet had the console sound on, kept across reloads. */
+export const readSoundPreference = () => localStorage.getItem(KEY) === 'on'
+
+export const saveSoundPreference = (on: boolean) => localStorage.setItem(KEY, on ? 'on' : 'off')
+
+/** The short two-note sound the console plays for a new app order, and a three-note one for a late order. */
 export function createChime(): Chime {
   let context: AudioContext | undefined
 
@@ -20,10 +26,10 @@ export function createChime(): Chime {
       await context.resume()
       return true
     },
-    play: () => {
+    play: (kind = 'order') => {
       if (!context) return false
       const start = context.currentTime
-      NOTES.forEach((frequency, index) => {
+      NOTES[kind].forEach((frequency, index) => {
         const at = start + index * NOTE_SECONDS
         const oscillator = context!.createOscillator()
         const gain = context!.createGain()

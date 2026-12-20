@@ -77,6 +77,25 @@ describe('createChime', () => {
     expect(context?.oscillators.every((o) => o.started && o.stopped)).toBe(true)
   })
 
+  it('plays three notes for a late order', async () => {
+    let context: FakeContext | undefined
+    vi.stubGlobal(
+      'AudioContext',
+      class extends FakeContext {
+        constructor() {
+          super()
+          context = this as FakeContext
+        }
+      },
+    )
+    const chime = createChime()
+    await chime.unlock()
+
+    expect(chime.play('late')).toBe(true)
+
+    expect(context?.oscillators).toHaveLength(3)
+  })
+
   it('reports no sound on a browser without audio', async () => {
     vi.stubGlobal('AudioContext', undefined)
     const chime = createChime()

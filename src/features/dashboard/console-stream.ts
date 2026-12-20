@@ -14,6 +14,7 @@ export type StreamEvent = {
     | 'order.items_sent'
     | 'menu.availability'
     | 'venue.status'
+    | 'alert.raised'
     | 'resync'
   data?: unknown
 }
@@ -24,6 +25,7 @@ const EVENT_TYPES: readonly string[] = [
   'order.items_sent',
   'menu.availability',
   'venue.status',
+  'alert.raised',
   'resync',
 ]
 

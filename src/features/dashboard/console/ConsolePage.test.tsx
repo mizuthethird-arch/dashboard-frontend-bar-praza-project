@@ -147,6 +147,7 @@ class FakeAudio {
 
 beforeEach(() => {
   document.cookie = 'bp_csrf=token-1'
+  localStorage.clear()
   FakeAudio.plays = 0
   vi.stubGlobal('matchMedia', () => ({ matches: true }))
   vi.stubGlobal('AudioContext', FakeAudio)
@@ -405,7 +406,7 @@ describe('ConsolePage', () => {
     expect(FakeAudio.plays).toBe(0)
 
     await user.click(screen.getByRole('button', { name: 'Activar sonido' }))
-    expect(screen.getByRole('button', { name: 'Sonido activado' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sonido activo' })).toBeTruthy()
 
     act(() => stream.onEvent({ type: 'order.created', data: { sound_cue: true } }))
     expect(FakeAudio.plays).toBe(2)
@@ -413,6 +414,67 @@ describe('ConsolePage', () => {
     act(() => stream.onEvent({ type: 'order.created', data: { sound_cue: false } }))
     act(() => stream.onEvent({ type: 'order.created' }))
     expect(FakeAudio.plays).toBe(2)
+  })
+
+  it('keeps the sound on after a reload and unlocks the audio on the first tap', async () => {
+    localStorage.setItem('bp_console_sound', 'on')
+    stubApi({ 'GET /api/v1/console/orders': json(EMPTY) })
+    const { user } = openConsole()
+    await screen.findByText('No hay pedidos ahora mismo.')
+    expect(screen.getByRole('button', { name: 'Sonido activo' })).toBeTruthy()
+
+    act(() => stream.onEvent({ type: 'order.created', data: { sound_cue: true } }))
+    expect(FakeAudio.plays).toBe(0)
+
+    await user.click(screen.getByText('Consola'))
+    act(() => stream.onEvent({ type: 'order.created', data: { sound_cue: true } }))
+    expect(FakeAudio.plays).toBe(2)
+  })
+
+  it('mutes the console with the toggle and remembers it', async () => {
+    stubApi({ 'GET /api/v1/console/orders': json(EMPTY) })
+    const { user } = openConsole()
+    await user.click(await screen.findByRole('button', { name: 'Activar sonido' }))
+    expect(localStorage.getItem('bp_console_sound')).toBe('on')
+
+    await user.click(screen.getByRole('button', { name: 'Sonido activo' }))
+
+    expect(localStorage.getItem('bp_console_sound')).toBe('off')
+    act(() => stream.onEvent({ type: 'order.created', data: { sound_cue: true } }))
+    act(() => stream.onEvent({ type: 'alert.raised', data: { kind: 'late_order' } }))
+    expect(FakeAudio.plays).toBe(0)
+  })
+
+  it('plays a sound and reloads the board for a late order alert', async () => {
+    stubApi({ 'GET /api/v1/console/orders': [json(BOARD), json(BOARD)] })
+    const { user } = openConsole()
+    await screen.findByText('#44')
+    await user.click(screen.getByRole('button', { name: 'Activar sonido' }))
+
+    expect(within(column('Nuevos')).queryByText('Retrasado')).toBeNull()
+
+    act(() =>
+      stream.onEvent({ type: 'alert.raised', data: { kind: 'late_order', order_id: 'o44' } }),
+    )
+
+    await waitFor(() => expect(boardCalls()).toBe(2))
+    expect(within(column('Nuevos')).getByText('Retrasado')).toBeTruthy()
+    expect(FakeAudio.plays).toBe(3)
+  })
+
+  it('ignores an alert that is not about a late order', async () => {
+    stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
+    const { user } = openConsole()
+    await screen.findByText('#44')
+    await user.click(screen.getByRole('button', { name: 'Activar sonido' }))
+
+    act(() => stream.onEvent({ type: 'alert.raised', data: { kind: 'low_stock' } }))
+    act(() => stream.onEvent({ type: 'alert.raised' }))
+    act(() => stream.onEvent({ type: 'alert.raised', data: { kind: 'late_order' } }))
+
+    expect(FakeAudio.plays).toBe(0)
+    expect(within(column('Nuevos')).queryByText('Retrasado')).toBeNull()
+    expect(boardCalls()).toBe(1)
   })
 
   it('keeps the sound button when the tablet has no audio', async () => {

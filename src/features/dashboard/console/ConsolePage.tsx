@@ -19,6 +19,7 @@ import { InstallHint } from './InstallHint'
 import { PushToggle } from './PushToggle'
 import {
   madridTime,
+  markLate,
   moveCard,
   nextMove,
   orderNumber,
@@ -26,7 +27,7 @@ import {
   venuePause,
   type Pause,
 } from './console-board'
-import { createChime } from './sound'
+import { createChime, readSoundPreference, saveSoundPreference } from './sound'
 
 const FORBIDDEN = 'No tienes permiso para ver los pedidos.'
 const MINUTE_MS = 60_000
@@ -46,6 +47,13 @@ const RELOAD_ON: readonly string[] = [
 
 const soundCue = (data: unknown) =>
   typeof data === 'object' && data !== null && (data as { sound_cue?: unknown }).sound_cue === true
+
+/** The order id of a late_order alert, or undefined for any other alert. */
+function lateOrderId(data: unknown): string | undefined {
+  if (typeof data !== 'object' || data === null) return undefined
+  const { kind, order_id: orderId } = data as { kind?: unknown; order_id?: unknown }
+  return kind === 'late_order' && typeof orderId === 'string' ? orderId : undefined
+}
 
 const soldOutText = (count: number) =>
   count === 1 ? '1 producto agotado' : `${count} productos agotados`
@@ -77,7 +85,8 @@ export function ConsolePage() {
   const [soldOut, setSoldOut] = useState<string[]>([])
   const [notice, setNotice] = useState('')
   const [charging, setCharging] = useState<ConsoleCard | null>(null)
-  const [soundOn, setSoundOn] = useState(false)
+  const [lateIds, setLateIds] = useState<ReadonlySet<string>>(new Set())
+  const [soundOn, setSoundOn] = useState(readSoundPreference)
   const [shiftTick, setShiftTick] = useState(0)
   const [now, setNow] = useState(() => new Date())
   const [chime] = useState(createChime)
@@ -86,6 +95,12 @@ export function ConsolePage() {
   const onEvent = useEffectEvent((event: StreamEvent) => {
     if (RELOAD_ON.includes(event.type)) board.reload()
     if (event.type === 'order.created' && soundOn && soundCue(event.data)) chime.play()
+    const lateId = event.type === 'alert.raised' ? lateOrderId(event.data) : undefined
+    if (lateId !== undefined) {
+      setLateIds((current) => new Set(current).add(lateId))
+      board.reload()
+      if (soundOn) chime.play('late')
+    }
     if (event.type === 'menu.availability')
       setSoldOut((current) => soldOutChange(current, event.data))
     if (event.type === 'venue.status') {
@@ -101,6 +116,13 @@ export function ConsolePage() {
   })
 
   const reloadBoard = useEffectEvent(() => board.reload())
+
+  useEffect(() => {
+    if (!soundOn) return
+    const unlock = () => void chime.unlock()
+    window.addEventListener('pointerdown', unlock, { once: true })
+    return () => window.removeEventListener('pointerdown', unlock)
+  }, [soundOn, chime])
 
   useEffect(() => {
     if (!canView) return
@@ -146,17 +168,18 @@ export function ConsolePage() {
     }
   }
 
-  async function turnSoundOn() {
-    setSoundOn(await chime.unlock())
+  async function toggleSound() {
+    const next = soundOn ? false : await chime.unlock()
+    setSoundOn(next)
+    saveSoundPreference(next)
   }
 
   if (me.error?.kind === 'unauthorized' || board.error?.kind === 'unauthorized') {
     return <Navigate to={LOGIN_ROUTE} replace />
   }
 
-  const empty =
-    board.data &&
-    board.data.new.length + board.data.preparing.length + board.data.ready.length === 0
+  const shown = board.data && markLate(board.data, lateIds)
+  const empty = shown && shown.new.length + shown.preparing.length + shown.ready.length === 0
 
   return (
     <main className="flex min-h-dvh flex-col bg-paper font-body text-ink">
@@ -175,11 +198,11 @@ export function ConsolePage() {
         </span>
         <button
           type="button"
-          onClick={turnSoundOn}
+          onClick={() => void toggleSound()}
           aria-pressed={soundOn}
           className={`${HEADER_BUTTON} ${soundOn ? 'bg-paper-deep' : 'bg-naranja text-on-naranja'}`}
         >
-          {soundOn ? 'Sonido activado' : 'Activar sonido'}
+          {soundOn ? 'Sonido activo' : 'Activar sonido'}
         </button>
         {canView && <PushToggle />}
         <Link
@@ -217,7 +240,7 @@ export function ConsolePage() {
         <div className="p-4">
           <BlockFailure error={board.error} forbidden={FORBIDDEN} onRetry={board.reload} />
         </div>
-      ) : !board.data ? (
+      ) : !shown ? (
         <p className="p-4">Cargando…</p>
       ) : (
         <>
@@ -225,7 +248,7 @@ export function ConsolePage() {
             <p className="px-4 pt-4 [font:var(--text-body)]">No hay pedidos ahora mismo.</p>
           )}
           <ConsoleBoard
-            board={board.data}
+            board={shown}
             canMove={canMove}
             canCharge={canCharge}
             disabled={!online}

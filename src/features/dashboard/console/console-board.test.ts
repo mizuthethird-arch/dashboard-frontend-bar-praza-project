@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ConsoleBoard, ConsoleCard } from '../../../shared/api/console'
 import {
   channelLabel,
+  markLate,
   moveCard,
   nextMove,
   orderNumber,
@@ -92,6 +93,21 @@ describe('moveCard', () => {
     const before = board()
 
     expect(moveCard(before, 'nope', 'ready')).toEqual(before)
+  })
+})
+
+describe('markLate', () => {
+  it('flags only the new orders it is told about', () => {
+    const late = markLate(board(), new Set(['o1', 'o2']))
+
+    expect(late.new.map((c) => c.late)).toEqual([true])
+    expect(late.preparing.map((c) => c.late)).toEqual(board().preparing.map((c) => c.late))
+  })
+
+  it('gives back the same board when nothing is late', () => {
+    const before = board()
+
+    expect(markLate(before, new Set())).toBe(before)
   })
 })
 

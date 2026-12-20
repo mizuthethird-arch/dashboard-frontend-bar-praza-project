@@ -61,6 +61,7 @@ describe('the console stream', () => {
     socket.receive({ type: 'menu.availability' })
     socket.receive({ type: 'venue.status' })
     socket.receive({ type: 'order.items_sent' })
+    socket.receive({ type: 'alert.raised', data: { kind: 'late_order' } })
     socket.receive({ type: 'session.revoked' })
     socket.receive({ type: '__proto__' })
     socket.receive({ nothing: true })
@@ -71,6 +72,7 @@ describe('the console stream', () => {
       { type: 'menu.availability' },
       { type: 'venue.status' },
       { type: 'order.items_sent' },
+      { type: 'alert.raised', data: { kind: 'late_order' } },
     ])
     stop()
   })
