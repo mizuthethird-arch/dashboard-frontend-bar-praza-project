@@ -274,6 +274,18 @@ describe('live updates from the console stream', () => {
 
     expect(await screen.findByText('#45', undefined, { timeout: 2000 })).toBeTruthy()
   })
+
+  it('does not reload anything for a console alert', async () => {
+    const h = harness()
+    renderPage(h.services)
+    await screen.findByText('#44')
+
+    h.server.addOrder({ number: 46, customer_name: 'Rosa', status: 'new' })
+    act(() => h.emit({ type: 'alert.raised', data: { kind: 'late_order', order_id: 'o44' } }))
+    await new Promise((resolve) => setTimeout(resolve, 300))
+
+    expect(screen.queryByText('#46')).toBeNull()
+  })
 })
 
 describe('the states of each block', () => {

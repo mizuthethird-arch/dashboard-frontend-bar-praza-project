@@ -55,6 +55,15 @@ export function moveCard(board: ConsoleBoard, id: string, to: MoveTarget): Conso
   return next
 }
 
+/** The board with the new orders named in `lateIds` flagged late: the alert says so before the next reload does. */
+export function markLate(board: ConsoleBoard, lateIds: ReadonlySet<string>): ConsoleBoard {
+  if (lateIds.size === 0) return board
+  return {
+    ...board,
+    new: board.new.map((card) => (lateIds.has(card.id) ? { ...card, late: true } : card)),
+  }
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
