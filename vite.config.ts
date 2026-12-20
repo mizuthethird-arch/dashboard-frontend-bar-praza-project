@@ -20,6 +20,8 @@ const pwa = VitePWA({
   injectRegister: false,
   manifest: false,
   workbox: {
+    // Shows the pushes of notify (new order alerts, ready orders) and opens the console on a tap.
+    importScripts: ['push-sw.js'],
     // A magic or reset link carries its token: it is always fetched, never served from cache.
     navigateFallbackDenylist: [/\/api\//, /\/auth\/magic/, /\/auth\/reset/, /\/auth\/google/],
     // A worker never sees WebSocket traffic; the console socket path is under /api/ as well.

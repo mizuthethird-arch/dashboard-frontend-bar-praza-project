@@ -139,6 +139,18 @@ describe('service worker', () => {
   })
 })
 
+describe('push in the service worker', () => {
+  it('imports the push worker, which shows the notice and opens the console on a tap', () => {
+    const viteConfig = readFileSync(join(ROOT, 'vite.config.ts'), 'utf8')
+    const worker = readFileSync(join(ROOT, 'public/push-sw.js'), 'utf8')
+
+    expect(viteConfig).toContain("importScripts: ['push-sw.js']")
+    expect(worker).toContain("addEventListener('push'")
+    expect(worker).toContain("addEventListener('notificationclick'")
+    expect(existsSync(publicFile('/icons/icon-192.png'))).toBe(true)
+  })
+})
+
 describe('page head', () => {
   it('sets the browser toolbar colour for the day and the night theme', () => {
     const colours = tagsOf('meta')

@@ -16,6 +16,7 @@ import type { StreamEvent } from '../console-stream'
 import { useResource } from '../use-resource'
 import { ConsoleBoard } from './ConsoleBoard'
 import { InstallHint } from './InstallHint'
+import { PushToggle } from './PushToggle'
 import {
   madridTime,
   moveCard,
@@ -180,6 +181,7 @@ export function ConsolePage() {
         >
           {soundOn ? 'Sonido activado' : 'Activar sonido'}
         </button>
+        {canView && <PushToggle />}
         <Link
           to={SWITCH_ROUTE}
           className={`${CONTROL} max-w-xs border-[length:var(--line-hair)] border-ink`}
