@@ -30,6 +30,14 @@ const EVENT_TYPES: readonly string[] = [
 ]
 
 /** The wait before attempt `attempt` (counted from 0): doubles each time, up to a cap. */
+/** What to tell the owner about a low_rating alert, or undefined for any other event. */
+export function lowRatingText(event: StreamEvent): string | undefined {
+  if (event.type !== 'alert.raised' || typeof event.data !== 'object' || event.data === null) return
+  const { kind, number, rating } = event.data as Record<string, unknown>
+  if (kind !== 'low_rating' || typeof number !== 'number' || typeof rating !== 'number') return
+  return `El pedido #${number} ha recibido una valoración de ${rating} de 5.`
+}
+
 export function reconnectDelay(attempt: number): number {
   return Math.min(RECONNECT_BASE_MS * 2 ** attempt, RECONNECT_MAX_MS)
 }

@@ -477,6 +477,34 @@ describe('ConsolePage', () => {
     expect(boardCalls()).toBe(1)
   })
 
+  it('shows a notice for a low rating', async () => {
+    stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
+    openConsole()
+    await screen.findByText('#44')
+
+    act(() =>
+      stream.onEvent({ type: 'alert.raised', data: { kind: 'low_rating', number: 44, rating: 2 } }),
+    )
+
+    const notice = screen.getByText('El pedido #44 ha recibido una valoración de 2 de 5.')
+    expect(notice.closest('[role="status"]')).toBeTruthy()
+  })
+
+  it.each([
+    ['no number', { kind: 'low_rating', rating: 2 }],
+    ['no rating', { kind: 'low_rating', number: 44 }],
+    ['a number as text', { kind: 'low_rating', number: '44', rating: 2 }],
+    ['a rating as text', { kind: 'low_rating', number: 44, rating: '2' }],
+  ])('shows nothing for a low rating with %s', async (_name, data) => {
+    stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
+    openConsole()
+    await screen.findByText('#44')
+
+    act(() => stream.onEvent({ type: 'alert.raised', data }))
+
+    expect(screen.queryByText(/ha recibido una valoración/)).toBeNull()
+  })
+
   it('keeps the sound button when the tablet has no audio', async () => {
     vi.stubGlobal('AudioContext', undefined)
     stubApi({ 'GET /api/v1/console/orders': json(EMPTY) })
