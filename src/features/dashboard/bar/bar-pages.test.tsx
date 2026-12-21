@@ -185,11 +185,14 @@ describe('Pedidos, pagos y demo', () => {
     expect(sent(fetcher, 'PATCH')[0][1]?.body).toBe('{"demo_mode":true}')
   })
 
-  it('keeps online payment off and closed', async () => {
-    stubBarApi()
-    open(<BarOrdersPage />)
+  it('turns online payment on after the PIN', async () => {
+    const fetcher = stubBarApi()
+    const user = open(<BarOrdersPage />)
     const online = await screen.findByRole('switch', { name: 'Pago online' })
-    expect((online as HTMLButtonElement).disabled).toBe(true)
+    expect((online as HTMLButtonElement).disabled).toBe(false)
+    await user.click(online)
+    await typePin(user)
+    expect(sent(fetcher, 'PATCH')[0][1]?.body).toBe('{"online_payment_enabled":true}')
   })
 
   it('leaves the switch as it was when the PIN is cancelled or the save fails', async () => {

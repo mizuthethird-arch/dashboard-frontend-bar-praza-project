@@ -8,7 +8,7 @@ import { BarFrame } from './BarFrame'
 import { OwnerPinDialog } from './OwnerPinDialog'
 import { loadSettings, saveSettings, type Settings, type Toggle } from './venue'
 
-type Item = { key: Toggle; title: string; help: string; soon?: boolean }
+type Item = { key: Toggle; title: string; help: string }
 
 const PAYMENTS: readonly Item[] = [
   {
@@ -19,8 +19,7 @@ const PAYMENTS: readonly Item[] = [
   {
     key: 'online_payment_enabled',
     title: 'Pago online',
-    help: 'Todavía no disponible',
-    soon: true,
+    help: 'Tarjeta, Bizum o wallet al pedir en la web',
   },
   { key: 'console_sound', title: 'Sonido en la consola', help: 'Campana con cada pedido nuevo' },
   {
@@ -101,7 +100,7 @@ export function BarOrdersPage() {
       key={item.key}
       item={item}
       on={on}
-      disabled={saving || item.soon === true}
+      disabled={saving}
       onToggle={() => {
         setFailure('')
         setPending({ [item.key]: !on })
