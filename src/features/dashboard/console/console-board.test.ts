@@ -7,6 +7,7 @@ import {
   nextMove,
   orderNumber,
   pickupText,
+  printerWarning,
   soldOutChange,
   venuePause,
 } from './console-board'
@@ -145,5 +146,38 @@ describe('soldOutChange', () => {
   it('ignores broken data', () => {
     expect(soldOutChange(['p1'], null)).toEqual(['p1'])
     expect(soldOutChange(['p1'], { product_id: 2, is_available: true })).toEqual(['p1'])
+  })
+})
+
+describe('printerWarning', () => {
+  const failed = (data: object = {}) =>
+    printerWarning({ printer_name: 'Cocina', error: 'printer_offline', pending_jobs: 2, ...data })
+
+  it.each([
+    ['printer_offline', 'Impresora de cocina sin conexión · 2 comandas sin imprimir'],
+    ['bridge_offline', 'Impresora de cocina sin conexión · 2 comandas sin imprimir'],
+    ['paper_out', 'Impresora de cocina sin papel · 2 comandas sin imprimir'],
+    ['printer_error', 'Impresora de cocina con un fallo · 2 comandas sin imprimir'],
+    ['something_new', 'Impresora de cocina con un fallo · 2 comandas sin imprimir'],
+  ])('explains %s', (error, text) => {
+    expect(failed({ error })).toBe(text)
+  })
+
+  it('counts one order in singular', () => {
+    expect(failed({ pending_jobs: 1 })).toBe(
+      'Impresora de cocina sin conexión · 1 comanda sin imprimir',
+    )
+  })
+
+  it('leaves out what the event does not say', () => {
+    expect(failed({ printer_name: undefined })).toBe(
+      'Impresora sin conexión · 2 comandas sin imprimir',
+    )
+    expect(failed({ pending_jobs: undefined })).toBe('Impresora de cocina sin conexión')
+    expect(printerWarning({ error: 'paper_out' })).toBe('Impresora sin papel')
+  })
+
+  it.each([[undefined], [null], ['paper_out'], [{}], [{ error: 3 }]])('ignores %j', (data) => {
+    expect(printerWarning(data)).toBeUndefined()
   })
 })

@@ -84,6 +84,22 @@ export function soldOutChange(soldOut: string[], data: unknown): string[] {
   return data.is_available === false ? [...others, data.product_id] : others
 }
 
+const PRINT_FAULTS: Record<string, string> = {
+  paper_out: 'sin papel',
+  printer_offline: 'sin conexión',
+  bridge_offline: 'sin conexión',
+}
+
+/** What to tell the bar about a print.failed event, or undefined for data that breaks the contract. */
+export function printerWarning(data: unknown): string | undefined {
+  if (!isRecord(data) || typeof data.error !== 'string') return undefined
+  const { printer_name: name, pending_jobs: pending } = data
+  const printer = typeof name === 'string' ? `Impresora de ${name.toLowerCase()}` : 'Impresora'
+  const text = `${printer} ${PRINT_FAULTS[data.error] ?? 'con un fallo'}`
+  if (typeof pending !== 'number') return text
+  return `${text} · ${pending} ${pending === 1 ? 'comanda' : 'comandas'} sin imprimir`
+}
+
 export const inKitchen = (line: TicketLine) => line.sent_at !== null && line.voided_at === null
 
 /** The tickets with dishes in the kitchen, oldest first. */

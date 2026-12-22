@@ -45,6 +45,7 @@ function topicsFor(event: StreamEvent): Topic[] {
     case 'menu.availability':
       return ['products']
     case 'alert.raised':
+    case 'print.failed':
       return []
     case 'resync':
       return ['today', 'orders', 'status', 'products']
