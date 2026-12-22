@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { ApiError } from '../../shared/api/errors'
+import { DishModifiersCard } from './DishModifiersCard'
 import { DishThumb } from './DishThumb'
 import { RecipeCard } from './RecipeCard'
 import { CheckIcon, PlusIcon, WarningIcon } from './icons'
@@ -55,12 +56,14 @@ export function ProductForm({
   categories,
   onSaved,
   onCancel,
+  onManageModifiers,
 }: {
   initial: DishForm
   dishId: string | null
   categories: CartaCategory[]
   onSaved: () => void
   onCancel: () => void
+  onManageModifiers?: () => void
 }) {
   const [form, setForm] = useState<DishForm>(initial)
   const [photo, setPhoto] = useState<File | null>(null)
@@ -395,6 +398,7 @@ export function ProductForm({
               variants={initial.variants.map((row) => ({ id: row.id, name: row.name }))}
             />
           )}
+          {dishId !== null && <DishModifiersCard productId={dishId} onManage={onManageModifiers} />}
         </div>
 
         <section className={CARD} aria-labelledby="dish-allergens">

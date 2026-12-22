@@ -1,3 +1,4 @@
+import { ModifierNames } from '../../../shared/ModifierNames'
 import type { ConsoleCard } from '../../../shared/api/console'
 import { channelLabel, nextMove, orderNumber, pickupText } from './console-board'
 
@@ -63,6 +64,7 @@ export function OrderCard({
           {card.lines.map((line, index) => (
             <li key={index}>
               <span className="font-bold tabular-nums">{line.qty}×</span> <span>{line.name}</span>
+              <ModifierNames modifiers={line.modifiers} />
               {line.note && (
                 <p className="mt-1 border-[length:var(--line-hair)] border-dashed border-ink px-3 py-2 [font:var(--text-small)]">
                   {line.note}

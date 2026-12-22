@@ -1,7 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { json } from '../../../test/bar-api'
-import { MENU, refusal, stubTakeOrderApi, TICKET, ZONES } from '../../../test/take-order-api'
+import {
+  LUNCH,
+  MENU,
+  MENU_WITH_CHOICES,
+  RAXO,
+  refusal,
+  stubTakeOrderApi,
+  TICKET,
+  ZONES,
+} from '../../../test/take-order-api'
 import {
   addLines,
   loadMenu,
@@ -72,3 +81,66 @@ describe('take order api', () => {
     expect(TICKET.id).toBe('t1')
   })
 })
+
+describe('dishes with choices and combos', () => {
+  const MENU_URL = 'GET /api/v1/menu'
+
+  it('gives each dish its groups, and none from a service that does not know them', async () => {
+    stubTakeOrderApi({ [MENU_URL]: json(MENU_WITH_CHOICES) })
+    const dishes = (await loadMenu()).flatMap((category) => category.items)
+    expect(dishes.find((dish) => dish.id === 'p4')?.modifier_groups).toEqual(RAXO.modifier_groups)
+    expect(dishes.find((dish) => dish.id === 'p1')?.modifier_groups).toEqual([])
+  })
+
+  it('adds the combos as one more category, each course a group with one choice', async () => {
+    stubTakeOrderApi({ [MENU_URL]: json(MENU_WITH_CHOICES) })
+    const last = (await loadMenu()).at(-1)
+    expect(last).toMatchObject({ slug: 'menus', name: 'Menús y combos' })
+    expect(last?.items).toHaveLength(1)
+    const [lunch] = last?.items ?? []
+    expect(lunch).toMatchObject({
+      id: 'b1',
+      name: 'Menú del día',
+      is_available: true,
+      variants: [{ id: 'b1', name: 'Menú del día', price_cents: 1350 }],
+    })
+    expect(lunch?.modifier_groups).toMatchObject([
+      {
+        name: 'Primero',
+        min_choices: 1,
+        max_choices: 1,
+        modifiers: [
+          { id: 'o-caldo', name: 'Caldo', price_delta_cents: 0, is_available: true },
+          { id: 'o-pulpo', name: 'Pulpo', price_delta_cents: 300, is_available: false },
+        ],
+      },
+      { name: 'Segundo', min_choices: 1, max_choices: 1, modifiers: [{ id: 'o-raxo' }] },
+    ])
+  })
+
+  it('has no category for the combos when there are none', async () => {
+    stubTakeOrderApi({ [MENU_URL]: json({ ...MENU, bundles: [] }) })
+    expect((await loadMenu()).map((category) => category.slug)).toEqual(['raciones', 'bebidas'])
+  })
+
+  it.each([
+    ['groups that are not a list', { categories: [menuOf({ modifier_groups: 'x' })] }],
+    ['a group without options', { categories: [menuOf({ modifier_groups: [{ id: 'g' }] })] }],
+    ['combos that are not a list', { ...MENU, bundles: 'x' }],
+    ['a combo without courses', { ...MENU, bundles: [{ ...LUNCH, courses: null }] }],
+  ])('refuses a menu with %s', async (_name, menu) => {
+    stubTakeOrderApi({ [MENU_URL]: json(menu) })
+    await expect(loadMenu()).rejects.toMatchObject({ kind: 'contract' })
+  })
+
+  it('sends the chosen options as ids and never a price', async () => {
+    const fetcher = stubTakeOrderApi()
+    await addLines('t1', [{ variant_id: 'v-raxo', qty: 1, modifiers: ['m-dulce'] }], 'k')
+    const body = JSON.parse(String(fetcher.mock.calls.at(-1)?.[1]?.body))
+    expect(body).toEqual({ items: [{ variant_id: 'v-raxo', qty: 1, modifiers: ['m-dulce'] }] })
+  })
+})
+
+function menuOf(extra: object) {
+  return { slug: 'carnes', name: 'Carnes', items: [{ ...RAXO, ...extra }] }
+}

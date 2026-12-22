@@ -3,7 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, within } from '@testing-library/react'
 import { json } from '../../../test/bar-api'
 import { openPage } from '../../../test/content-page-harness'
-import { PHONE_TICKET, refusal, stubTakeOrderApi, TICKET } from '../../../test/take-order-api'
+import {
+  MENU_WITH_CHOICES,
+  PHONE_TICKET,
+  refusal,
+  stubTakeOrderApi,
+  TICKET,
+} from '../../../test/take-order-api'
 import { TakeOrderPage } from './TakeOrderPage'
 
 afterEach(() => {
@@ -186,15 +192,16 @@ describe('a ticket', () => {
     expect(soldOut.disabled).toBe(true)
     await user.click(ticket.getByRole('button', { name: 'Bebidas' }))
     expect(ticket.queryByRole('button', { name: 'Añadir Croquetas · Ración' })).toBeNull()
-    expect(ticket.getByRole('button', { name: 'Añadir Caña · Caña' })).toBeTruthy()
+    expect(ticket.getByRole('button', { name: 'Añadir Caña' })).toBeTruthy()
   })
 
   it('adds a dish with its note and a key, and shows the new total', async () => {
     const { user, fetcher, ticket } = await openTicket()
     await user.click(ticket.getByRole('button', { name: 'Bebidas' }))
     await user.type(ticket.getByLabelText('Nota para cocina'), 'sin hielo')
-    await user.click(ticket.getByRole('button', { name: 'Añadir Caña · Caña' }))
-    expect(await ticket.findByText('Caña')).toBeTruthy()
+    await user.click(ticket.getByRole('button', { name: 'Añadir Caña' }))
+    const lines = within(ticket.getByRole('list', { name: 'Líneas de la cuenta' }))
+    expect(await lines.findByText('Caña')).toBeTruthy()
     const call = calls(fetcher, 'POST', '/api/v1/orders/t1/items')[0]
     expect(bodyOf(call)).toEqual({ items: [{ variant_id: 'v-cana', qty: 1, note: 'sin hielo' }] })
     expect(keyOf(call)).toBeTruthy()
@@ -373,5 +380,140 @@ describe('a ticket', () => {
     await user.click(screen.getByRole('button', { name: 'Barra' }))
     await user.click(screen.getByRole('button', { name: 'Abrir cuenta' }))
     expect(await screen.findByText('No se pudo guardar. Inténtalo de nuevo.')).toBeTruthy()
+  })
+})
+
+describe('a dish with choices', () => {
+  const ITEMS = '/api/v1/orders/t1/items'
+  const RAXO = 'Raxo · Ración'
+
+  async function openChoices(category: string, label: string, overrides = {}) {
+    const opened = await openTicket({
+      'GET /api/v1/menu': json(MENU_WITH_CHOICES),
+      ...overrides,
+    })
+    const { user, ticket } = opened
+    await user.click(await ticket.findByRole('button', { name: category }))
+    await user.click(ticket.getByRole('button', { name: `Añadir ${label}` }))
+    const choices = within(await ticket.findByRole('region', { name: `Elige: ${label}` }))
+    const addButton = () =>
+      choices.getByRole('button', { name: 'Añadir a la cuenta' }) as HTMLButtonElement
+    const option = (name: RegExp) => choices.getByLabelText(name) as HTMLInputElement
+    return { ...opened, choices, addButton, option }
+  }
+
+  const closed = (label = RAXO) =>
+    screen.queryByRole('region', { name: `Elige: ${label}` }) === null
+
+  it('asks for the choices and sends nothing until they are made', async () => {
+    const { user, fetcher, choices, addButton, option } = await openChoices('Carnes', RAXO)
+    expect(choices.getByRole('group', { name: /^Salsa/ })).toBeTruthy()
+    expect(option(/^Dulce/).type).toBe('radio')
+    expect(option(/^Queso/).type).toBe('checkbox')
+    expect(choices.getByText(/\+1,50\s€/)).toBeTruthy()
+    expect(addButton().disabled).toBe(true)
+    await user.click(option(/^Dulce/))
+    expect(addButton().disabled).toBe(false)
+    expect(calls(fetcher, 'POST', ITEMS)).toHaveLength(0)
+  })
+
+  it('adds the dish with the ids of its choices and the note, and closes', async () => {
+    const { user, fetcher, ticket, addButton, option } = await openChoices('Carnes', RAXO)
+    await user.type(ticket.getByLabelText('Nota para cocina'), 'sin sal')
+    await user.click(option(/^Dulce/))
+    await user.click(option(/^Picante/))
+    await user.click(option(/^Queso/))
+    await user.click(addButton())
+    await vi.waitFor(() => expect(closed()).toBe(true))
+    expect(bodyOf(calls(fetcher, 'POST', ITEMS)[0])).toEqual({
+      items: [
+        { variant_id: 'v-raxo', qty: 1, note: 'sin sal', modifiers: ['m-picante', 'm-queso'] },
+      ],
+    })
+  })
+
+  it('blocks the other options at the maximum and frees them again', async () => {
+    const { user, option } = await openChoices('Carnes', RAXO)
+    await user.click(option(/^Queso/))
+    await user.click(option(/^Bacon/))
+    expect(option(/^Huevo/).disabled).toBe(true)
+    expect(option(/^Queso/).disabled).toBe(false)
+    await user.click(option(/^Queso/))
+    expect(option(/^Huevo/).disabled).toBe(false)
+  })
+
+  it('closes without sending on Cancelar', async () => {
+    const { user, fetcher, choices } = await openChoices('Carnes', RAXO)
+    await user.click(choices.getByRole('button', { name: 'Cancelar' }))
+    expect(closed()).toBe(true)
+    expect(calls(fetcher, 'POST', ITEMS)).toHaveLength(0)
+  })
+
+  it('adds a combo by its id, with one option of each course and no sold-out one', async () => {
+    const label = 'Menú del día'
+    const { user, fetcher, addButton, option } = await openChoices('Menús y combos', label)
+    expect(option(/^Pulpo/).disabled).toBe(true)
+    await user.click(option(/^Caldo/))
+    expect(addButton().disabled).toBe(true)
+    await user.click(option(/^Raxo/))
+    await user.click(addButton())
+    await vi.waitFor(() => expect(closed(label)).toBe(true))
+    expect(bodyOf(calls(fetcher, 'POST', ITEMS)[0])).toEqual({
+      items: [{ variant_id: 'b1', qty: 1, modifiers: ['o-caldo', 'o-raxo'] }],
+    })
+  })
+
+  it('retries the same choices with the same key and other choices with a new one', async () => {
+    const { user, fetcher, ticket, addButton, option } = await openChoices('Carnes', RAXO, {
+      [`POST ${ITEMS}`]: () => {
+        throw new TypeError('offline')
+      },
+    })
+    await user.click(option(/^Dulce/))
+    await user.click(addButton())
+    expect(await ticket.findByText('Sin conexión. Inténtalo de nuevo.')).toBeTruthy()
+    await user.click(addButton())
+    await vi.waitFor(() => expect(calls(fetcher, 'POST', ITEMS)).toHaveLength(2))
+    await vi.waitFor(() => expect(addButton().disabled).toBe(false))
+    await user.click(option(/^Picante/))
+    await user.click(addButton())
+    await vi.waitFor(() => expect(calls(fetcher, 'POST', ITEMS)).toHaveLength(3))
+    const [one, two, three] = calls(fetcher, 'POST', ITEMS).map(keyOf)
+    expect(one).toBe(two)
+    expect(three).not.toBe(one)
+  })
+
+  it('sends once when the button is pressed twice', async () => {
+    const { user, fetcher, addButton, option } = await openChoices('Carnes', RAXO, {
+      [`POST ${ITEMS}`]: () => new Promise<Response>(() => {}),
+    })
+    await user.click(option(/^Dulce/))
+    await user.dblClick(addButton())
+    expect(calls(fetcher, 'POST', ITEMS)).toHaveLength(1)
+  })
+
+  it.each([
+    ['modifier_unavailable', 'Una opción elegida ya no está disponible.', 2],
+    ['modifier_choices', 'Revisa las opciones elegidas de ese plato.', 2],
+    ['bundle_not_served', 'Ese menú no se sirve a esta hora.', 1],
+  ])('explains %s and reads the menu again when it is old', async (code, text, reads) => {
+    const { user, fetcher, ticket, addButton, option } = await openChoices('Carnes', RAXO, {
+      [`POST ${ITEMS}`]: refusal(409, code),
+    })
+    await user.click(option(/^Dulce/))
+    await user.click(addButton())
+    expect(await ticket.findByText(text)).toBeTruthy()
+    await vi.waitFor(() => expect(calls(fetcher, 'GET', '/api/v1/menu')).toHaveLength(reads))
+  })
+
+  it('shows the choices of a line before its note', async () => {
+    const line = { ...TICKET.lines[0], note: 'sin sal', modifiers: [{ name: 'Dulce' }] }
+    const { ticket } = await openTicket({
+      'GET /api/v1/staff/orders': json({ tickets: [{ ...TICKET, lines: [line] }] }),
+    })
+    const choice = ticket.getByText('+ Dulce')
+    expect(choice.compareDocumentPosition(ticket.getByText('sin sal'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
   })
 })

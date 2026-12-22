@@ -31,6 +31,7 @@ export type OrderLine = {
   unit_price_cents: number
   line_cents: number
   note: string | null
+  modifiers?: { name: string }[]
 }
 
 export type OrderDetail = {

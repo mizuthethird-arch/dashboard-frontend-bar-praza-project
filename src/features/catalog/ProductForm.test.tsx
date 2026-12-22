@@ -12,12 +12,18 @@ vi.mock('./RecipeCard', () => ({
     <p>{`receta ${props.productId} ${props.productName} ${JSON.stringify(props.variants)}`}</p>
   ),
 }))
+vi.mock('./DishModifiersCard', () => ({
+  DishModifiersCard: (props: { productId: string; onManage?: () => void }) => (
+    <button type="button" onClick={props.onManage}>{`modificadores ${props.productId}`}</button>
+  ),
+}))
 
 const categories = [{ id: 'c1', slug: 'raciones', name: 'Raciones', sort: 0, count: 0 }]
 
 function renderForm(initial: Partial<DishForm> = {}, dishId: string | null = null) {
   const onSaved = vi.fn()
   const onCancel = vi.fn()
+  const onManageModifiers = vi.fn()
   render(
     <ProductForm
       initial={{ ...emptyDish('raciones'), variants: [{ name: 'Única', price: '12' }], ...initial }}
@@ -25,9 +31,10 @@ function renderForm(initial: Partial<DishForm> = {}, dishId: string | null = nul
       categories={categories}
       onSaved={onSaved}
       onCancel={onCancel}
+      onManageModifiers={onManageModifiers}
     />,
   )
-  return { onSaved, onCancel }
+  return { onSaved, onCancel, onManageModifiers }
 }
 
 const fill = (label: string, value: string) =>
@@ -237,6 +244,18 @@ describe('ProductForm', () => {
   it('shows the recipe of a saved dish with the ids of its prices', () => {
     renderForm({ name: 'Pulpo', variants: [{ id: 'v1', name: 'Ración', price: '19' }] }, 'dish-1')
     expect(screen.getByText('receta dish-1 Pulpo [{"id":"v1","name":"Ración"}]')).toBeTruthy()
+  })
+
+  it('shows the modifiers of a saved dish and goes to the groups of the bar', () => {
+    const { onManageModifiers } = renderForm({ name: 'Pulpo' }, 'dish-1')
+    fireEvent.click(screen.getByRole('button', { name: 'modificadores dish-1' }))
+    expect(onManageModifiers).toHaveBeenCalledTimes(1)
+    expect(saveDish).not.toHaveBeenCalled()
+  })
+
+  it('has no modifiers for a new dish', () => {
+    renderForm()
+    expect(screen.queryByText(/^modificadores/)).toBeNull()
   })
 
   it('has no recipe for a new dish', () => {

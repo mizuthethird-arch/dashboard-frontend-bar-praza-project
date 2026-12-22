@@ -12,11 +12,13 @@ import {
   type DailyKind,
   type DailyPick,
 } from './carta-api'
+import { BundlesTab } from './BundlesTab'
 import { CategoryPanel } from './CategoryPanel'
 import { emptyDish, MAX_PER_KIND, type DishForm } from './dish-form'
 import { emptyFilter, filterDishes, type DishFilter } from './dish-list'
 import { DishFilters, DishTable } from './DishTable'
 import { EyeIcon, PlusIcon, SunIcon, WarningIcon } from './icons'
+import { ModifiersTab } from './ModifiersTab'
 import { ProductForm } from './ProductForm'
 import { SoonButton } from './SoonButton'
 import { TodayPanel } from './TodayPanel'
@@ -25,9 +27,14 @@ import { BANNER, BUTTON, BUTTON_PRIMARY, ERROR_TEXT, EYEBROW, NOTE_TEXT, PAGE_TI
 const TAB =
   'min-h-12 px-4 [font:var(--text-price)] border-[length:var(--line-ui)] border-transparent'
 const TAB_ON = `${TAB} -mb-0.5 border-ink border-b-paper-deep bg-paper-deep`
-const TABS_SOON = ['Modificadores', 'Menús y combos', 'Precios por horario']
+const TABS = [
+  { id: 'dishes', label: 'Platos' },
+  { id: 'today', label: 'Hoy en la barra' },
+  { id: 'modifiers', label: 'Modificadores' },
+  { id: 'bundles', label: 'Menús y combos' },
+] as const
 
-type Tab = 'dishes' | 'today'
+type Tab = (typeof TABS)[number]['id']
 
 /** The carta and the picks of Hoy en la barra for one day, read together. */
 const loadCartaScreen = async (date: string): Promise<{ carta: Carta; picks: DailyPick[] }> => ({
@@ -105,6 +112,10 @@ export function CatalogPage() {
           void reload()
         }}
         onCancel={() => setEditing(null)}
+        onManageModifiers={() => {
+          setEditing(null)
+          setTab('modifiers')
+        }}
       />
     )
   }
@@ -198,29 +209,21 @@ export function CatalogPage() {
         aria-label="Carta"
         className="flex flex-wrap border-b-[length:var(--line-ui)] border-ink"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'dishes'}
-          className={tab === 'dishes' ? TAB_ON : TAB}
-          onClick={() => setTab('dishes')}
-        >
-          Platos
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'today'}
-          className={tab === 'today' ? TAB_ON : TAB}
-          onClick={() => setTab('today')}
-        >
-          Hoy en la barra
-        </button>
-        {TABS_SOON.map((label) => (
-          <SoonButton key={label} label={label} className={`${TAB} text-ink-muted`}>
+        {TABS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={tab === id ? TAB_ON : TAB}
+            onClick={() => setTab(id)}
+          >
             {label}
-          </SoonButton>
+          </button>
         ))}
+        <SoonButton label="Precios por horario" className={`${TAB} text-ink-muted`}>
+          Precios por horario
+        </SoonButton>
       </div>
 
       {error !== null && (
@@ -242,6 +245,9 @@ export function CatalogPage() {
           onSave={() => void saveDaily()}
         />
       )}
+
+      {tab === 'modifiers' && <ModifiersTab dishes={carta.items} />}
+      {tab === 'bundles' && <BundlesTab />}
 
       {tab === 'dishes' && (
         <div className="flex flex-wrap items-start gap-5">

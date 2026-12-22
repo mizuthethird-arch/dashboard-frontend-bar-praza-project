@@ -7,7 +7,12 @@ export type ConsoleStatus = 'new' | 'preparing' | 'ready'
 /** Where a one-tap move sends an order (StatusMove.to in the ordering contract). */
 export type MoveTarget = 'preparing' | 'ready' | 'collected'
 
-export type ConsoleLine = { name: string; qty: number; note: string | null }
+export type ConsoleLine = {
+  name: string
+  qty: number
+  note: string | null
+  modifiers?: { name: string }[]
+}
 
 export type ConsoleCard = {
   id: string

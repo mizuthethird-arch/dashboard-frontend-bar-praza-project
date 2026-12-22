@@ -403,4 +403,14 @@ describe('ConsolePage staff tickets', () => {
     expect(ticket.textContent).not.toContain('Mesa 4')
     expect(screen.queryByText(LOAD_FAILED)).toBeNull()
   })
+
+  it('shows the choices of a dish before its note', async () => {
+    const line = { ...sentLine, modifiers: [{ name: 'Dulce' }, { name: 'Queso' }] }
+    stubApi({ [TICKETS]: json({ tickets: [{ ...TICKET, lines: [line] }] }) })
+    openConsole()
+
+    const ticket = await findTicket('12')
+    expect(within(ticket).getByText('+ Dulce')).toBeTruthy()
+    expect(ticket.textContent).toMatch(/Croquetas.*Dulce.*Queso.*Sin sal/)
+  })
 })

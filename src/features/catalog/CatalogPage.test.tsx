@@ -23,6 +23,19 @@ vi.mock('./carta-api', () => ({
   saveDish: vi.fn(),
   setAvailability: vi.fn(),
 }))
+vi.mock('./ModifiersTab', () => ({
+  ModifiersTab: ({ dishes }: { dishes: { name: string }[] }) => (
+    <p>{`grupos para ${dishes.map((dish) => dish.name).join(', ')}`}</p>
+  ),
+}))
+vi.mock('./BundlesTab', () => ({ BundlesTab: () => <p>menús del bar</p> }))
+vi.mock('./DishModifiersCard', () => ({
+  DishModifiersCard: ({ onManage }: { onManage?: () => void }) => (
+    <button type="button" onClick={onManage}>
+      Gestionar grupos de modificadores
+    </button>
+  ),
+}))
 
 /** The full dish, as loadDishForm returns it when the owner opens it. */
 const fullDish: Record<string, DishForm> = {
@@ -410,6 +423,30 @@ describe('CatalogPage', () => {
     vi.mocked(loadCarta).mockRejectedValue(new ApiError('network'))
     render(<CatalogPage />)
     expect(await screen.findByText('No pudimos conectar con el servidor.')).toBeTruthy()
+  })
+
+  it('opens the groups of modifiers and the menus in their own tabs', async () => {
+    await renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'Modificadores' }))
+    expect(screen.getByText('grupos para Pulpo á feira, Flan, Tortilla')).toBeTruthy()
+    expect(screen.queryByLabelText('Buscar plato')).toBeNull()
+    const bundles = screen.getByRole('tab', { name: 'Menús y combos' })
+    fireEvent.click(bundles)
+    expect(bundles.getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByText('menús del bar')).toBeTruthy()
+    expect(screen.queryByText(/^grupos para/)).toBeNull()
+  })
+
+  it('goes from a dish to the groups of modifiers without saving the dish', async () => {
+    await renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Pulpo á feira' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Gestionar grupos de modificadores' }),
+    )
+    expect(screen.getByRole('tab', { name: 'Modificadores' }).getAttribute('aria-selected')).toBe(
+      'true',
+    )
+    expect(saveDish).not.toHaveBeenCalled()
   })
 
   it('shows a failed availability change as an error', async () => {
