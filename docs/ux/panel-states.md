@@ -36,6 +36,15 @@ Reglas: el botón de reintentar repite la misma operación con la misma clave de
 | Error      | No se pudo cargar. Inténtalo de nuevo.  | Non se puido cargar. Téntao de novo. |
 | Sin acceso | No tienes permiso para ver los pedidos. | Non tes permiso para ver os pedidos. |
 
+## Mi jornada
+
+| Estado     | es                                     | gl                                   |
+| ---------- | -------------------------------------- | ------------------------------------ |
+| Título     | Mi jornada                             | A miña xornada                       |
+| Vacío      | Todavía no hay registros.              | Aínda non hai rexistros.             |
+| Error      | No se pudo cargar. Inténtalo de nuevo. | Non se puido cargar. Téntao de novo. |
+| Sin acceso | No tienes permiso para fichar.         | Non tes permiso para fichar.         |
+
 ## Carta y productos
 
 | Estado     | es                                     | gl                                   |
@@ -80,6 +89,15 @@ Reglas: el botón de reintentar repite la misma operación con la misma clave de
 | Vacío      | Ningún cliente con estos filtros.        | Ningún cliente con estes filtros.     |
 | Error      | No se pudo cargar. Inténtalo de nuevo.   | Non se puido cargar. Téntao de novo.  |
 | Sin acceso | No tienes permiso para ver los clientes. | Non tes permiso para ver os clientes. |
+
+## Turnos y jornada
+
+| Estado     | es                                                 | gl                                              |
+| ---------- | -------------------------------------------------- | ----------------------------------------------- |
+| Título     | Registro de jornada                                | Rexistro de xornada                             |
+| Vacío      | Nadie ha fichado este mes                          | Ninguén fichou este mes                         |
+| Error      | No se pudo cargar. Inténtalo de nuevo.             | Non se puido cargar. Téntao de novo.            |
+| Sin acceso | No tienes permiso para ver el registro de jornada. | Non tes permiso para ver o rexistro de xornada. |
 
 ## Informes
 

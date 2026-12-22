@@ -5,12 +5,14 @@ import {
   AUDIT_ROUTE,
   CONSOLE_ROUTE,
   DEVICES_ROUTE,
+  MY_TIME_ROUTE,
   ORDERS_ROUTE,
   ROLES_ROUTE,
   STOCK_ROUTE,
   TABLES_ROUTE,
   TAKE_ORDER_ROUTE,
   TEAM_ROUTE,
+  TIMECLOCK_ROUTE,
 } from '../auth/routes'
 
 describe('the navigation rules', () => {
@@ -60,6 +62,30 @@ describe('the navigation rules', () => {
       anyOf: ['settings.manage'],
     })
     expect(visibleNav(['hours.manage']).some((item) => item.key === 'tables')).toBe(false)
+  })
+
+  it('puts Turnos y jornada right after the customers, for schedule.manage only', () => {
+    const keys = NAV_ITEMS.map((item) => item.key)
+    expect(keys.indexOf('timeclock')).toBe(keys.indexOf('customers') + 1)
+    expect(NAV_ITEMS.find((item) => item.key === 'timeclock')).toMatchObject({
+      section: 'El bar',
+      label: 'Turnos y jornada',
+      href: TIMECLOCK_ROUTE,
+      anyOf: ['schedule.manage'],
+    })
+    expect(visibleNav(['timeclock.self']).some((item) => item.key === 'timeclock')).toBe(false)
+  })
+
+  it('puts Mi jornada right after the orders, for timeclock.self only', () => {
+    const keys = NAV_ITEMS.map((item) => item.key)
+    expect(keys.indexOf('mytime')).toBe(keys.indexOf('orders') + 1)
+    expect(NAV_ITEMS.find((item) => item.key === 'mytime')).toMatchObject({
+      section: 'Hoy',
+      label: 'Mi jornada',
+      href: MY_TIME_ROUTE,
+      anyOf: ['timeclock.self'],
+    })
+    expect(visibleNav(['schedule.manage']).some((item) => item.key === 'mytime')).toBe(false)
   })
 
   it('names the roles in Spanish and shows an unknown role as its own text', () => {

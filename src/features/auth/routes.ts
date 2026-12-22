@@ -71,6 +71,10 @@ export const STOCK_ROUTE = '/stock'
 export const TABLES_ROUTE = '/mesas'
 export const TAKE_ORDER_ROUTE = '/tomar-pedido'
 
+// The working-time record of everyone, and each person's own time clock. Signed-in only.
+export const TIMECLOCK_ROUTE = '/turnos'
+export const MY_TIME_ROUTE = '/mi-jornada'
+
 // The screen where a visitor sets their PIN: the first time, after a forgot-PIN link, or from the menu.
 export const PIN_NEW_ROUTE = '/staff/pin/new'
 
@@ -98,4 +102,6 @@ export const PROTECTED_ROUTES = [
   STOCK_ROUTE,
   TABLES_ROUTE,
   TAKE_ORDER_ROUTE,
+  TIMECLOCK_ROUTE,
+  MY_TIME_ROUTE,
 ] as const

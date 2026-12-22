@@ -51,6 +51,18 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6" />
     </>
   ),
+  timeclock: (
+    <>
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M16 2v4M8 2v4M12 11v4l3 2" />
+    </>
+  ),
+  mytime: (
+    <>
+      <circle cx="12" cy="14" r="8" />
+      <path d="M12 10v4l2 2M9 2h6" />
+    </>
+  ),
   reports: <path d="M3 3v18h18M8 17v-6M13 17V7M18 17v-3" />,
   staff: (
     <>
