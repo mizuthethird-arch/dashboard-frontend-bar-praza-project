@@ -519,6 +519,64 @@ describe('ConsolePage', () => {
     expect(screen.queryByText(/ha recibido una valoración/)).toBeNull()
   })
 
+  const failPrint = (data: object) =>
+    act(() =>
+      stream.onEvent({
+        type: 'print.failed',
+        data: { printer_name: 'Cocina', error: 'printer_offline', pending_jobs: 2, ...data },
+      }),
+    )
+
+  it('warns about a printer that fails until the warning is closed', async () => {
+    stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
+    const { user } = openConsole()
+    await screen.findByText('#44')
+
+    failPrint({})
+
+    const text = 'Impresora de cocina sin conexión · 2 comandas sin imprimir'
+    expect(screen.getByText(text).closest('[role="alert"]')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+
+    expect(screen.queryByText(text)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cerrar aviso' })).toBeNull()
+  })
+
+  it('replaces the printer warning with a newer one', async () => {
+    stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
+    openConsole()
+    await screen.findByText('#44')
+
+    failPrint({})
+    failPrint({ error: 'paper_out', pending_jobs: 3 })
+
+    expect(screen.getByText('Impresora de cocina sin papel · 3 comandas sin imprimir')).toBeTruthy()
+    expect(screen.queryByText(/sin conexión/)).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Cerrar aviso' })).toHaveLength(1)
+  })
+
+  it('shows markup in the name of a printer as text', async () => {
+    stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
+    openConsole()
+    await screen.findByText('#44')
+
+    failPrint({ printer_name: '<img src=x>' })
+
+    expect(screen.getByText(/<img src=x> sin conexión/)).toBeTruthy()
+    expect(document.querySelector('img[src="x"]')).toBeNull()
+  })
+
+  it('shows no printer warning for data it cannot read', async () => {
+    stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
+    openConsole()
+    await screen.findByText('#44')
+
+    act(() => stream.onEvent({ type: 'print.failed' }))
+
+    expect(screen.queryByRole('button', { name: 'Cerrar aviso' })).toBeNull()
+  })
+
   it('keeps the sound button when the tablet has no audio', async () => {
     vi.stubGlobal('AudioContext', undefined)
     stubApi({ 'GET /api/v1/console/orders': json(EMPTY) })

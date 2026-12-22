@@ -287,6 +287,18 @@ describe('live updates from the console stream', () => {
     expect(screen.queryByText('#46')).toBeNull()
   })
 
+  it('does not reload anything for a failed print', async () => {
+    const h = harness()
+    renderPage(h.services)
+    await screen.findByText('#44')
+
+    h.server.addOrder({ number: 46, customer_name: 'Rosa', status: 'new' })
+    act(() => h.emit({ type: 'print.failed', data: { error: 'paper_out', pending_jobs: 1 } }))
+    await new Promise((resolve) => setTimeout(resolve, 300))
+
+    expect(screen.queryByText('#46')).toBeNull()
+  })
+
   it('shows a toast for a low rating', async () => {
     const h = harness()
     renderPage(h.services)

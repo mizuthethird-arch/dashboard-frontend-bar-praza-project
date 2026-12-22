@@ -32,6 +32,7 @@ import {
   moveCard,
   nextMove,
   orderNumber,
+  printerWarning,
   soldOutChange,
   venuePause,
   type Pause,
@@ -104,6 +105,7 @@ export function ConsolePage() {
   const [pause, setPause] = useState<Pause>({ paused: false, until: null })
   const [soldOut, setSoldOut] = useState<string[]>([])
   const [notice, setNotice] = useState('')
+  const [printerFault, setPrinterFault] = useState('')
   const [charging, setCharging] = useState<{ id: string; number: string } | null>(null)
   const [serving, setServing] = useState(false)
   const [lateIds, setLateIds] = useState<ReadonlySet<string>>(new Set())
@@ -130,6 +132,10 @@ export function ConsolePage() {
     }
     const lowRating = lowRatingText(event)
     if (lowRating !== undefined) setNotice(lowRating)
+    if (event.type === 'print.failed') {
+      const warning = printerWarning(event.data)
+      if (warning) setPrinterFault(warning)
+    }
     if (event.type === 'menu.availability')
       setSoldOut((current) => soldOutChange(current, event.data))
     if (event.type === 'venue.status') {
@@ -272,6 +278,21 @@ export function ConsolePage() {
         <p role="alert" className={`${BANNER} bg-vino text-paper`}>
           Sin conexión. Reconectando… Los botones vuelven al recuperar la conexión.
         </p>
+      )}
+      {printerFault && (
+        <div
+          role="alert"
+          className={`${BANNER} flex flex-wrap items-center justify-between gap-3 bg-vino text-paper`}
+        >
+          <span>{printerFault}</span>
+          <button
+            type="button"
+            onClick={() => setPrinterFault('')}
+            className="min-h-12 border-[length:var(--line-ui)] border-paper px-4"
+          >
+            Cerrar aviso
+          </button>
+        </div>
       )}
       {pause.paused && <p className={`${BANNER} bg-vino text-paper`}>{pauseText(pause)}</p>}
       {soldOut.length > 0 && (
