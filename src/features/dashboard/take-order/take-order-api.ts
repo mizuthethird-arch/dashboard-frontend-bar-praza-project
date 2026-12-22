@@ -1,6 +1,12 @@
 import { ApiError, errorForStatus } from '../../../shared/api/errors'
 import { attempt } from '../../../shared/api/http'
 import { isRecord } from '../../auth/device'
+import {
+  isModifier,
+  isModifierGroup,
+  type Modifier,
+  type ModifierGroup,
+} from '../../catalog/modifier-groups'
 import { loadZones } from '../hours/hours-api'
 
 export type TicketLine = {
@@ -14,6 +20,7 @@ export type TicketLine = {
   sent_at: string | null
   served_at: string | null
   voided_at: string | null
+  modifiers?: { name: string }[]
 }
 
 export type Ticket = {
@@ -27,11 +34,17 @@ export type Ticket = {
 }
 
 export type Variant = { id: string; name: string; price_cents: number }
-export type Dish = { id: string; name: string; is_available: boolean; variants: Variant[] }
+export type Dish = {
+  id: string
+  name: string
+  is_available: boolean
+  variants: Variant[]
+  modifier_groups: ModifierGroup[]
+}
 export type Category = { slug: string; name: string; items: Dish[] }
 export type TableOption = { id: string; label: string; zone: string }
 export type NewTicket = { channel: Ticket['channel']; table_id?: string; customer_name?: string }
-export type LineInput = { variant_id: string; qty: number; note?: string }
+export type LineInput = { variant_id: string; qty: number; note?: string; modifiers?: string[] }
 export type Outcome = { kind: 'ok'; ticket: Ticket } | { kind: 'refused'; code: string }
 
 const isText = (value: unknown) => typeof value === 'string'
@@ -71,18 +84,56 @@ function isVariant(row: unknown): row is Variant {
   return isRecord(row) && isText(row.id) && isText(row.name) && typeof row.price_cents === 'number'
 }
 
-function isDish(row: unknown): row is Dish {
+/** A combo as the menu serves it. */
+type Bundle = {
+  id: string
+  name: string
+  price_cents: number
+  courses: { name: string; options: Modifier[] }[]
+}
+
+const isCourse = (row: unknown) =>
+  isRecord(row) && isText(row.name) && Array.isArray(row.options) && row.options.every(isModifier)
+
+function isBundle(row: unknown): row is Bundle {
+  return (
+    isRecord(row) && Array.isArray(row.courses) && row.courses.every(isCourse) && isVariant(row)
+  )
+}
+
+/** A combo is ordered as a dish with one choice for each course. */
+const toDish = ({ id, name, price_cents, courses }: Bundle): Dish => ({
+  id,
+  name,
+  is_available: true,
+  variants: [{ id, name, price_cents }],
+  modifier_groups: courses.map((course) => ({
+    id: course.name,
+    name: course.name,
+    min_choices: 1,
+    max_choices: 1,
+    modifiers: course.options,
+  })),
+})
+
+/** An older catalog sends dishes without groups. */
+type MenuDish = Omit<Dish, 'modifier_groups'> & { modifier_groups?: ModifierGroup[] }
+type MenuCategory = Omit<Category, 'items'> & { items: MenuDish[] }
+
+function isDish(row: unknown): row is MenuDish {
   return (
     isRecord(row) &&
     isText(row.id) &&
     isText(row.name) &&
     typeof row.is_available === 'boolean' &&
     Array.isArray(row.variants) &&
-    row.variants.every(isVariant)
+    row.variants.every(isVariant) &&
+    (row.modifier_groups === undefined ||
+      (Array.isArray(row.modifier_groups) && row.modifier_groups.every(isModifierGroup)))
   )
 }
 
-function isCategory(row: unknown): row is Category {
+function isCategory(row: unknown): row is MenuCategory {
   return (
     isRecord(row) &&
     isText(row.slug) &&
@@ -118,12 +169,22 @@ export async function loadTickets(): Promise<Ticket[]> {
   return tickets
 }
 
-/** The public menu by category, the same one the customers see. */
+/** The public menu by category, the same one the customers see, with the combos as the last one. */
 export async function loadMenu(): Promise<Category[]> {
   const body = await read('/menu')
-  const categories = isRecord(body) ? body.categories : undefined
+  if (!isRecord(body)) throw new ApiError('contract')
+  const { categories, bundles = [] } = body
   if (!Array.isArray(categories) || !categories.every(isCategory)) throw new ApiError('contract')
-  return categories
+  if (!Array.isArray(bundles) || !bundles.every(isBundle)) throw new ApiError('contract')
+  const dishes = categories.map((category) => ({
+    ...category,
+    items: category.items.map((dish) => ({
+      ...dish,
+      modifier_groups: dish.modifier_groups ?? [],
+    })),
+  }))
+  if (bundles.length === 0) return dishes
+  return [...dishes, { slug: 'menus', name: 'Menús y combos', items: bundles.map(toDish) }]
 }
 
 /** The tables in use, with the zone they are in. */

@@ -122,6 +122,69 @@ export const MENU = {
   ],
 }
 
+const option = (id: string, name: string, cents: number, extra = {}) => ({
+  id,
+  name,
+  price_delta_cents: cents,
+  ...extra,
+})
+
+/** Raxo with a sauce to choose and up to two extras. */
+export const RAXO = {
+  ...item('p4', 'Raxo', [{ id: 'v-raxo', name: 'Ración', price_cents: 1000 }]),
+  modifier_groups: [
+    {
+      id: 'g1',
+      name: 'Salsa',
+      min_choices: 1,
+      max_choices: 1,
+      modifiers: [option('m-dulce', 'Dulce', 0), option('m-picante', 'Picante', 50)],
+    },
+    {
+      id: 'g2',
+      name: 'Extras',
+      min_choices: 0,
+      max_choices: 2,
+      modifiers: [
+        option('m-queso', 'Queso', 150),
+        option('m-bacon', 'Bacon', 200),
+        option('m-huevo', 'Huevo', 100),
+      ],
+    },
+  ],
+}
+
+export const LUNCH = {
+  id: 'b1',
+  name: 'Menú del día',
+  description: null,
+  price_cents: 1350,
+  days: [1, 2, 3, 4, 5],
+  starts_at: '13:00',
+  ends_at: '16:00',
+  courses: [
+    {
+      name: 'Primero',
+      options: [
+        option('o-caldo', 'Caldo', 0, { variant_id: 'v1', is_available: true, allergens: [] }),
+        option('o-pulpo', 'Pulpo', 300, { variant_id: 'v2', is_available: false, allergens: [] }),
+      ],
+    },
+    {
+      name: 'Segundo',
+      options: [
+        option('o-raxo', 'Raxo', 0, { variant_id: 'v3', is_available: true, allergens: [] }),
+      ],
+    },
+  ],
+}
+
+/** The menu with one more category, whose dish has groups, and a combo. */
+export const MENU_WITH_CHOICES = {
+  categories: [...MENU.categories, { slug: 'carnes', name: 'Carnes', items: [RAXO] }],
+  bundles: [LUNCH],
+}
+
 type Answer = () => Response | Promise<Response>
 
 /** Answers the take-order routes by "METHOD url". Returns the fetch mock so a test can read the calls. */

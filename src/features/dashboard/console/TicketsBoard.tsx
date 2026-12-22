@@ -1,3 +1,4 @@
+import { ModifierNames } from '../../../shared/ModifierNames'
 import type { TableOption, Ticket, TicketLine } from '../take-order/take-order-api'
 import { ticketName } from '../take-order/ticket-name'
 import { inKitchen, orderNumber } from './console-board'
@@ -48,6 +49,7 @@ export function TicketsBoard({
                   <li key={line.id} className="flex flex-wrap items-center gap-3">
                     <span className="min-w-0 grow">
                       <b className="tabular-nums">{line.qty}×</b> {line.name}
+                      <ModifierNames modifiers={line.modifiers} />
                       {line.note && (
                         <small className="mt-1 block border-[length:var(--line-hair)] border-dashed border-ink px-3 py-2 [font:var(--text-small)]">
                           {line.note}

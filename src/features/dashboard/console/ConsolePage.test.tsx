@@ -801,4 +801,23 @@ describe('ConsolePage', () => {
     expect(screen.queryByRole('region', { name: 'Turno' })).toBeNull()
     expect(fetcher.mock.calls.some(([url]) => url === '/api/v1/shifts/current')).toBe(false)
   })
+
+  it('shows the choices of a dish before its note, with HTML as text', async () => {
+    const name = '<img src=x onerror=alert(1)>'
+    const line = {
+      name: 'Raxo',
+      qty: 1,
+      note: 'Sin sal',
+      modifiers: [{ name: 'Dulce' }, { name }],
+    }
+    stubApi({
+      'GET /api/v1/console/orders': json({ ...BOARD, new: [{ ...card(), lines: [line] }] }),
+    })
+    openConsole()
+    const order = await screen.findByRole('article', { name: 'Pedido #44' })
+    expect(within(order).getByText('+ Dulce')).toBeTruthy()
+    expect(within(order).getByText(`+ ${name}`)).toBeTruthy()
+    expect(order.querySelector('img')).toBeNull()
+    expect(order.textContent).toMatch(/Raxo.*Dulce.*Sin sal/)
+  })
 })

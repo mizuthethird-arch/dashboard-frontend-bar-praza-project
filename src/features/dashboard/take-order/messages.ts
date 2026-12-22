@@ -2,6 +2,9 @@ import { ApiError } from '../../../shared/api/errors'
 
 const REFUSALS: Record<string, string> = {
   product_unavailable: 'Ese plato ya no está disponible.',
+  modifier_unavailable: 'Una opción elegida ya no está disponible.',
+  modifier_choices: 'Revisa las opciones elegidas de ese plato.',
+  bundle_not_served: 'Ese menú no se sirve a esta hora.',
   ticket_closed: 'La cuenta ya está cerrada.',
   stale_version: 'Otro dispositivo cambió esta línea. Se ha actualizado la cuenta.',
   nothing_to_send: 'No hay platos nuevos para enviar.',

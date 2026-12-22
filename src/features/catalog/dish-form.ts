@@ -67,6 +67,10 @@ export function parseEuros(text: string): number | null {
   return Math.round(Number(normalized) * 100)
 }
 
+/** Reads a supplement typed in euros. Nothing typed is no supplement. */
+export const parseSupplement = (text: string): number | null =>
+  text.trim() === '' ? 0 : parseEuros(text)
+
 export function isPublicChannel(channel: Channel): boolean {
   return PUBLIC_CHANNELS.includes(channel)
 }

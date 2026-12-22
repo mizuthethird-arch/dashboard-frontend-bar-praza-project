@@ -273,4 +273,16 @@ describe('OrdersPage cancel', () => {
     expect(timelineReads).toBeGreaterThan(1)
     expect(TIMELINE.data.length).toBe(2)
   })
+
+  it('shows the choices of a dish before its note', async () => {
+    const [pulpo, tortilla] = DETAIL.items
+    const items = [{ ...pulpo, modifiers: [{ name: 'Dulce' }] }, tortilla]
+    const { detail } = await openDetail(undefined, {
+      [`GET /api/v1/orders/${ORDER_ID}`]: json({ ...DETAIL, items }),
+    })
+    const choice = detail.getByText('+ Dulce')
+    expect(choice.compareDocumentPosition(detail.getByText('Nota: sin pimentón'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+  })
 })

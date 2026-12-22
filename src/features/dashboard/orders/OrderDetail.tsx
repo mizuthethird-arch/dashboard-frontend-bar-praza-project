@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router'
+import { ModifierNames } from '../../../shared/ModifierNames'
 import { LOGIN_ROUTE } from '../../auth/routes'
 import type { OrderStatus } from '../api/contracts'
 import { whenText } from '../bar/audit-format'
@@ -158,6 +159,7 @@ export function OrderDetail({
                   </span>
                   <span className="tabular-nums">{euro(line.line_cents)}</span>
                 </div>
+                <ModifierNames modifiers={line.modifiers} />
                 {line.note && <p className="[font:var(--text-small)]">Nota: {line.note}</p>}
               </li>
             ))}
