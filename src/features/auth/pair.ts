@@ -29,7 +29,7 @@ export function codeFromHash(hash: string): string | null {
 }
 
 export type PairOutcome =
-  | { ok: true; deviceName: string }
+  | { ok: true; deviceName: string; isDisplay?: true }
   | { ok: false; kind: 'invalid' | 'expired' | 'network' | 'server' }
   | { ok: false; kind: 'rate-limited'; retryAfterSeconds: number }
 
@@ -53,7 +53,9 @@ export async function pairDevice(code: string): Promise<PairOutcome> {
 async function pairedOutcome(response: Response): Promise<PairOutcome> {
   const body = await response.json().catch(() => undefined)
   if (!isRecord(body) || !isRecord(body.device)) return { ok: false, kind: 'server' }
-  return { ok: true, deviceName: nameOf(body.device.name) }
+  const deviceName = nameOf(body.device.name)
+  if (body.device.kind === 'display_screen') return { ok: true, deviceName, isDisplay: true }
+  return { ok: true, deviceName }
 }
 
 function nameOf(name: unknown): string {

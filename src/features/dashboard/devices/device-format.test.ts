@@ -5,9 +5,10 @@ const NOW = new Date('2026-11-29T10:00:00.000Z')
 const minutesAgo = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000)
 
 describe('kindLabel', () => {
-  it('names the two kinds this page can pair', () => {
+  it('names the three kinds this page can pair', () => {
     expect(kindLabel('console_tablet')).toBe('Consola')
     expect(kindLabel('staff_phone')).toBe('Tomar pedido')
+    expect(kindLabel('display_screen')).toBe('Pantalla TV')
   })
 
   it('names any other kind Otro, never with its raw value', () => {

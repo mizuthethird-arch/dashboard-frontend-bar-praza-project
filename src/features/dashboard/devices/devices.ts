@@ -6,7 +6,7 @@ export const DEVICES_PATH = '/api/v1/devices'
 const PAIRING_CODES_PATH = `${DEVICES_PATH}/pairing-codes`
 
 /** The kinds this page can pair. Other kinds of device are listed, but never made here. */
-export const PAIRING_KINDS = ['console_tablet', 'staff_phone'] as const
+export const PAIRING_KINDS = ['console_tablet', 'staff_phone', 'display_screen'] as const
 export type PairingKind = (typeof PAIRING_KINDS)[number]
 
 const MAX_DEVICES = 100

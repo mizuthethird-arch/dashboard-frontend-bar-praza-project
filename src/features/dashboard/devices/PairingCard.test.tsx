@@ -177,6 +177,21 @@ describe('the pairing card', () => {
     })
   })
 
+  it('offers the TV as a use and asks for its code', async () => {
+    useFakeClock(NOW)
+    const calls = stubApi(() => json(201, { code: '482917', expires_at: inTenMinutes() }))
+    renderCard()
+
+    expect(screen.getByRole('option', { name: 'Pantalla TV' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Uso'), { target: { value: 'display_screen' } })
+    await typeAndGenerate('TV salón')
+
+    expect(JSON.parse(calls[0].init.body as string)).toEqual({
+      kind: 'display_screen',
+      name: 'TV salón',
+    })
+  })
+
   it('replaces the code with a new one from Código nuevo', async () => {
     useFakeClock(NOW)
     let next = '482917'
