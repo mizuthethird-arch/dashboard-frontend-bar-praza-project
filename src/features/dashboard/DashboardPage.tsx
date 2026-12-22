@@ -13,7 +13,7 @@ import { useResource } from './use-resource'
 import { useLiveResource } from './use-live-resource'
 import { useCompactLayout } from './use-compact'
 import type { Product } from './api/contracts'
-import type { StreamEvent } from './console-stream'
+import { lowRatingText, type StreamEvent } from './console-stream'
 import { Toast } from '../auth/AuthShell'
 
 /** The category the carta opens on, as the design shows it. */
@@ -131,6 +131,8 @@ export function DashboardPage() {
     let timer: ReturnType<typeof setTimeout> | undefined
     const stop = connect({
       onEvent: (event) => {
+        const lowRating = lowRatingText(event)
+        if (lowRating !== undefined) showToast(lowRating)
         topicsFor(event).forEach((topic) => queued.add(topic))
         clearTimeout(timer)
         timer = setTimeout(() => {

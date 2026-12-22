@@ -3,5 +3,6 @@
 packages: []
 overrides:
   cross-spawn@>=7.0.0 <7.1.1: '>=7.1.1'
+  parse5@>=7.0.0 <8.1.1: '>=8.1.1 <9'
 minimumReleaseAgeExclude:
   - react-router@8.5.1

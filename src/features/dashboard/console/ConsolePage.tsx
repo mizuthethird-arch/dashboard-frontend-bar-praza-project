@@ -12,7 +12,7 @@ import { DashboardServices } from '../api/services'
 import { BillDialog } from '../payments/BillDialog'
 import { ShiftControl } from '../payments/ShiftControl'
 import { BlockFailure } from '../blocks'
-import type { StreamEvent } from '../console-stream'
+import { lowRatingText, type StreamEvent } from '../console-stream'
 import { useResource } from '../use-resource'
 import { ConsoleBoard } from './ConsoleBoard'
 import { InstallHint } from './InstallHint'
@@ -101,6 +101,8 @@ export function ConsolePage() {
       board.reload()
       if (soundOn) chime.play('late')
     }
+    const lowRating = lowRatingText(event)
+    if (lowRating !== undefined) setNotice(lowRating)
     if (event.type === 'menu.availability')
       setSoldOut((current) => soldOutChange(current, event.data))
     if (event.type === 'venue.status') {

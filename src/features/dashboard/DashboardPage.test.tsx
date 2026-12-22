@@ -286,6 +286,32 @@ describe('live updates from the console stream', () => {
 
     expect(screen.queryByText('#46')).toBeNull()
   })
+
+  it('shows a toast for a low rating', async () => {
+    const h = harness()
+    renderPage(h.services)
+    await screen.findByText('#44')
+
+    act(() => h.emit({ type: 'alert.raised', data: { kind: 'low_rating', number: 44, rating: 2 } }))
+
+    const toast = screen.getByText('El pedido #44 ha recibido una valoración de 2 de 5.')
+    expect(toast.closest('[data-toast]')).toBeTruthy()
+  })
+
+  it.each([
+    ['no number', { kind: 'low_rating', rating: 2 }],
+    ['no rating', { kind: 'low_rating', number: 44 }],
+    ['a number as text', { kind: 'low_rating', number: '44', rating: 2 }],
+    ['a rating as text', { kind: 'low_rating', number: 44, rating: '2' }],
+  ])('shows nothing for a low rating with %s', async (_name, data) => {
+    const h = harness()
+    renderPage(h.services)
+    await screen.findByText('#44')
+
+    act(() => h.emit({ type: 'alert.raised', data }))
+
+    expect(screen.queryByText(/ha recibido una valoración/)).toBeNull()
+  })
 })
 
 describe('the states of each block', () => {
