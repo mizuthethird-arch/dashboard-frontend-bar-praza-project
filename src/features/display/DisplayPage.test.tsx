@@ -136,6 +136,17 @@ describe('the board', () => {
     expect(listed(READY)).toEqual([])
   })
 
+  it.each([
+    [3, '--text-tv-number-ready'],
+    [4, '--text-tv-number)'],
+  ])('draws %i ready numbers in a size that fits', async (count, font) => {
+    numbers = board([], ['41', '42', '43', '44'].slice(0, count))
+    await openPage()
+
+    const list = within(screen.getByRole('region', { name: READY })).getByRole('list')
+    expect(list.className).toContain(font)
+  })
+
   it('announces the ready numbers politely', async () => {
     await openPage()
 

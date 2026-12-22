@@ -5,6 +5,9 @@ import { connectConsoleStream } from '../dashboard/console-stream'
 import { madridTime, orderNumber } from '../dashboard/console/console-board'
 import { useDisplay, type Connect } from './useDisplay'
 
+// Three rows of large numbers fit on the screen. Longer lists use the size of the other column.
+const MAX_LARGE = 3
+
 function Clock() {
   const [now, setNow] = useState(() => new Date())
 
@@ -78,7 +81,11 @@ export function DisplayPage({ connect = connectConsoleStream }: { connect?: Conn
           <h2 className="[font:var(--text-display-m)]">Listo · pasa a por él</h2>
           <Numbers
             numbers={board.ready}
-            className="gap-x-12 gap-y-6 [font:var(--text-tv-number-ready)]"
+            className={
+              board.ready.length > MAX_LARGE
+                ? 'gap-x-10 gap-y-6 [font:var(--text-tv-number)]'
+                : 'gap-x-12 gap-y-6 [font:var(--text-tv-number-ready)]'
+            }
           />
         </section>
       </div>
