@@ -74,6 +74,25 @@ describe('pairDevice', () => {
     expect(await pairDevice('482917')).toEqual({ ok: true, deviceName: 'Tablet terraza' })
   })
 
+  it('says when the paired device is a TV', async () => {
+    stubApi(() => json(201, { device: { id: 'd-1', name: 'TV salón', kind: 'display_screen' } }))
+
+    expect(await pairDevice('482917')).toEqual({
+      ok: true,
+      deviceName: 'TV salón',
+      isDisplay: true,
+    })
+  })
+
+  it.each(['console_tablet', 'staff_phone', undefined, 7])(
+    'does not call a device of kind %s a TV',
+    async (kind) => {
+      stubApi(() => json(201, { device: { id: 'd-1', name: 'Barra', kind } }))
+
+      expect(await pairDevice('482917')).not.toHaveProperty('isDisplay')
+    },
+  )
+
   it('names a device nobody has named with a fixed label', async () => {
     stubApi(() => json(201, { device: { id: 'd-1', name: null, kind: 'console_tablet' } }))
 

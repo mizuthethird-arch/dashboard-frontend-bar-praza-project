@@ -37,6 +37,9 @@ export const SHARED_LIST_ROUTE = '/lista-compra'
 // The screen where a tablet is paired with the six-digit code its panel shows. Public: the tablet is not signed in yet.
 export const PAIR_ROUTE = '/pair'
 
+// The TV board with the order numbers. Public: a TV is a paired device, nobody signs in on it.
+export const DISPLAY_ROUTE = '/display'
+
 // The settings page where the venue's tablets and phones are listed, disconnected and paired. Signed-in only.
 export const DEVICES_ROUTE = '/ajustes/dispositivos'
 

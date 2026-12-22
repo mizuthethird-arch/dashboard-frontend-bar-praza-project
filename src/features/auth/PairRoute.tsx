@@ -1,14 +1,17 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { PairedView, PairEntryView } from './PairViews'
 import { noticeFor, type PairNotice } from './pair-messages'
 import { codeFromHash, PAIR_CODE_LENGTH, pairDevice } from './pair'
 import { usePinKeyboard } from './pin-keyboard'
+import { DISPLAY_ROUTE } from './routes'
 
 /**
  * The code lives in this view's state only: never stored or logged. A pairing link brings it in
  * the address fragment; it is taken out of the address at once and sent.
  */
 export function PairRoute() {
+  const navigate = useNavigate()
   const [digits, setDigits] = useState('')
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState<PairNotice>()
@@ -40,6 +43,7 @@ export function PairRoute() {
     inFlight.current = false
     setPending(false)
     setDigits('')
+    if (outcome.ok && outcome.isDisplay) return navigate(DISPLAY_ROUTE, { replace: true })
     if (outcome.ok) return setDeviceName(outcome.deviceName)
     setNotice(noticeFor(outcome))
   }

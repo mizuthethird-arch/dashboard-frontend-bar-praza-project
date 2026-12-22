@@ -4,6 +4,7 @@ import { MagicLinkRoute } from '../features/auth/MagicLinkRoute'
 import { ResetRoute } from '../features/auth/ResetRoute'
 import { InviteRoute } from '../features/auth/InviteRoute'
 import { PairRoute } from '../features/auth/PairRoute'
+import { DisplayPage } from '../features/display/DisplayPage'
 import { SharedListPage } from '../features/shared-list/SharedListPage'
 import { GoogleCallbackRoute } from '../features/auth/GoogleCallbackRoute'
 import { googleCallbackLoader } from '../features/auth/google-callback'
@@ -18,6 +19,7 @@ import {
   CARTA_ROUTE,
   CONSOLE_ROUTE,
   DEVICES_ROUTE,
+  DISPLAY_ROUTE,
   HISTORIA_ROUTE,
   CUSTOMERS_ROUTE,
   HOURS_ROUTE,
@@ -143,6 +145,8 @@ export const routes: RouteObject[] = [
   },
   // The tablet pairing screen. Public, as the tablet is not signed in yet.
   { path: PAIR_ROUTE, element: <PairRoute /> },
+  // The TV board. It shows numbers only once the TV is paired.
+  { path: DISPLAY_ROUTE, element: <DisplayPage /> },
   // A shared shopping list opens here without sign-in, read only.
   { path: SHARED_LIST_ROUTE, element: <SharedListPage /> },
   // The addresses the login used to have keep working.

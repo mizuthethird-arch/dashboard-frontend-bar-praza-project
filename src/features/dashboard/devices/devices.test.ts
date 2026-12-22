@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createPairingCode, loadDevices, revokeDevice, type PairingKind } from './devices'
+import {
+  createPairingCode,
+  loadDevices,
+  PAIRING_KINDS,
+  revokeDevice,
+  type PairingKind,
+} from './devices'
 
 type Call = { path: string; init: RequestInit }
 
@@ -221,6 +227,20 @@ describe('createPairingCode', () => {
     expect(JSON.parse(calls[0].init.body as string)).toEqual({
       kind: 'console_tablet',
       name: 'Tablet terraza',
+    })
+  })
+
+  it('can pair a console, a phone and a TV', () => {
+    expect(PAIRING_KINDS).toEqual(['console_tablet', 'staff_phone', 'display_screen'])
+  })
+
+  it('asks for a TV code', async () => {
+    const calls = stubApi(() => json(201, ISSUED))
+
+    expect(await createPairingCode('display_screen', 'TV salón')).toMatchObject({ ok: true })
+    expect(JSON.parse(calls[0].init.body as string)).toEqual({
+      kind: 'display_screen',
+      name: 'TV salón',
     })
   })
 

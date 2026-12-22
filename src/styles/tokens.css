@@ -199,6 +199,11 @@
   --text-caption: 600 12px / 16px var(--typeface-body); /* uppercase, letter-spacing 0.08em */
   --caption-tracking: 0.08em;
 
+  /* The TV board, read from across the bar. */
+  --text-tv-number: 400 64px / 72px var(--typeface-display);
+  --text-tv-number-ready: 400 120px / 124px var(--typeface-display);
+  --text-tv-footer: 400 18px / 26px var(--typeface-body);
+
   /* Login wordmark: scales with the viewport height, as in the design. */
   --wordmark-letter-size: 11.2vh;
   --wordmark-label-size: 2.72vh;

@@ -1,6 +1,7 @@
 const KIND_LABELS: Record<string, string> = {
   console_tablet: 'Consola',
   staff_phone: 'Tomar pedido',
+  display_screen: 'Pantalla TV',
 }
 
 const MINUTE_MS = 60_000

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { PairRoute } from './PairRoute'
-import { LOGIN_ROUTE, PAIR_ROUTE } from './routes'
+import { DISPLAY_ROUTE, LOGIN_ROUTE, PAIR_ROUTE } from './routes'
 
 const PAIR_PATH = '/api/v1/devices/pair'
 const PAIRED = { device: { id: 'd-1', name: 'Tablet terraza', kind: 'console_tablet' } }
@@ -34,6 +34,7 @@ function renderPair() {
     [
       { path: PAIR_ROUTE, element: <PairRoute /> },
       { path: LOGIN_ROUTE, element: <p>Pantalla de acceso</p> },
+      { path: DISPLAY_ROUTE, element: <p>Pantalla de recogida</p> },
     ],
     { initialEntries: [PAIR_ROUTE] },
   )
@@ -302,6 +303,17 @@ describe('opening the pairing link', () => {
 
     expect(await screen.findByText('Tablet terraza')).toBeTruthy()
     expect(codes).toEqual(['482917'])
+  })
+
+  it('takes a paired TV straight to its board', async () => {
+    stubPair(() => json(201, { device: { id: 'd-2', name: 'TV salón', kind: 'display_screen' } }))
+    window.history.replaceState(null, '', '/pair#code=482917')
+
+    const router = renderPair()
+
+    expect(await screen.findByText('Pantalla de recogida')).toBeTruthy()
+    expect(router.state.location.pathname).toBe(DISPLAY_ROUTE)
+    expect(screen.queryByText('Tablet vinculada')).toBeNull()
   })
 
   it('takes the code out of the address before anything else', async () => {

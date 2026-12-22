@@ -29,6 +29,11 @@ describe('the floating theme toggle', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
+  it('is not on the TV board, which nobody touches', () => {
+    render(<FloatingThemeToggle router={routerAt('/display')} />)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
   it('appears when the visitor navigates away from the login page', async () => {
     const router = routerAt('/login')
     render(<FloatingThemeToggle router={router} />)
