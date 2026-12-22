@@ -6,11 +6,13 @@ import { routes } from './router'
 import {
   CUSTOMERS_ROUTE,
   LOGIN_ROUTE,
+  MY_TIME_ROUTE,
   ORDERS_ROUTE,
   PROTECTED_ROUTES,
   STOCK_ROUTE,
   TABLES_ROUTE,
   TAKE_ORDER_ROUTE,
+  TIMECLOCK_ROUTE,
 } from '../features/auth/routes'
 import { stubStaffApi } from '../test/stub-staff-api'
 
@@ -30,6 +32,8 @@ const SECTIONS = [
   [STOCK_ROUTE, '/stock', 'Stock', ['stock.adjust']],
   [TABLES_ROUTE, '/mesas', 'Mesas y QR', ['settings.manage']],
   [TAKE_ORDER_ROUTE, '/tomar-pedido', 'Tomar pedido', ['orders.take']],
+  [TIMECLOCK_ROUTE, '/turnos', 'Registro de jornada', ['schedule.manage']],
+  [MY_TIME_ROUTE, '/mi-jornada', 'Mi jornada', ['timeclock.self']],
 ] as const
 
 describe('the sidebar section routes', () => {
