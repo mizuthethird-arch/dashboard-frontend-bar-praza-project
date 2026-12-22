@@ -4,6 +4,7 @@ import type {
   ConsoleStatus,
   MoveTarget,
 } from '../../../shared/api/console'
+import type { Ticket, TicketLine } from '../take-order/take-order-api'
 
 const CHANNELS: Record<string, string> = {
   app: 'App',
@@ -82,3 +83,9 @@ export function soldOutChange(soldOut: string[], data: unknown): string[] {
   const others = soldOut.filter((id) => id !== data.product_id)
   return data.is_available === false ? [...others, data.product_id] : others
 }
+
+export const inKitchen = (line: TicketLine) => line.sent_at !== null && line.voided_at === null
+
+/** The tickets with dishes in the kitchen, oldest first. */
+export const kitchenTickets = (tickets: Ticket[]) =>
+  tickets.filter((ticket) => ticket.lines.some(inKitchen)).reverse()
