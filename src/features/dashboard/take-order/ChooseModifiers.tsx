@@ -52,7 +52,7 @@ export function ChooseModifiers({
         const isFull = !isRadio && chosen.length >= group.max_choices
         return (
           <fieldset key={group.id} className="flex flex-col gap-1">
-            <legend className="font-bold">
+            <legend className="[font:var(--text-price)]">
               {group.name} ·{' '}
               {group.min_choices > 0 ? 'obligatorio' : `opcional, hasta ${group.max_choices}`}
             </legend>
