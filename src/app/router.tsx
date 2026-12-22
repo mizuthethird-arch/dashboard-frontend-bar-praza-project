@@ -33,6 +33,8 @@ import {
   DASHBOARD_ROUTE,
   GOOGLE_CALLBACK_ROUTE,
   LOGIN_ROUTE,
+  MY_TIME_ROUTE,
+  TIMECLOCK_ROUTE,
   MAGIC_LINK_ROUTE,
   OLD_LOGIN_ROUTES,
   PAIR_ROUTE,
@@ -66,6 +68,8 @@ import { OrdersPage } from '../features/dashboard/orders/OrdersPage'
 import { StockPage } from '../features/dashboard/stock/StockPage'
 import { TablesPage } from '../features/dashboard/tables/TablesPage'
 import { TakeOrderPage } from '../features/dashboard/take-order/TakeOrderPage'
+import { MyTimePage } from '../features/dashboard/timeclock/MyTimePage'
+import { TimeclockPage } from '../features/dashboard/timeclock/TimeclockPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
 /**
@@ -95,6 +99,8 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [STOCK_ROUTE]: <StockPage />,
   [TABLES_ROUTE]: <TablesPage />,
   [TAKE_ORDER_ROUTE]: <TakeOrderPage />,
+  [TIMECLOCK_ROUTE]: <TimeclockPage />,
+  [MY_TIME_ROUTE]: <MyTimePage />,
 }
 
 export const routes: RouteObject[] = [

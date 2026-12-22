@@ -11,6 +11,7 @@ import {
   DEVICES_ROUTE,
   HISTORIA_ROUTE,
   HOURS_ROUTE,
+  MY_TIME_ROUTE,
   ORDERS_ROUTE,
   REPORTS_CLOSE_ROUTE,
   REPORTS_ROUTE,
@@ -19,6 +20,7 @@ import {
   TABLES_ROUTE,
   TAKE_ORDER_ROUTE,
   TEAM_ROUTE,
+  TIMECLOCK_ROUTE,
 } from '../auth/routes'
 
 /**
@@ -53,6 +55,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     group: 'main',
     href: ORDERS_ROUTE,
     anyOf: ['orders.view'],
+  },
+  {
+    key: 'mytime',
+    section: 'Hoy',
+    label: 'Mi jornada',
+    group: 'main',
+    href: MY_TIME_ROUTE,
+    anyOf: ['timeclock.self'],
   },
   {
     key: 'menu',
@@ -93,6 +103,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     group: 'main',
     href: CUSTOMERS_ROUTE,
     anyOf: ['customers.view'],
+  },
+  {
+    key: 'timeclock',
+    section: 'El bar',
+    label: 'Turnos y jornada',
+    group: 'main',
+    href: TIMECLOCK_ROUTE,
+    anyOf: ['schedule.manage'],
   },
   {
     key: 'reports',
