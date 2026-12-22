@@ -63,6 +63,15 @@ Reglas: el botón de reintentar repite la misma operación con la misma clave de
 | Error      | No se pudo cargar. Inténtalo de nuevo.       | Non se puido cargar. Téntao de novo.    |
 | Sin acceso | No tienes permiso para cambiar el horario. * | Non tes permiso para cambiar o horario. |
 
+## Mesas y QR
+
+| Estado     | es                                     | gl                                   |
+| ---------- | -------------------------------------- | ------------------------------------ |
+| Título     | Mesas y QR                             | Mesas e QR                           |
+| Vacío      | Todavía no hay zonas.                  | Aínda non hai zonas.                 |
+| Error      | No se pudo cargar. Inténtalo de nuevo. | Non se puido cargar. Téntao de novo. |
+| Sin acceso | No tienes permiso para ver las mesas.  | Non tes permiso para ver as mesas.   |
+
 ## Clientes
 
 | Estado     | es                                       | gl                                    |

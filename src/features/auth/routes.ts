@@ -68,6 +68,7 @@ export const REPORTS_CLOSE_ROUTE = '/informes/cierre'
 // The day's orders, the stock and the phone order screen of the sidebar. Signed-in only.
 export const ORDERS_ROUTE = '/pedidos'
 export const STOCK_ROUTE = '/stock'
+export const TABLES_ROUTE = '/mesas'
 export const TAKE_ORDER_ROUTE = '/tomar-pedido'
 
 // The screen where a visitor sets their PIN: the first time, after a forgot-PIN link, or from the menu.
@@ -95,5 +96,6 @@ export const PROTECTED_ROUTES = [
   REPORTS_CLOSE_ROUTE,
   ORDERS_ROUTE,
   STOCK_ROUTE,
+  TABLES_ROUTE,
   TAKE_ORDER_ROUTE,
 ] as const

@@ -252,3 +252,26 @@ html[data-sign-in]::view-transition-new(root) {
   animation: lock-open var(--lock-open-duration) cubic-bezier(0.32, 0.72, 0, 1)
     var(--lock-open-delay) both;
 }
+
+/* Printing the QR sheet leaves only its codes on the paper, over as many pages as they need. */
+@media print {
+  body:has([data-qr-sheet]) *:not(:has([data-qr-sheet]), [data-qr-sheet], [data-qr-sheet] *) {
+    display: none;
+  }
+
+  body:has([data-qr-sheet]) *:has([data-qr-sheet]) {
+    display: block;
+    height: auto;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+    background: white;
+  }
+
+  [data-qr-sheet] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    color: black;
+    background: white;
+  }
+}

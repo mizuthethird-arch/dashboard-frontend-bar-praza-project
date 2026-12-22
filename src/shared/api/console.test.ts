@@ -15,6 +15,7 @@ const CARD = {
   total_cents: 1600,
   minutes_waiting: 2,
   late: false,
+  table_label: null,
   lines: [{ name: 'Pimientos de Padrón', qty: 2, note: null }],
 }
 
@@ -43,6 +44,13 @@ describe('loadBoard', () => {
 
     expect(await loadBoard()).toEqual(BOARD)
     expect((fetcher.mock.calls[0] as unknown as [string])[0]).toBe('/api/v1/console/orders')
+  })
+
+  it('keeps the table of an order placed from one', async () => {
+    const atTable = { ...CARD, channel: 'table', table_label: '4' }
+    answer(json({ ...BOARD, new: [atTable] }))
+
+    expect((await loadBoard()).new[0].table_label).toBe('4')
   })
 
   it('refuses a body without the three columns', async () => {

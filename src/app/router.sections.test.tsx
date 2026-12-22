@@ -9,6 +9,7 @@ import {
   ORDERS_ROUTE,
   PROTECTED_ROUTES,
   STOCK_ROUTE,
+  TABLES_ROUTE,
   TAKE_ORDER_ROUTE,
 } from '../features/auth/routes'
 import { stubStaffApi } from '../test/stub-staff-api'
@@ -27,6 +28,7 @@ function open(path: string) {
 const SECTIONS = [
   [ORDERS_ROUTE, '/pedidos', 'Pedidos', ['orders.view']],
   [STOCK_ROUTE, '/stock', 'Stock', ['stock.adjust']],
+  [TABLES_ROUTE, '/mesas', 'Mesas y QR', ['settings.manage']],
   [TAKE_ORDER_ROUTE, '/tomar-pedido', 'Tomar pedido', ['orders.take']],
 ] as const
 

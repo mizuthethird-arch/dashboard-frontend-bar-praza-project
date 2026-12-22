@@ -8,6 +8,7 @@ import {
   ORDERS_ROUTE,
   ROLES_ROUTE,
   STOCK_ROUTE,
+  TABLES_ROUTE,
   TAKE_ORDER_ROUTE,
   TEAM_ROUTE,
 } from '../auth/routes'
@@ -47,6 +48,18 @@ describe('the navigation rules', () => {
 
     expect(settings?.href).toBe(TEAM_ROUTE)
     expect(settings?.pages).toEqual([TEAM_ROUTE, ROLES_ROUTE, DEVICES_ROUTE, AUDIT_ROUTE])
+  })
+
+  it('puts Mesas y QR right after the hours, for settings.manage only', () => {
+    const keys = NAV_ITEMS.map((item) => item.key)
+    expect(keys.indexOf('tables')).toBe(keys.indexOf('hours') + 1)
+    expect(NAV_ITEMS.find((item) => item.key === 'tables')).toMatchObject({
+      section: 'El bar',
+      label: 'Mesas y QR',
+      href: TABLES_ROUTE,
+      anyOf: ['settings.manage'],
+    })
+    expect(visibleNav(['hours.manage']).some((item) => item.key === 'tables')).toBe(false)
   })
 
   it('names the roles in Spanish and shows an unknown role as its own text', () => {

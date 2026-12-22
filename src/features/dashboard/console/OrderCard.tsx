@@ -42,7 +42,9 @@ export function OrderCard({
     >
       <header className="flex items-center gap-3">
         <span className="[font:var(--text-display-m)]">{number}</span>
-        <span className={`${CHIP} border-ink`}>{channelLabel(card.channel)}</span>
+        <span className={`${CHIP} border-ink`}>
+          {card.table_label ? `Mesa ${card.table_label}` : channelLabel(card.channel)}
+        </span>
         <span
           className={`ml-auto [font:var(--text-subheading)] tabular-nums ${card.late ? 'text-vino' : ''}`}
         >
