@@ -92,6 +92,34 @@ describe('BundlesTab', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Menús y combos' })).toBeTruthy()
   })
 
+  it('changes the days, the hours and one course, and leaves the other course as it was', async () => {
+    const second = {
+      name: 'Segundo',
+      options: [{ id: 'o3', variant_id: 'v3', name: 'Raxo', price_delta_cents: 0 }],
+    }
+    vi.mocked(loadBundles).mockResolvedValue([{ ...MENU, courses: [...MENU.courses, second] }])
+    await openMenu()
+    await pick('Días', 'Sábado y domingo')
+    fill('Desde', '12:30')
+    fill('Hasta', '15:30')
+    fill('Nombre del plato 2', 'Principal')
+    press('Guardar menú')
+    expect(await screen.findByText('Menú guardado.')).toBeTruthy()
+    expect(saveBundle).toHaveBeenCalledWith(
+      {
+        ...INPUT,
+        days: [6, 7],
+        starts_at: '12:30',
+        ends_at: '15:30',
+        courses: [
+          ...INPUT.courses,
+          { name: 'Principal', options: [{ variant_id: 'v3', price_delta_cents: 0 }] },
+        ],
+      },
+      'b1',
+    )
+  })
+
   it('says when there are no menus yet', async () => {
     vi.mocked(loadBundles).mockResolvedValue([])
     render(<BundlesTab />)

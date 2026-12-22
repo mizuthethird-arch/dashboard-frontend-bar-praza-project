@@ -195,7 +195,7 @@ export function BundlesTab() {
   const dayChoices =
     form === null || DAY_CHOICES.some((choice) => sameDays(choice.days, form.days))
       ? DAY_CHOICES
-      : [...DAY_CHOICES, { label: daysText(form.days), days: form.days }]
+      : [...DAY_CHOICES, { label: daysText(form.days), days: [...form.days].sort() }]
   const editing = bundles?.find((bundle) => bundle.id === form?.id)
   const options = withSaved(choices, editing ? [editing] : [])
 
@@ -299,13 +299,11 @@ export function BundlesTab() {
                 Días
                 <select
                   className={INPUT}
-                  value={dayChoices.findIndex((choice) => sameDays(choice.days, form.days))}
-                  onChange={(event) =>
-                    set({ days: dayChoices[Number(event.target.value)]?.days ?? form.days })
-                  }
+                  value={[...form.days].sort().join()}
+                  onChange={(event) => set({ days: event.target.value.split(',').map(Number) })}
                 >
-                  {dayChoices.map((choice, index) => (
-                    <option key={choice.label} value={index}>
+                  {dayChoices.map((choice) => (
+                    <option key={choice.label} value={choice.days.join()}>
                       {choice.label}
                     </option>
                   ))}

@@ -69,6 +69,17 @@ describe('DishModifiersCard', () => {
     expect(loadDishGroups).toHaveBeenCalledWith('d1')
   })
 
+  it('explains a group with a range and an optional one with several options', async () => {
+    vi.mocked(loadDishGroups).mockResolvedValue([
+      { ...SALSA, max_choices: 2 },
+      { ...SALSA, id: 'g4', name: 'Extras', min_choices: 0 },
+    ])
+    show()
+    await screen.findAllByRole('checkbox')
+    expect(box(/^Salsa.*elige 1–2: dulce \/ picante/)).toBeTruthy()
+    expect(box(/^Extras.*opcional: dulce \/ picante/)).toBeTruthy()
+  })
+
   it('saves nothing until the button is pressed, then the old groups first and the new after', async () => {
     show()
     await screen.findAllByRole('checkbox')

@@ -88,6 +88,18 @@ describe('ModifiersTab', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Modificadores' })).toBeTruthy()
   })
 
+  it('changes how many options can be chosen', async () => {
+    await openGroup()
+    fill('Mínimo a elegir', '0')
+    fill('Máximo a elegir', '2')
+    press('Guardar grupo')
+    expect(await screen.findByText('Grupo guardado.')).toBeTruthy()
+    expect(saveGroup).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'g1', min_choices: 0, max_choices: 2 }),
+      'd1',
+    )
+  })
+
   it('says when there are no groups yet', async () => {
     vi.mocked(loadGroups).mockResolvedValue([])
     render(<ModifiersTab dishes={dishes} />)
