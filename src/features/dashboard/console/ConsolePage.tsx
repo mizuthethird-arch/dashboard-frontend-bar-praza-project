@@ -13,11 +13,20 @@ import { BillDialog } from '../payments/BillDialog'
 import { ShiftControl } from '../payments/ShiftControl'
 import { BlockFailure } from '../blocks'
 import { lowRatingText, type StreamEvent } from '../console-stream'
+import {
+  loadTables,
+  loadTickets,
+  markServed,
+  type Ticket,
+  type TicketLine,
+} from '../take-order/take-order-api'
 import { useResource } from '../use-resource'
 import { ConsoleBoard } from './ConsoleBoard'
 import { InstallHint } from './InstallHint'
 import { PushToggle } from './PushToggle'
+import { TicketsBoard } from './TicketsBoard'
 import {
+  kitchenTickets,
   madridTime,
   markLate,
   moveCard,
@@ -75,16 +84,28 @@ export function ConsolePage() {
   const canComp = permissions.includes('payments.comp')
   const canRefund = permissions.includes('payments.refund')
   const canShift = permissions.includes('shifts.manage')
+  const canSeeTickets = canView && permissions.includes('orders.take')
   const board = useResource<Board | null>(
     () => (canView ? loadBoard() : Promise.resolve(null)),
     canView,
   )
+  const tickets = useResource(
+    () => (canSeeTickets ? loadTickets() : Promise.resolve([])),
+    canSeeTickets,
+  )
+  const tables = useResource(
+    () => (canSeeTickets ? loadTables() : Promise.resolve([])),
+    canSeeTickets,
+  )
+
+  const ticketList = tickets.data ?? []
 
   const [online, setOnline] = useState(true)
   const [pause, setPause] = useState<Pause>({ paused: false, until: null })
   const [soldOut, setSoldOut] = useState<string[]>([])
   const [notice, setNotice] = useState('')
-  const [charging, setCharging] = useState<ConsoleCard | null>(null)
+  const [charging, setCharging] = useState<{ id: string; number: string } | null>(null)
+  const [serving, setServing] = useState(false)
   const [lateIds, setLateIds] = useState<ReadonlySet<string>>(new Set())
   const [soundOn, setSoundOn] = useState(readSoundPreference)
   const [shiftTick, setShiftTick] = useState(0)
@@ -92,8 +113,14 @@ export function ConsolePage() {
   const [chime] = useState(createChime)
   const wasOffline = useRef(false)
 
+  const reloadAll = () => {
+    board.reload()
+    tickets.reload()
+  }
+
   const onEvent = useEffectEvent((event: StreamEvent) => {
-    if (RELOAD_ON.includes(event.type)) board.reload()
+    if (RELOAD_ON.includes(event.type)) reloadAll()
+    if (event.type === 'order.items_sent' && soundOn) chime.play()
     if (event.type === 'order.created' && soundOn && soundCue(event.data)) chime.play()
     const lateId = event.type === 'alert.raised' ? lateOrderId(event.data) : undefined
     if (lateId !== undefined) {
@@ -113,11 +140,11 @@ export function ConsolePage() {
 
   const onStatus = useEffectEvent((isOnline: boolean) => {
     setOnline(isOnline)
-    if (isOnline && wasOffline.current) board.reload()
+    if (isOnline && wasOffline.current) reloadAll()
     wasOffline.current = !isOnline
   })
 
-  const reloadBoard = useEffectEvent(() => board.reload())
+  const reloadEveryMinute = useEffectEvent(reloadAll)
 
   useEffect(() => {
     if (!soundOn) return
@@ -140,7 +167,7 @@ export function ConsolePage() {
       },
       () => {},
     )
-    const minutes = setInterval(reloadBoard, MINUTE_MS)
+    const minutes = setInterval(reloadEveryMinute, MINUTE_MS)
     return () => {
       live = false
       clearInterval(minutes)
@@ -170,18 +197,40 @@ export function ConsolePage() {
     }
   }
 
+  async function serve(ticket: Ticket, line: TicketLine) {
+    const number = orderNumber(ticket.number)
+    setNotice('')
+    setServing(true)
+    try {
+      const result = await markServed(ticket.id, line.id)
+      if (result.kind === 'ok') {
+        tickets.update(ticketList.map((other) => (other.id === ticket.id ? result.ticket : other)))
+      } else {
+        setNotice(`La cuenta ${number} ha cambiado. Se ha actualizado.`)
+        tickets.reload()
+      }
+    } catch {
+      setNotice(`No se pudo marcar el plato de la cuenta ${number}. Inténtalo de nuevo.`)
+    } finally {
+      setServing(false)
+    }
+  }
+
   async function toggleSound() {
     const next = soundOn ? false : await chime.unlock()
     setSoundOn(next)
     saveSoundPreference(next)
   }
 
-  if (me.error?.kind === 'unauthorized' || board.error?.kind === 'unauthorized') {
+  if ([me, board, tickets].some((resource) => resource.error?.kind === 'unauthorized')) {
     return <Navigate to={LOGIN_ROUTE} replace />
   }
 
   const shown = board.data && markLate(board.data, lateIds)
-  const empty = shown && shown.new.length + shown.preparing.length + shown.ready.length === 0
+  const sentTickets = kitchenTickets(ticketList)
+  const empty =
+    shown &&
+    shown.new.length + shown.preparing.length + shown.ready.length + sentTickets.length === 0
 
   return (
     <main className="flex min-h-dvh flex-col bg-paper font-body text-ink">
@@ -249,6 +298,25 @@ export function ConsolePage() {
           {empty && (
             <p className="px-4 pt-4 [font:var(--text-body)]">No hay pedidos ahora mismo.</p>
           )}
+          {tickets.error && (
+            <div role="alert" className={`${BANNER} flex flex-wrap items-center gap-3 text-vino`}>
+              No se pudieron cargar las cuentas de mesa.
+              <button type="button" onClick={tickets.reload} className={HEADER_BUTTON}>
+                Reintentar cuentas
+              </button>
+            </div>
+          )}
+          {sentTickets.length > 0 && (
+            <TicketsBoard
+              tickets={sentTickets}
+              tables={tables.data ?? []}
+              canServe={canMove}
+              canCharge={canCharge}
+              disabled={!online || serving}
+              onServe={serve}
+              onCharge={setCharging}
+            />
+          )}
           <ConsoleBoard
             board={shown}
             canMove={canMove}
@@ -267,7 +335,7 @@ export function ConsolePage() {
           canRefund={canRefund}
           onClose={() => setCharging(null)}
           onChanged={() => {
-            board.reload()
+            reloadAll()
             setShiftTick((tick) => tick + 1)
           }}
         />

@@ -10,18 +10,11 @@ import { useCompactLayout } from '../use-compact'
 import { useLiveResource } from '../use-live-resource'
 import { useResource } from '../use-resource'
 import { NewTicketForm } from './NewTicketForm'
-import { loadTables, loadTickets, type TableOption, type Ticket } from './take-order-api'
+import { loadTables, loadTickets, type Ticket } from './take-order-api'
+import { ticketName } from './ticket-name'
 import { TicketPanel } from './TicketPanel'
 
 const FORBIDDEN = 'No tienes permiso para tomar pedidos.'
-
-function ticketName(ticket: Ticket, tables: TableOption[]): string {
-  if (ticket.channel === 'bar') return 'Barra'
-  if (ticket.channel === 'phone') {
-    return ticket.customer_name ? `Teléfono · ${ticket.customer_name}` : 'Teléfono'
-  }
-  return tables.find((table) => table.id === ticket.table_id)?.label ?? 'Mesa'
-}
 
 /** Tomar pedido: the floor's phone screen to open tickets, add dishes, send them to the kitchen and serve. */
 export function TakeOrderPage() {
