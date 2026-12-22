@@ -40,6 +40,7 @@ import {
   PROTECTED_ROUTES,
   SHARED_LIST_ROUTE,
   SWITCH_ROUTE,
+  TABLES_ROUTE,
 } from '../features/auth/routes'
 import { loginEntry } from '../features/auth/session'
 import { guardRoute } from './route-guard'
@@ -63,6 +64,7 @@ import { InformesPage } from '../features/dashboard/reports/InformesPage'
 import { TallyPage } from '../features/dashboard/reports/TallyPage'
 import { OrdersPage } from '../features/dashboard/orders/OrdersPage'
 import { StockPage } from '../features/dashboard/stock/StockPage'
+import { TablesPage } from '../features/dashboard/tables/TablesPage'
 import { TakeOrderPage } from '../features/dashboard/take-order/TakeOrderPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
@@ -91,6 +93,7 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [REPORTS_CLOSE_ROUTE]: <TallyPage />,
   [ORDERS_ROUTE]: <OrdersPage />,
   [STOCK_ROUTE]: <StockPage />,
+  [TABLES_ROUTE]: <TablesPage />,
   [TAKE_ORDER_ROUTE]: <TakeOrderPage />,
 }
 

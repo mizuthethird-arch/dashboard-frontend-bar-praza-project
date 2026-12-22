@@ -33,6 +33,12 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M12 7v5l3 2" />
     </>
   ),
+  tables: (
+    <>
+      <path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3Z" />
+      <path d="M14 14h3v3h-3ZM18 18h3v3h-3Z" />
+    </>
+  ),
   bar: (
     <>
       <path d="M2 7 6.4 2.6h11.2L22 7M2 7h20M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />

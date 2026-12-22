@@ -21,6 +21,8 @@ export type ConsoleCard = {
   total_cents: number
   minutes_waiting: number
   late: boolean
+  /** The table of an order placed from its QR. */
+  table_label: string | null
   lines: ConsoleLine[]
 }
 

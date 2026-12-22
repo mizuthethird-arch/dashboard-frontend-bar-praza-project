@@ -49,7 +49,7 @@ export type DemoCode = {
 }
 export type NewDemoCode = Pick<DemoCode, 'label' | 'max_uses' | 'expires_at'>
 
-async function call(path: string, method = 'GET', body?: object): Promise<unknown> {
+export async function call(path: string, method = 'GET', body?: object): Promise<unknown> {
   const response = await attempt(`/api/v1${path}`, {
     method,
     cache: 'no-store',
@@ -72,7 +72,7 @@ function listOf<T>(body: unknown, key: string, check: Check): T[] {
   return rows as T[]
 }
 
-const texts = (row: Record<string, unknown>, ...keys: string[]) =>
+export const texts = (row: Record<string, unknown>, ...keys: string[]) =>
   keys.every((key) => typeof row[key] === 'string')
 
 export const loadWeek = async () =>

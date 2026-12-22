@@ -23,6 +23,7 @@ const card = (overrides: Partial<ConsoleCard> = {}): ConsoleCard => ({
   total_cents: 1600,
   minutes_waiting: 2,
   late: false,
+  table_label: null,
   lines: [
     { name: 'Pimientos de Padrón', qty: 2, note: null },
     { name: 'Pulpo á feira', qty: 1, note: 'Sin pimentón' },
@@ -177,6 +178,19 @@ describe('ConsolePage', () => {
     expect(within(column('Listos')).getByText('Sin nombre')).toBeTruthy()
     expect(within(column('Listos')).getByText('Lo antes posible')).toBeTruthy()
     expect(within(column('Listos')).getByText('Teléfono')).toBeTruthy()
+  })
+
+  it.each([
+    ['table', '4', 'Mesa 4'],
+    ['table', null, 'Mesa'],
+    ['app', null, 'App'],
+  ])('labels an order of channel %s and table %s as "%s"', async (channel, table_label, chip) => {
+    const order = card({ channel, table_label })
+    stubApi({ 'GET /api/v1/console/orders': json({ ...EMPTY, new: [order] }) })
+    openConsole()
+
+    const article = await screen.findByRole('article', { name: 'Pedido #44' })
+    expect(within(article).getByText(chip)).toBeDefined()
   })
 
   it('flags a late order with words, not only color', async () => {

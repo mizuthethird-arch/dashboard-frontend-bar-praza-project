@@ -23,6 +23,7 @@ const card = (overrides: Partial<ConsoleCard> = {}): ConsoleCard => ({
   total_cents: 1600,
   minutes_waiting: 2,
   late: false,
+  table_label: null,
   lines: [],
   ...overrides,
 })

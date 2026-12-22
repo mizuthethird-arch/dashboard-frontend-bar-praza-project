@@ -16,6 +16,7 @@ import {
   REPORTS_ROUTE,
   ROLES_ROUTE,
   STOCK_ROUTE,
+  TABLES_ROUTE,
   TAKE_ORDER_ROUTE,
   TEAM_ROUTE,
 } from '../auth/routes'
@@ -76,6 +77,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     group: 'main',
     href: HOURS_ROUTE,
     anyOf: ['hours.manage'],
+  },
+  {
+    key: 'tables',
+    section: 'El bar',
+    label: 'Mesas y QR',
+    group: 'main',
+    href: TABLES_ROUTE,
+    anyOf: ['settings.manage'],
   },
   {
     key: 'customers',
