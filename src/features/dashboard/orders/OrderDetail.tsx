@@ -198,6 +198,12 @@ export function OrderDetail({
               </button>
             </div>
           )}
+          {(canCancel || canAsk) && order.status === 'open' && (
+            <p className="[font:var(--text-small)]">
+              Un ticket del personal no se cancela entero. En Tomar pedido puedes quitar las líneas
+              que aún no están en cocina.
+            </p>
+          )}
           {asking && (
             <CancelDialog
               number={order.number}

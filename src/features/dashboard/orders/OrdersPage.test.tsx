@@ -258,6 +258,17 @@ describe('OrdersPage cancel', () => {
     expect(lists()).toBeGreaterThan(before)
   })
 
+  it.each([['orders.take'], ['orders.cancel']])(
+    'says why a ticket of the staff cannot be cancelled to a person with %s',
+    async (permission) => {
+      const { detail } = await openDetail(['orders.view', permission], {
+        [`GET /api/v1/orders/${ORDER_ID}`]: json({ ...DETAIL, status: 'open' }),
+      })
+      expect(detail.getByText(/Un ticket del personal no se cancela entero/)).toBeTruthy()
+      expect(detail.queryByRole('button', { name: /cancel/i })).toBeNull()
+    },
+  )
+
   it('closes the approval that is not wanted any more', async () => {
     const { user, detail } = await openDetail(['orders.view', 'orders.take'], {
       'POST /api/v1/approvals': json({}, 500),
