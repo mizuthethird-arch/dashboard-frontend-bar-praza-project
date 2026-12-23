@@ -4,6 +4,7 @@ import { DashboardServices } from '../api/services'
 import { StaffShell } from '../StaffShell'
 import { useCompactLayout } from '../use-compact'
 import { useLiveResource } from '../use-live-resource'
+import { GoogleHoursCard } from '../channels/GoogleHoursCard'
 import { ClosuresCard } from './ClosuresCard'
 import { DemoCodesCard } from './DemoCodesCard'
 import { FaqCard } from './FaqCard'
@@ -39,6 +40,7 @@ export function HoursPage() {
           </div>
           <div className="flex min-w-0 flex-col gap-5">
             <ClosuresCard />
+            {permissions.includes('integrations.manage') && <GoogleHoursCard />}
             <PausesCard />
             <FaqCard />
           </div>

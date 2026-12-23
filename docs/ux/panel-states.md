@@ -180,6 +180,34 @@ Reglas: el botón de reintentar repite la misma operación con la misma clave de
 | Error      | No se pudo cargar. Inténtalo de nuevo. | Non se puido cargar. Téntao de novo. |
 | Sin acceso | No tienes permiso para tomar pedidos.  | Non tes permiso para tomar pedidos.  |
 
+## Canales
+
+| Estado               | es                                                                                 | gl                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Título               | Canales                                                                            | Canles                                                                          |
+| Vacío                | Todavía no ha entrado ningún pedido de delivery.                                   | Aínda non entrou ningún pedido de delivery.                                     |
+| Plataforma con fallo | {canal} no responde. Se reintenta solo; mientras tanto, cambia la carta en su web. | {canle} non responde. Reinténtase só; mentres tanto, cambia a carta na súa web. |
+| Sin conversaciones   | Todavía no ha escrito nadie.                                                       | Aínda non escribiu ninguén.                                                     |
+| Sin endpoints        | Todavía no hay endpoints.                                                          | Aínda non hai endpoints.                                                        |
+| Desactivado          | Los canales están desactivados.                                                    | As canles están desactivadas.                                                   |
+| Sin acceso           | No tienes permiso para gestionar los canales.                                      | Non tes permiso para xestionar as canles.                                       |
+
+## Opiniones
+
+| Estado     | es                                                                                     | gl                                                                                     |
+| ---------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Título     | Opiniones                                                                              | Opinións                                                                               |
+| Vacío      | Aún no hay valoraciones. Tras recoger, el cliente recibe la pregunta «¿Qué tal todo?». | Aínda non hai valoracións. Tras recoller, o cliente recibe a pregunta «Que tal todo?». |
+| Sin acceso | No tienes permiso para ver las valoraciones.                                           | Non tes permiso para ver as valoracións.                                               |
+
+## Claves API e Integraciones
+
+| Estado           | es                                                                                      | gl                                                                                    |
+| ---------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Sin claves       | Sin claves API. Crea una para que tu gestoría o una integración lea los pedidos.        | Sen claves API. Crea unha para que a túa xestoría ou unha integración lea os pedidos. |
+| Clave creada     | Es la única vez que verás este secreto. Si lo pierdes, revoca la clave y crea otra.     | É a única vez que verás este segredo. Se o perdes, revoga a clave e crea outra.       |
+| Google con fallo | Google no lo ha aceptado todavía. Se reintenta solo; si urge, cambia el horario a mano. | Google aínda non o aceptou. Reinténtase só; se corre présa, cambia o horario a man.   |
+
 ## Confirmaciones
 
 Cada acción que no se puede deshacer pide confirmar en un diálogo con foco atrapado, `Escape` para cerrar y el botón de cancelar primero.
@@ -191,6 +219,7 @@ Cada acción que no se puede deshacer pide confirmar en un diálogo con foco atr
 | Eliminar a una persona del equipo | ¿Eliminar a {nombre} del equipo?                 | ¿Eliminar a {nome} do equipo?                 |
 | Rechazar una solicitud de datos   | Rechazar la solicitud                            | Rexeitar a solicitude                         |
 | Eliminar un evento                | Eliminar evento                                  | Eliminar evento                               |
+| Revocar una clave API             | ¿Revocar «{nombre}»?                             | ¿Revogar «{nome}»?                            |
 | Eliminar un anuncio               | Eliminar anuncio                                 | Eliminar anuncio                              |
 
 ## Revisión en tableta y móvil

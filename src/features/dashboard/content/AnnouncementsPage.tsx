@@ -14,6 +14,7 @@ import {
   type Announcement,
 } from './content-api'
 import { fromLocalInput, whenLabel } from './format'
+import { InstagramCard } from './InstagramCard'
 
 const MAX_TEXT = 160
 
@@ -239,6 +240,7 @@ export function AnnouncementsPage() {
         >
           {(items) => <Announcements initial={items} />}
         </Card>
+        <InstagramCard />
       </main>
     </StaffShell>
   )

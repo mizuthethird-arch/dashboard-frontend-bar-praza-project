@@ -12,6 +12,9 @@ const CHANNELS: Record<string, string> = {
   table: 'Mesa',
   phone: 'Teléfono',
   whatsapp: 'WhatsApp',
+  glovo: 'Glovo',
+  uber_eats: 'Uber Eats',
+  just_eat: 'Just Eat',
 }
 
 const MOVES: Record<ConsoleStatus, { to: MoveTarget; label: string }> = {
