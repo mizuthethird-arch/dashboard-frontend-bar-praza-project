@@ -30,6 +30,21 @@ describe('Markdown', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
+  it('draws uploaded images only, and leaves the description of any other', () => {
+    render(
+      <Markdown
+        text={
+          '![La barra](/media/content/m1/1600.webp)\n\n![Fuera](https://evil.test/x.webp) ![Otra](/media/content/../x/1600.webp)'
+        }
+      />,
+    )
+    const images = screen.getAllByRole('img')
+    expect(images).toHaveLength(1)
+    expect(images[0]?.getAttribute('src')).toBe('/media/content/m1/1600.webp')
+    expect(images[0]?.getAttribute('alt')).toBe('La barra')
+    expect(screen.getByText(/Fuera/)).toBeTruthy()
+  })
+
   it('shows raw HTML as text', () => {
     const { container } = render(<Markdown text={'<img src=x onerror=alert(1)>'} />)
     expect(container.querySelector('img')).toBeNull()

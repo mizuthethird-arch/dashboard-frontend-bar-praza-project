@@ -383,6 +383,21 @@ describe('carta API', () => {
     ])
   })
 
+  it('reads the VAT rate of each price and sends it back', async () => {
+    stubApi(() =>
+      Response.json(detail({ variants: [{ name: 'Copa', price_cents: 1900, vat_rate_bp: 2100 }] })),
+    )
+    expect((await loadDishForm('dish-1')).variants).toEqual([
+      { name: 'Copa', price: '19,00', vatRateBp: 2100 },
+    ])
+    const calls = stubApi(() => Response.json({}))
+    await saveDish(dish({ variants: [{ name: 'Copa', price: '19', vatRateBp: 2100 }] }), 'd', null)
+    const sent = calls.find((call) => call.url.endsWith('/variants'))
+    expect(sent?.body).toEqual({
+      variants: [{ name: 'Copa', price_cents: 1900, vat_rate_bp: 2100 }],
+    })
+  })
+
   it('leaves the allergens unknown while they are not confirmed', async () => {
     stubApi(() =>
       Response.json(detail({ allergens_confirmed: false, allergens: [], channel: 'hidden' })),
