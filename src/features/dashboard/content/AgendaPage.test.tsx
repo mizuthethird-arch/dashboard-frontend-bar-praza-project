@@ -31,7 +31,7 @@ describe('AgendaPage', () => {
     expect(within(rows[2]).getByText('sáb 28 nov · 21:00')).toBeTruthy()
     expect(within(rows[2]).getByText('Destacado')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Ver en la web' }).getAttribute('href')).toBe(
-      'https://pedir.bp.localhost/agenda',
+      'https://public.bp.localhost/agenda',
     )
   })
 

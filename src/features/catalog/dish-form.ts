@@ -29,8 +29,11 @@ export const MAX_PER_KIND = 6
 /** The name and description of a dish in one language. */
 export type TranslatedTexts = { name: string; description: string }
 
-/** One price; id is the catalog id of a saved price, which the recipe refers to. */
-export type VariantRow = { id?: string; name: string; price: string }
+/** The VAT rates a price can carry, in basis points: 1000 is 10%. */
+export const VAT_RATES = [1000, 2100] as const
+
+/** One price; id is the catalog id of a saved price, which the recipe refers to. Without a VAT rate it is 10%. */
+export type VariantRow = { id?: string; name: string; price: string; vatRateBp?: number }
 
 /**
  * The dish as the form edits it. `allergens` is null until the owner saves them: null means unknown,

@@ -18,6 +18,7 @@ import {
   type DishErrors,
   type DishForm,
   type TranslatedLocale,
+  VAT_RATES,
 } from './dish-form'
 import {
   BANNER,
@@ -336,6 +337,25 @@ export function ProductForm({
                       )
                     }
                   />
+                  <select
+                    className={INPUT}
+                    aria-label={`IVA del precio ${index + 1}`}
+                    value={row.vatRateBp ?? VAT_RATES[0]}
+                    onChange={(e) =>
+                      set(
+                        'variants',
+                        form.variants.map((item, i) =>
+                          i === index ? { ...item, vatRateBp: Number(e.target.value) } : item,
+                        ),
+                      )
+                    }
+                  >
+                    {VAT_RATES.map((rate) => (
+                      <option key={rate} value={rate}>
+                        IVA {rate / 100}%
+                      </option>
+                    ))}
+                  </select>
                   {form.variants.length > 1 && (
                     <button
                       type="button"

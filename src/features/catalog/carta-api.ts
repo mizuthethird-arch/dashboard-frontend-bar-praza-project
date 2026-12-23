@@ -43,7 +43,7 @@ export type DishDetail = {
   badge: string | null
   channel: Channel
   allergens_confirmed: boolean
-  variants: { id?: string; name: string; price_cents: number }[]
+  variants: { id?: string; name: string; price_cents: number; vat_rate_bp?: number }[]
   allergens: AllergenRow[]
   photo: Photo | null
   translations: Partial<
@@ -119,6 +119,7 @@ function dishFormOf(detail: DishDetail): DishForm {
       ...(typeof variant.id === 'string' && { id: variant.id }),
       name: variant.name,
       price: formatEuros(variant.price_cents),
+      ...(variant.vat_rate_bp !== undefined && { vatRateBp: variant.vat_rate_bp }),
     })),
     allergens: detail.allergens_confirmed ? detail.allergens : null,
     channel: detail.channel,
@@ -179,11 +180,17 @@ function dishBody(form: DishForm): Record<string, unknown> {
 }
 
 /** The prices in cents. A price that is not euros stops the save before anything is sent. */
-function variantsBody(form: DishForm): { name: string; price_cents: number }[] {
+function variantsBody(
+  form: DishForm,
+): { name: string; price_cents: number; vat_rate_bp?: number }[] {
   return form.variants.map((row) => {
     const priceCents = parseEuros(row.price)
     if (priceCents === null) throw new ApiError('contract')
-    return { name: row.name.trim(), price_cents: priceCents }
+    return {
+      name: row.name.trim(),
+      price_cents: priceCents,
+      ...(row.vatRateBp !== undefined && { vat_rate_bp: row.vatRateBp }),
+    }
   })
 }
 

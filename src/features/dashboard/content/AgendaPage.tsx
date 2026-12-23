@@ -29,7 +29,7 @@ const DONE: Record<EventStatus, string> = {
 }
 
 /** The public site, where published events show. Vite reads VITE_PUBLIC_SITE_URL at build time. */
-const PUBLIC_SITE = import.meta.env.VITE_PUBLIC_SITE_URL ?? 'https://pedir.bp.localhost'
+const PUBLIC_SITE = import.meta.env.VITE_PUBLIC_SITE_URL ?? 'https://public.bp.localhost'
 
 const CHIP = 'min-h-11 border-2 border-ink px-3 [font:var(--text-small)]'
 

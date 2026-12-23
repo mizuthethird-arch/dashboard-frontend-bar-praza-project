@@ -99,6 +99,18 @@ describe('ProductForm', () => {
     ])
   })
 
+  it('sends the VAT rate chosen for a price, and 10% is the one shown first', async () => {
+    renderForm({ category: 'raciones', name: 'Vino', allergens: [] })
+    const rate = screen.getByLabelText('IVA del precio 1') as HTMLSelectElement
+    expect(rate.value).toBe('1000')
+    fireEvent.change(rate, { target: { value: '2100' } })
+    submit()
+    await waitFor(() => expect(saveDish).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(saveDish).mock.calls[0]?.[0].variants).toEqual([
+      { name: 'Única', price: '12', vatRateBp: 2100 },
+    ])
+  })
+
   it('blocks publishing while the allergens are unknown, and says why', () => {
     renderForm({ category: 'raciones', name: 'Pulpo', channel: 'all', allergens: null })
     submit()

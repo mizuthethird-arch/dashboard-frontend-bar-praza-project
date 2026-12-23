@@ -60,6 +60,42 @@ describe('HistoriaPage', () => {
     expect(JSON.parse(String(put?.[1]?.body)).publish).toBe(false)
   })
 
+  it('uploads an image with its description, adds it to the text and shows it in the preview', async () => {
+    stubContentApi()
+    const user = openPage(<HistoriaPage />)
+    const file = () => screen.getByLabelText('Archivo') as HTMLInputElement
+    await screen.findByRole('tab', { name: 'Español' })
+    expect(file().disabled).toBe(true)
+    await user.type(screen.getByLabelText('Descripción de la imagen'), 'La barra en 1970')
+    fireEvent.change(file(), {
+      target: { files: [new File(['x'], 'barra.png', { type: 'image/png' })] },
+    })
+    const image = await preview().findByRole('img', { name: 'La barra en 1970' })
+    expect(image.getAttribute('src')).toBe('/media/content/m1/1600.webp')
+    expect((editor() as HTMLTextAreaElement).value).toContain(
+      '![La barra en 1970](/media/content/m1/1600.webp)',
+    )
+    expect(file().disabled).toBe(true)
+  })
+
+  it('says why an image is refused or did not upload, and leaves the text as it was', async () => {
+    stubContentApi({ 'POST /api/v1/media/uploads': json({}, 500) })
+    const user = openPage(<HistoriaPage />)
+    await screen.findByRole('tab', { name: 'Español' })
+    await user.type(screen.getByLabelText('Descripción de la imagen'), 'Foto')
+    const choose = (type: string) =>
+      fireEvent.change(screen.getByLabelText('Archivo'), {
+        target: { files: [new File(['x'], 'foto', { type })] },
+      })
+    fireEvent.change(screen.getByLabelText('Archivo'), { target: { files: [] } })
+    expect(screen.queryByRole('alert')).toBeNull()
+    choose('image/gif')
+    expect((await screen.findByRole('alert')).textContent).toContain('JPEG, PNG o WebP')
+    choose('image/png')
+    expect(await screen.findByText('No se pudo subir la imagen. Prueba otra vez.')).toBeTruthy()
+    expect((editor() as HTMLTextAreaElement).value).toBe(VERSIONS[0].draft_md)
+  })
+
   it('starts empty when the page has no text yet', async () => {
     stubContentApi({
       'GET /api/v1/content/pages/historia': json({ slug: 'historia', versions: [] }),

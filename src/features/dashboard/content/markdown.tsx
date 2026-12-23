@@ -1,13 +1,26 @@
 import type { ReactNode } from 'react'
 
-const INLINE = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g
+const INLINE = /(\*\*[^*]+\*\*|!?\[[^\]]+\]\([^)\s]+\))/g
+const IMAGE = /^!\[([^\]]+)\]\(([^)\s]+)\)$/
+const UPLOADED = /^\/media\/content\/[\w-]+\/1600\.webp$/
 const LINK = /^\[([^\]]+)\]\(([^)\s]+)\)$/
 
-/** Bold and links inside one line. Only https and site-relative links become links. */
+/**
+ * Bold, links and images inside one line. Only https and site-relative links become links, and only
+ * uploaded images are drawn: any other image leaves its description.
+ */
 function inline(text: string): ReactNode[] {
   return text.split(INLINE).map((part, index) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return <strong key={index}>{part.slice(2, -2)}</strong>
+    }
+    const image = IMAGE.exec(part)
+    if (image) {
+      return UPLOADED.test(image[2]) ? (
+        <img key={index} src={image[2]} alt={image[1]} className="block h-auto max-w-full" />
+      ) : (
+        image[1]
+      )
     }
     const link = LINK.exec(part)
     if (link && /^(https:\/\/|\/(?!\/))/.test(link[2])) {
@@ -22,7 +35,7 @@ function inline(text: string): ReactNode[] {
 }
 
 /**
- * Draws the small Markdown the pages use: # and ## headings, - lists, paragraphs, **bold** and links.
+ * Draws the small Markdown the pages use: # and ## headings, - lists, paragraphs, **bold**, links and images.
  * Raw HTML is shown as text, never run.
  */
 export function Markdown({ text }: { text: string }) {

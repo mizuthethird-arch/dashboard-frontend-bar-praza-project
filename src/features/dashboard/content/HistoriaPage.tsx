@@ -5,7 +5,15 @@ import { Card, INPUT, LABEL, PRIMARY, SECONDARY, useSave } from '../hours/parts'
 import { StaffShell } from '../StaffShell'
 import { useCompactLayout } from '../use-compact'
 import { useLiveResource } from '../use-live-resource'
-import { loadPage, savePage, type Locale, type PageVersion } from './content-api'
+import {
+  IMAGE_TYPES,
+  imageProblem,
+  loadPage,
+  savePage,
+  uploadImage,
+  type Locale,
+  type PageVersion,
+} from './content-api'
 import { Markdown } from './markdown'
 
 const SLUG = 'historia'
@@ -20,6 +28,59 @@ const textOf = (versions: PageVersion[], locale: Locale) =>
 const unpublished = (versions: PageVersion[], locale: Locale) => {
   const version = versions.find((item) => item.locale === locale)
   return version !== undefined && version.draft_md !== version.published_md
+}
+
+/** Uploads an image with its description and gives the Markdown that shows it. */
+function ImagePicker({ onImage }: { onImage: (markdown: string) => void }) {
+  const [description, setDescription] = useState('')
+  const [uploading, setUploading] = useState(false)
+  const [problem, setProblem] = useState('')
+  const alt = description.replace(/[[\]]/g, '').trim()
+
+  const upload = async (file: File | undefined) => {
+    if (file === undefined) return
+    const reason = imageProblem(file)
+    if (reason !== null) return setProblem(reason)
+    setProblem('')
+    setUploading(true)
+    try {
+      onImage(`![${alt}](${await uploadImage(file)})`)
+      setDescription('')
+    } catch {
+      setProblem('No se pudo subir la imagen. Prueba otra vez.')
+    }
+    setUploading(false)
+  }
+
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-2 border-2 border-ink p-3">
+      <legend className={LABEL}>Añadir una imagen</legend>
+      <label className={LABEL}>
+        Descripción de la imagen
+        <input
+          value={description}
+          maxLength={120}
+          onChange={(change) => setDescription(change.target.value)}
+          className={INPUT}
+        />
+      </label>
+      <label className={LABEL}>
+        Archivo
+        <input
+          type="file"
+          accept={IMAGE_TYPES.join(',')}
+          disabled={uploading || alt === ''}
+          onChange={(change) => void upload(change.target.files?.[0])}
+          className={INPUT}
+        />
+      </label>
+      {alt === '' && (
+        <p className="[font:var(--text-small)]">Escribe la descripción para elegir el archivo.</p>
+      )}
+      {uploading && <p className="[font:var(--text-small)]">Subiendo imagen…</p>}
+      {problem !== '' && <p role="alert">{problem}</p>}
+    </fieldset>
+  )
 }
 
 function Editor({ initial }: { initial: PageVersion[] }) {
@@ -68,7 +129,18 @@ function Editor({ initial }: { initial: PageVersion[] }) {
               className={`${INPUT} py-2`}
             />
           </label>
-          <p className="[font:var(--text-small)]">Admite **negrita**, listas y enlaces.</p>
+          <p className="[font:var(--text-small)]">
+            Admite **negrita**, listas, enlaces e imágenes.
+          </p>
+          <ImagePicker
+            key={locale}
+            onImage={(markdown) =>
+              setTexts((current) => ({
+                ...current,
+                [locale]: `${current[locale].trimEnd()}\n\n${markdown}\n`,
+              }))
+            }
+          />
         </div>
         <section
           aria-label="Vista previa"
