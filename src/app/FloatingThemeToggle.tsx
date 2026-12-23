@@ -3,7 +3,16 @@ import type { DataRouter } from 'react-router'
 import { DISPLAY_ROUTE, LOGIN_ROUTE } from '../features/auth/routes'
 import { ThemeToggle } from '../features/theme/ThemeToggle'
 
-const SIDEBAR_PAGES = ['/dashboard', '/ajustes', '/contenido', '/clientes']
+const SIDEBAR_PAGES = [
+  '/dashboard',
+  '/ajustes',
+  '/contenido',
+  '/clientes',
+  '/compras',
+  '/informes',
+  '/inteligencia',
+  '/stock',
+]
 
 function hasSidebar(path: string): boolean {
   return SIDEBAR_PAGES.some((page) => path === page || path.startsWith(`${page}/`))

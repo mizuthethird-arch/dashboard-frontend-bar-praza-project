@@ -144,6 +144,26 @@ describe('the camera', () => {
     expect(screen.queryByLabelText('Cámara para leer el código de barras')).toBeNull()
   })
 
+  it('writes the code it sees in the form of an item', async () => {
+    detect.mockResolvedValue([{ rawValue: EAN }])
+    stubStockApi()
+    const user = openPage(<StockPage />, MANAGER)
+    await user.click(await screen.findByRole('button', { name: 'Editar Pulpo cocido' }))
+    await user.click(screen.getByRole('button', { name: 'Escanear' }))
+    expect(await screen.findByText(new RegExp(`Código leído: ${EAN}`))).toBeTruthy()
+    expect((screen.getByLabelText('Código de barras') as HTMLInputElement).value).toBe(EAN)
+    expect(screen.queryByLabelText('Cámara para leer el código de barras')).toBeNull()
+  })
+
+  it('says it in the form of an item when the camera cannot be opened', async () => {
+    getUserMedia.mockRejectedValue(new Error('denied'))
+    stubStockApi()
+    const user = openPage(<StockPage />, MANAGER)
+    await user.click(await screen.findByRole('button', { name: 'Editar Pulpo cocido' }))
+    await user.click(screen.getByRole('button', { name: 'Escanear' }))
+    expect(await screen.findByText('No se pudo abrir la cámara. Escribe el código.')).toBeTruthy()
+  })
+
   it('says when the camera cannot be opened', async () => {
     getUserMedia.mockRejectedValue(new Error('denied'))
     stubStockApi()

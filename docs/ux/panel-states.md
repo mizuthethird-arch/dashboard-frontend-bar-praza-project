@@ -68,9 +68,18 @@ Reglas: el botón de reintentar repite la misma operación con la misma clave de
 | Estado     | es                                      | gl                                   |
 | ---------- | --------------------------------------- | ------------------------------------ |
 | Título     | Compras                                 | Compras                              |
-| Vacío      | Todavía no hay pedidos.                 | Aínda non hai pedidos.               |
+| Vacío      | No hay pedidos a proveedores.           | Non hai pedidos a provedores.        |
 | Error      | No se pudo cargar. Inténtalo de nuevo.  | Non se puido cargar. Téntao de novo. |
 | Sin acceso | No tienes permiso para ver las compras. | Non tes permiso para ver as compras. |
+
+## Inteligencia
+
+| Estado     | es                                     | gl                                   |
+| ---------- | -------------------------------------- | ------------------------------------ |
+| Título     | Inteligencia                           | Intelixencia                         |
+| Vacío      | Todavía no has pedido ningún texto.    | Aínda non pediches ningún texto.     |
+| Error      | No se pudo cargar. Inténtalo de nuevo. | Non se puido cargar. Téntao de novo. |
+| Sin acceso | No tienes permiso para ver los textos. | Non tes permiso para ver os textos.  |
 
 ## Horario y pedidos
 

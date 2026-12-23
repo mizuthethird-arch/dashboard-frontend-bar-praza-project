@@ -3,10 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, within } from '@testing-library/react'
 import { json } from '../../../test/bar-api'
 import { openPage } from '../../../test/content-page-harness'
-import { refusal } from '../../../test/procurement-api'
-import { sentBody, stubStockApi } from '../../../test/stock-api'
+import { stubStockApi } from '../../../test/stock-api'
 import { madridBusinessDate, shiftDate } from './business-date'
-import { ForecastPage } from './ForecastPage'
 import { MarginsPage } from './MarginsPage'
 
 afterEach(() => {
@@ -16,7 +14,6 @@ afterEach(() => {
 
 const today = madridBusinessDate(new Date())
 const MARGINS = `GET /api/v1/reports/margins?from=${shiftDate(today, -29)}&to=${today}`
-const FORECAST = 'GET /api/v1/reports/forecast'
 const FLAGS = 'GET /api/v1/feature-flags'
 
 const PULPO_DISH = {
@@ -47,14 +44,6 @@ const NO_COST = {
   margin_cents: null,
   margin_bp: null,
   total_margin_cents: null,
-}
-
-const TOMORROW = {
-  day: '2026-12-24',
-  generated_at: '2026-12-23T03:15:00.000Z',
-  weather: { rain_probability: 70, temp_min_c: 6, temp_max_c: 12 },
-  matches: ['Celta - Deportivo'],
-  items: [{ variant_id: 'v1', name: 'Pulpo á feira', qty: 14 }],
 }
 
 describe('MarginsPage', () => {
@@ -131,72 +120,12 @@ describe('MarginsPage', () => {
   })
 
   it('hides the tabs of the features that are off', async () => {
-    const items = ['procurement.margins', 'intel.forecast'].map((key) => ({ key, enabled: false }))
+    const items = [{ key: 'procurement.supplier_invoices', enabled: false }]
     open({ [FLAGS]: json({ items }) })
     await screen.findByText('Tarta')
-    await vi.waitFor(() => expect(screen.queryByRole('link', { name: 'Previsión' })).toBeNull())
-    expect(screen.queryByRole('link', { name: 'Márgenes' })).toBeNull()
-  })
-})
-
-describe('ForecastPage', () => {
-  const open = (overrides = {}) => {
-    const fetcher = stubStockApi({
-      [FLAGS]: json({ items: [] }),
-      [FORECAST]: json(TOMORROW),
-      'GET /api/v1/fixture-feeds': json({ teams: ['Celta'] }),
-      'PUT /api/v1/fixture-feeds': json({ teams: ['Celta', 'Lugo'] }),
-      ...overrides,
-    })
-    return { fetcher, user: openPage(<ForecastPage />, ['reports.view', 'content.manage']) }
-  }
-
-  it('shows the prep list with the weather and the matches', async () => {
-    open()
-    const dish = within((await screen.findByText('Pulpo á feira')).closest('tr') as HTMLElement)
-    expect(dish.getByText('14 rac.')).toBeTruthy()
-    expect(
-      screen.getByRole('region', { name: 'Lista de preparación · mañana jue 24 dic' }),
-    ).toBeTruthy()
-    expect(screen.getByRole('region', { name: 'Factores' })).toBeTruthy()
-    expect(screen.getByText('Lluvia 70 % · de 6 a 12 °C')).toBeTruthy()
-    expect(screen.getByText('Partido: Celta - Deportivo')).toBeTruthy()
-  })
-
-  it('says when the forecast has no weather and no sales', async () => {
-    open({ [FORECAST]: json({ ...TOMORROW, weather: null, matches: [], items: [] }) })
-    expect(await screen.findByText(/Sin datos del tiempo/)).toBeTruthy()
-    expect(screen.getByText('Ningún partido de los equipos que sigue el bar.')).toBeTruthy()
-    expect(screen.getByText(/No hay ventas de ese día/)).toBeTruthy()
-  })
-
-  it('says when tomorrow has no forecast yet', async () => {
-    open({ [FORECAST]: json({ ...TOMORROW, generated_at: null }) })
-    expect(await screen.findByText(/Aún no hay previsión para mañana/)).toBeTruthy()
-  })
-
-  it('sends a signed-out visitor to the login page', async () => {
-    open({ [FORECAST]: refusal('unauthorized', 401) })
-    expect(await screen.findByText('Login page')).toBeTruthy()
-  })
-
-  it('offers to try again on answers it does not know', async () => {
-    open({ [FORECAST]: json({}), 'GET /api/v1/fixture-feeds': json({ teams: [1] }) })
-    expect(await screen.findAllByRole('button', { name: 'Reintentar' })).toHaveLength(2)
-  })
-
-  it('saves one team per line without the empty ones', async () => {
-    const { fetcher, user } = open()
-    const box = (await screen.findByLabelText('Un equipo por línea')) as HTMLTextAreaElement
-    await user.type(box, '\n Lugo \n')
-    await user.click(screen.getByRole('button', { name: 'Guardar equipos' }))
-    expect(await screen.findByText('Equipos guardados.')).toBeTruthy()
-    expect(sentBody(fetcher, 'PUT', '/api/v1/fixture-feeds')).toEqual({ teams: ['Celta', 'Lugo'] })
-    expect(box.value).toBe('Celta\nLugo')
-  })
-
-  it('says who may not choose the teams', async () => {
-    open({ 'GET /api/v1/fixture-feeds': refusal('forbidden', 403) })
-    expect(await screen.findByText('No tienes permiso para elegir los equipos.')).toBeTruthy()
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('link', { name: 'Facturas de proveedor' })).toBeNull(),
+    )
+    expect(screen.getByRole('link', { name: 'Márgenes' })).toBeTruthy()
   })
 })

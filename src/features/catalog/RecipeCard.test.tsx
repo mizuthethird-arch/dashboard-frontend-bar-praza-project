@@ -20,6 +20,7 @@ const item = (id: string, name: string, unit: 'g' | 'ml' | 'unit', extra = {}) =
   supplier_id: null,
   barcode: null,
   used_in: [],
+  portions: [],
   archived_at: null,
   updated_at: '2026-12-01T00:00:00.000Z',
   ...extra,

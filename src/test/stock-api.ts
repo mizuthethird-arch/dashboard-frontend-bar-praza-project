@@ -21,6 +21,7 @@ export const PULPO = {
   supplier_id: RIAS.id,
   barcode: null,
   used_in: ['Pulpo á feira'],
+  portions: [{ dish: 'Pulpo á feira', quantities_milli: [250_000, 130_000] }],
   archived_at: null,
   updated_at: '2026-12-10T10:00:00.000Z',
 }
@@ -35,6 +36,7 @@ export const ACEITE = {
   below_min: false,
   supplier_id: null,
   used_in: [],
+  portions: [],
 }
 
 export const ESTRELLA = {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canOpen, permissionsFor } from './route-guard'
+import { canOpen, permissionsFor } from '../features/dashboard/nav'
 import {
   AUDIT_ROUTE,
   CONSOLE_ROUTE,

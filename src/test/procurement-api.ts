@@ -23,12 +23,19 @@ export const ORDER = {
   supplier_name: RIAS.name,
   supplier_email: RIAS.email,
   supplier_phone: '+34986123114',
+  sent_channel: null,
+  delivery_date: null,
   message_text: 'Pedido n.º 7\n- Pulpo cocido: 1,8 kg',
   created_at: '2026-12-10T10:00:00.000Z',
   lines: [ORDER_LINE],
 }
 
-export const SENT_ORDER = { ...ORDER, status: 'sent' }
+export const SENT_ORDER = {
+  ...ORDER,
+  status: 'sent',
+  sent_channel: 'whatsapp',
+  delivery_date: '2026-12-12',
+}
 export const ORDERS = '/api/v1/purchase-orders'
 export const ORDER_SEND = `${ORDERS}/${ORDER.id}/send`
 export const ORDER_RECEIVE = `${ORDERS}/${ORDER.id}/receive`
@@ -43,7 +50,7 @@ export const PRICE = {
 }
 
 export const INVOICES = '/api/v1/supplier-invoices'
-export const UPLOAD_URL = 'https://media.test/invoice'
+export const UPLOAD_URL = '/bp-invoices/f1?signature=x'
 
 export const INVOICE = {
   id: 'f1000000-0000-4000-8000-000000000001',
@@ -53,7 +60,11 @@ export const INVOICE = {
   invoice_number: 'A-12',
   issue_date: '2026-12-09',
   total_cents: 12_100,
-  file_url: 'https://media.test/file',
+  confidence: { supplier_name: 98, invoice_number: 96, issue_date: 58, total_cents: 97 },
+  purchase_order_id: null,
+  file_name: 'albaran.jpg',
+  content_type: 'image/jpeg',
+  file_url: '/bp-invoices/f1',
   created_at: '2026-12-10T10:00:00.000Z',
   lines: [
     {
@@ -62,6 +73,7 @@ export const INVOICE = {
       quantity_milli: 2_000,
       unit_price_cents: 5_000,
       pack_quantity_milli: 5_000_000,
+      confidence: 94,
     },
   ],
 }
@@ -73,6 +85,7 @@ export const UNREAD_INVOICE = {
   invoice_number: null,
   issue_date: null,
   total_cents: null,
+  confidence: { supplier_name: null, invoice_number: null, issue_date: null, total_cents: null },
   file_url: null,
   lines: [],
 }
@@ -119,6 +132,7 @@ export const stubProcurementApi = (overrides: Parameters<typeof stubStockApi>[0]
     [`PUT ${UPLOAD_URL}`]: () => new Response(null, { status: 200 }),
     [`POST ${INVOICE_AT}/read`]: json(INVOICE),
     [`GET ${INVOICE_AT}`]: json(INVOICE),
+    [`POST ${INVOICE_AT}/reject`]: json({ ...INVOICE, status: 'rejected' }),
     [`POST ${INVOICE_AT}/confirm`]: json({ ...INVOICE, status: 'confirmed' }),
     ...overrides,
   })

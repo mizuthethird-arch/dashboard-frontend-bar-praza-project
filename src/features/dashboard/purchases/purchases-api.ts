@@ -28,6 +28,9 @@ export type PurchaseOrder = {
   supplier_name: string
   supplier_email: string | null
   supplier_phone: string | null
+  sent_channel: SendChannel | null
+  /** The day the goods are expected, then the day they came. */
+  delivery_date: string | null
   message_text: string
   created_at: string
   lines: OrderLine[]
@@ -58,16 +61,24 @@ export type InvoiceLine = {
   quantity_milli: number
   unit_price_cents: number
   pack_quantity_milli: number | null
+  confidence: number | null
 }
+
+/** The fields of an invoice the reading can be more or less sure of, from 0 to 100. */
+export type InvoiceField = 'supplier_name' | 'invoice_number' | 'issue_date' | 'total_cents'
 
 export type SupplierInvoice = {
   id: string
-  status: 'draft' | 'confirmed'
+  status: 'draft' | 'confirmed' | 'rejected'
   ocr: 'pending' | 'done' | 'failed'
   supplier_name: string | null
   invoice_number: string | null
   issue_date: string | null
   total_cents: number | null
+  confidence: Record<InvoiceField, number | null>
+  purchase_order_id: string | null
+  file_name: string | null
+  content_type: string
   file_url: string | null
   created_at: string
   lines: InvoiceLine[]
@@ -78,7 +89,10 @@ export type ConfirmedInvoice = {
   invoice_number: string
   issue_date: string
   total_cents: number
-  lines: (Omit<InvoiceLine, 'pack_quantity_milli'> & { pack_quantity_milli?: number })[]
+  purchase_order_id: string | null
+  lines: (Omit<InvoiceLine, 'pack_quantity_milli' | 'confidence'> & {
+    pack_quantity_milli?: number
+  })[]
 }
 
 const isOrder = (row: unknown): row is PurchaseOrder =>
@@ -95,6 +109,7 @@ const isInvoice = (row: unknown): row is SupplierInvoice =>
   isRecord(row) &&
   typeof row.id === 'string' &&
   typeof row.status === 'string' &&
+  isRecord(row.confidence) &&
   Array.isArray(row.lines)
 
 function oneOf<T>(body: unknown, check: (row: unknown) => row is T): T {
@@ -115,11 +130,11 @@ export const loadOrders = async () => listOf(await callService('/purchase-orders
 export const createOrder = async (body: NewOrder, idempotencyKey: string) =>
   oneOf(await callService('/purchase-orders', { method: 'POST', body, idempotencyKey }), isOrder)
 
-export const sendOrder = async (id: string, channel: SendChannel) =>
-  oneOf(
-    await callService(at('/purchase-orders', id, '/send'), { method: 'POST', body: { channel } }),
-    isOrder,
-  )
+export const sendOrder = async (
+  id: string,
+  body: { channel: SendChannel; delivery_date?: string },
+) =>
+  oneOf(await callService(at('/purchase-orders', id, '/send'), { method: 'POST', body }), isOrder)
 
 export const receiveOrder = async (id: string, body: Receipt, idempotencyKey: string) =>
   oneOf(
@@ -152,6 +167,9 @@ export const confirmInvoice = async (id: string, body: ConfirmedInvoice) =>
     isInvoice,
   )
 
+export const rejectInvoice = async (id: string) =>
+  oneOf(await callService(at('/supplier-invoices', id, '/reject'), { method: 'POST' }), isInvoice)
+
 export const INVOICE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
 const MAX_INVOICE_BYTES = 8 * 1024 * 1024
 
@@ -167,7 +185,11 @@ export function invoiceFileProblem(file: File): string | null {
 export async function uploadInvoice(file: File): Promise<string> {
   const ticket = await callService('/supplier-invoices', {
     method: 'POST',
-    body: { content_type: file.type, bytes: file.size },
+    body: {
+      content_type: file.type,
+      bytes: file.size,
+      ...(file.name && { file_name: file.name.slice(-120) }),
+    },
   })
   if (!isRecord(ticket) || typeof ticket.id !== 'string' || typeof ticket.upload_url !== 'string') {
     throw new ApiError('contract')

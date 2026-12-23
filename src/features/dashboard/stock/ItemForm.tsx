@@ -2,14 +2,40 @@ import { useState, type FormEvent } from 'react'
 import { CHECK, INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
 import { CloseButton, TeamDialog } from '../team/TeamDialog'
 import { isBarcode } from './barcode'
+import { SwitchRow } from '../SwitchRow'
+import { CameraScanner, hasCameraScanner } from './CameraScanner'
 import { CAPTION } from './parts'
-import { toAmount, toMilli, UNIT_LABELS, type StockUnit } from './quantity'
+import { portionText, toAmount, toMilli, UNIT_LABELS, type StockUnit } from './quantity'
 import { changeItem, createItem, type StockItem, type Supplier } from './stock-api'
 
 const CONFLICTS = {
   duplicate_name: 'Ya hay un artículo con ese nombre.',
   duplicate_barcode: 'Otro artículo tiene ese código de barras.',
   unit_locked: 'No se puede cambiar la unidad de un artículo con existencias.',
+}
+
+const SCAN_ICON = (
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    aria-hidden="true"
+  >
+    <path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 8v8M11 8v8M14 8v8M17 8v8" />
+  </svg>
+)
+
+/** The dishes that take the item and how much: "Pulpo á feira (250 g · 130 g)". */
+function usedIn({ portions, unit }: StockItem): string {
+  if (portions.length === 0) return 'Ningún plato lo usa todavía.'
+  return portions
+    .map(({ dish, quantities_milli: amounts }) => {
+      return `${dish} (${amounts.map((amount) => portionText(amount, unit)).join(' · ')})`
+    })
+    .join(' · ')
 }
 
 /** The form to create a stock item, or to edit one when item is given. */
@@ -30,6 +56,8 @@ export function ItemForm({
   const [tracking, setTracking] = useState(item?.tracking ?? true)
   const [supplierId, setSupplierId] = useState(item?.supplier_id ?? '')
   const [barcode, setBarcode] = useState(item?.barcode ?? '')
+  const [scanning, setScanning] = useState(false)
+  const [scanned, setScanned] = useState('')
   const [archived, setArchived] = useState(item?.archived_at != null)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
@@ -63,7 +91,7 @@ export function ItemForm({
   }
 
   return (
-    <TeamDialog label={item?.name ?? title} drawer onClose={onCancel}>
+    <TeamDialog label={item?.name ?? title} drawer wide onClose={onCancel}>
       <form aria-label={title} onSubmit={save} className="flex flex-col gap-5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-2">
@@ -73,7 +101,7 @@ export function ItemForm({
           <CloseButton onClick={onCancel} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className={LABEL}>
+          <label className={`${LABEL} sm:col-span-2`}>
             Nombre
             <input
               required
@@ -129,25 +157,56 @@ export function ItemForm({
           </label>
         </div>
         {item && (
-          <label className={LABEL}>
-            Código de barras
-            <input
-              inputMode="numeric"
-              maxLength={13}
-              value={barcode}
-              onChange={(e) => setBarcode(e.target.value)}
-              className={INPUT}
-            />
-          </label>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-end gap-2">
+              <label className={`${LABEL} flex-1`}>
+                Código de barras
+                <input
+                  inputMode="numeric"
+                  maxLength={13}
+                  value={barcode}
+                  onChange={(e) => setBarcode(e.target.value)}
+                  className={INPUT}
+                />
+              </label>
+              {hasCameraScanner() && (
+                <button
+                  type="button"
+                  aria-label="Escanear"
+                  aria-pressed={scanning}
+                  onClick={() => setScanning(!scanning)}
+                  className="flex size-11 shrink-0 items-center justify-center border-2 border-ink bg-paper"
+                >
+                  {SCAN_ICON}
+                </button>
+              )}
+            </div>
+            {scanning && (
+              <CameraScanner
+                onRead={(code) => {
+                  setScanning(false)
+                  setBarcode(code)
+                  setScanned(`Código leído: ${code}. Guarda para dejarlo en el artículo.`)
+                }}
+                onFailure={() => {
+                  setScanning(false)
+                  setScanned('No se pudo abrir la cámara. Escribe el código.')
+                }}
+              />
+            )}
+            {scanned && (
+              <p role="status" className="[font:var(--text-small)]">
+                {scanned}
+              </p>
+            )}
+          </div>
         )}
-        <label className={CHECK}>
-          <input
-            type="checkbox"
-            checked={tracking}
-            onChange={(e) => setTracking(e.target.checked)}
-          />
-          Controlar stock
-        </label>
+        <SwitchRow
+          title="Controlar stock"
+          help="Descuenta con cada venta según la receta"
+          on={tracking}
+          onToggle={() => setTracking(!tracking)}
+        />
         {item && (
           <label className={CHECK}>
             <input
@@ -161,9 +220,7 @@ export function ItemForm({
         {item && (
           <div className="flex flex-col gap-2">
             <p className={`${CAPTION} text-ink-muted`}>Se usa en</p>
-            <p className="[font:var(--text-small)]">
-              {item.used_in.length ? item.used_in.join(', ') : 'Ningún plato lo usa todavía.'}
-            </p>
+            <p className="[font:var(--text-small)]">{usedIn(item)}</p>
           </div>
         )}
         {problem && (

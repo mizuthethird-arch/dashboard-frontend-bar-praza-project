@@ -47,7 +47,7 @@ describe('StockPage inventory', () => {
     await user.click(await screen.findByRole('button', { name: 'Editar Pulpo cocido' }))
     const drawer = within(screen.getByRole('dialog', { name: 'Pulpo cocido' }))
     expect(drawer.getByText('Se usa en')).toBeTruthy()
-    expect(drawer.getByText('Pulpo á feira')).toBeTruthy()
+    expect(drawer.getByText('Pulpo á feira (250 g · 130 g)')).toBeTruthy()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
