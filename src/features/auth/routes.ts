@@ -82,6 +82,16 @@ export const TAKE_ORDER_ROUTE = '/tomar-pedido'
 export const TIMECLOCK_ROUTE = '/turnos'
 export const MY_TIME_ROUTE = '/mi-jornada'
 
+// The delivery platforms, the WhatsApp conversations and the outgoing webhooks. Signed-in only.
+export const CHANNELS_ROUTE = '/canales'
+
+// The settings pages with the keys of the public API and the outside services. Signed-in only.
+export const API_KEYS_ROUTE = '/ajustes/claves-api'
+export const INTEGRATIONS_ROUTE = '/ajustes/integraciones'
+
+// The ratings customers give after picking up. Signed-in only.
+export const REVIEWS_ROUTE = '/opiniones'
+
 // The screen where a visitor sets their PIN: the first time, after a forgot-PIN link, or from the menu.
 export const PIN_NEW_ROUTE = '/staff/pin/new'
 
@@ -114,4 +124,8 @@ export const PROTECTED_ROUTES = [
   TAKE_ORDER_ROUTE,
   TIMECLOCK_ROUTE,
   MY_TIME_ROUTE,
+  CHANNELS_ROUTE,
+  API_KEYS_ROUTE,
+  INTEGRATIONS_ROUTE,
+  REVIEWS_ROUTE,
 ] as const

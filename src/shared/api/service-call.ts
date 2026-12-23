@@ -18,6 +18,12 @@ const REFUSALS: Record<string, string> = {
   file_missing: 'El archivo no llegó. Súbelo otra vez.',
   file_too_large: 'El archivo pasa de 8 MB.',
   invalid_file: 'El archivo no es una foto ni un PDF válido.',
+  provider_unavailable: 'El canal no responde ahora. Inténtalo en unos minutos.',
+  url_not_allowed: 'La dirección tiene que ser https y pública.',
+  too_many_subscriptions: 'Ya hay demasiados endpoints. Quita alguno antes.',
+  rating_too_low: 'Solo se pide reseña a quien valoró 4 o 5.',
+  no_consent: 'Este cliente no acepta mensajes del bar.',
+  already_requested: 'Ya se le pidió una reseña en los últimos 90 días.',
   duplicate_barcode: 'Otro artículo tiene ese código de barras.',
 }
 

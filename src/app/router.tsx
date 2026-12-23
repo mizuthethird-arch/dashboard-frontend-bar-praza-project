@@ -38,7 +38,11 @@ import {
   DASHBOARD_ROUTE,
   GOOGLE_CALLBACK_ROUTE,
   LOGIN_ROUTE,
+  API_KEYS_ROUTE,
+  CHANNELS_ROUTE,
+  INTEGRATIONS_ROUTE,
   MY_TIME_ROUTE,
+  REVIEWS_ROUTE,
   TIMECLOCK_ROUTE,
   MAGIC_LINK_ROUTE,
   OLD_LOGIN_ROUTES,
@@ -78,6 +82,10 @@ import { TablesPage } from '../features/dashboard/tables/TablesPage'
 import { TakeOrderPage } from '../features/dashboard/take-order/TakeOrderPage'
 import { MyTimePage } from '../features/dashboard/timeclock/MyTimePage'
 import { TimeclockPage } from '../features/dashboard/timeclock/TimeclockPage'
+import { ApiKeysPage } from '../features/dashboard/channels/ApiKeysPage'
+import { ChannelsPage } from '../features/dashboard/channels/ChannelsPage'
+import { IntegrationsPage } from '../features/dashboard/channels/IntegrationsPage'
+import { ReviewsPage } from '../features/dashboard/reviews/ReviewsPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
 /**
@@ -112,6 +120,10 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [TAKE_ORDER_ROUTE]: <TakeOrderPage />,
   [TIMECLOCK_ROUTE]: <TimeclockPage />,
   [MY_TIME_ROUTE]: <MyTimePage />,
+  [CHANNELS_ROUTE]: <ChannelsPage />,
+  [API_KEYS_ROUTE]: <ApiKeysPage />,
+  [INTEGRATIONS_ROUTE]: <IntegrationsPage />,
+  [REVIEWS_ROUTE]: <ReviewsPage />,
 }
 
 export const routes: RouteObject[] = [

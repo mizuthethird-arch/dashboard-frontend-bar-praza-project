@@ -6,7 +6,11 @@ import { routes } from './router'
 import {
   CUSTOMERS_ROUTE,
   LOGIN_ROUTE,
+  API_KEYS_ROUTE,
+  CHANNELS_ROUTE,
+  INTEGRATIONS_ROUTE,
   MY_TIME_ROUTE,
+  REVIEWS_ROUTE,
   ORDERS_ROUTE,
   PROTECTED_ROUTES,
   PURCHASES_ROUTE,
@@ -39,6 +43,15 @@ const SECTIONS = [
   [TABLES_ROUTE, '/mesas', 'Mesas y QR', ['settings.manage']],
   [TAKE_ORDER_ROUTE, '/tomar-pedido', 'Tomar pedido', ['orders.take']],
   [TIMECLOCK_ROUTE, '/turnos', 'Registro de jornada', ['schedule.manage']],
+  [CHANNELS_ROUTE, '/canales', 'Canales', ['integrations.manage']],
+  [API_KEYS_ROUTE, '/ajustes/claves-api', 'Claves API', ['integrations.manage', 'settings.manage']],
+  [
+    INTEGRATIONS_ROUTE,
+    '/ajustes/integraciones',
+    'Integraciones',
+    ['integrations.manage', 'settings.manage'],
+  ],
+  [REVIEWS_ROUTE, '/opiniones', 'Opiniones', ['reports.view']],
   [MY_TIME_ROUTE, '/mi-jornada', 'Mi jornada', ['timeclock.self']],
 ] as const
 
