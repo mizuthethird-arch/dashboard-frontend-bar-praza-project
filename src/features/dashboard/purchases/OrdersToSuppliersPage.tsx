@@ -121,6 +121,7 @@ export function OrdersToSuppliersPage() {
       needs={['procurement.manage', 'stock.adjust']}
       caption="Compras · desde la lista de la compra de Stock"
       title="Pedidos a proveedores"
+      tabs={<PurchasesTabs current={PURCHASES_ROUTE} />}
       action={
         canManage &&
         orders.data && (
@@ -130,31 +131,30 @@ export function OrdersToSuppliersPage() {
         )
       }
     >
-      <PurchasesTabs current={PURCHASES_ROUTE} />
-      <Block id="pedidos" title="Pedidos" busy={orders.loading}>
-        {orders.data ? (
-          all.length === 0 ? (
+      {all.length > 0 ? (
+        <DataTable
+          headings={['Nº', 'Proveedor', 'Líneas', 'Total', 'Estado', 'Entrega', 'Acciones']}
+        >
+          {all.map((order) => (
+            <OrderRow
+              key={order.id}
+              order={order}
+              step={nextStep(order, canManage)}
+              onOpen={(step) => setOpen({ step, order })}
+            />
+          ))}
+        </DataTable>
+      ) : (
+        <Block id="pedidos" title="Pedidos" busy={orders.loading}>
+          {orders.data ? (
             <NoOrders onCreate={canManage ? () => setCreating(true) : null} />
+          ) : orders.error ? (
+            <BlockFailure error={orders.error} forbidden={FORBIDDEN} onRetry={orders.reload} />
           ) : (
-            <DataTable
-              headings={['Nº', 'Proveedor', 'Líneas', 'Total', 'Estado', 'Entrega', 'Acciones']}
-            >
-              {all.map((order) => (
-                <OrderRow
-                  key={order.id}
-                  order={order}
-                  step={nextStep(order, canManage)}
-                  onOpen={(step) => setOpen({ step, order })}
-                />
-              ))}
-            </DataTable>
-          )
-        ) : orders.error ? (
-          <BlockFailure error={orders.error} forbidden={FORBIDDEN} onRetry={orders.reload} />
-        ) : (
-          <Skeleton lines={4} />
-        )}
-      </Block>
+            <Skeleton lines={4} />
+          )}
+        </Block>
+      )}
       {creating && (
         <NewOrderDialog
           orders={all}

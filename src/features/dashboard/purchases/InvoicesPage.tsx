@@ -108,6 +108,7 @@ export function InvoicesPage() {
       needs="procurement.manage"
       caption="Compras · lectura automática de albaranes y facturas"
       title="Facturas de proveedor"
+      tabs={<PurchasesTabs current={PURCHASES_INVOICES_ROUTE} />}
       action={
         <label
           className={`${PRIMARY} cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-ink ${saving ? 'opacity-40' : ''}`}
@@ -126,7 +127,6 @@ export function InvoicesPage() {
         </label>
       }
     >
-      <PurchasesTabs current={PURCHASES_INVOICES_ROUTE} />
       {saving && (
         <p role="status">
           <Tag tone="warn">Leyendo…</Tag>

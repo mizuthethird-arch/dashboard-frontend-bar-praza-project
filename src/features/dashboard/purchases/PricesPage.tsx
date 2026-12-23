@@ -100,8 +100,8 @@ export function PricesPage() {
       needs="procurement.manage"
       caption="Compras · lo que cuesta cada artículo"
       title="Precios de compra"
+      tabs={<PurchasesTabs current={PURCHASES_PRICES_ROUTE} />}
     >
-      <PurchasesTabs current={PURCHASES_PRICES_ROUTE} />
       <Card id="precios" title="Precios" load={loadPrices} forbidden={FORBIDDEN}>
         {(items) => <Prices items={items} />}
       </Card>

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { CHECK, INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
 import { CloseButton, TeamDialog } from '../team/TeamDialog'
 import { isBarcode } from './barcode'
+import { SwitchRow } from '../SwitchRow'
 import { CameraScanner, hasCameraScanner } from './CameraScanner'
 import { CAPTION } from './parts'
 import { portionText, toAmount, toMilli, UNIT_LABELS, type StockUnit } from './quantity'
@@ -100,7 +101,7 @@ export function ItemForm({
           <CloseButton onClick={onCancel} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className={LABEL}>
+          <label className={`${LABEL} sm:col-span-2`}>
             Nombre
             <input
               required
@@ -200,14 +201,12 @@ export function ItemForm({
             )}
           </div>
         )}
-        <label className={CHECK}>
-          <input
-            type="checkbox"
-            checked={tracking}
-            onChange={(e) => setTracking(e.target.checked)}
-          />
-          Controlar stock
-        </label>
+        <SwitchRow
+          title="Controlar stock"
+          help="Descuenta con cada venta según la receta"
+          on={tracking}
+          onToggle={() => setTracking(!tracking)}
+        />
         {item && (
           <label className={CHECK}>
             <input

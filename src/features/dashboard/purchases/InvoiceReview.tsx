@@ -8,6 +8,7 @@ import { toAmount, toMilli, UNIT_LABELS } from '../stock/quantity'
 import { loadStock, type StockItem } from '../stock/stock-api'
 import { Tag } from '../Tag'
 import { useResource } from '../use-resource'
+import { Warning } from '../Warning'
 import { doubtfulFields, FIELD_LABELS, fieldCount, isLow } from './invoice-fields'
 import { linesText, orderCode } from './order-text'
 import {
@@ -71,7 +72,10 @@ function readLine(line: TypedLine, item: StockItem | undefined) {
 function Confidence({ value }: { value: number }) {
   return (
     <span className="flex items-center gap-2 whitespace-nowrap tabular-nums">
-      <span aria-hidden="true" className="inline-block h-2 w-15 border border-ink bg-paper">
+      <span
+        aria-hidden="true"
+        className="hidden h-2 w-15 border border-ink bg-paper sm:inline-block"
+      >
         <span
           className={`block h-full ${isLow(value) ? 'bg-vino' : 'bg-olive'}`}
           style={{ width: `${String(value)}%` }}
@@ -264,7 +268,10 @@ export function InvoiceReview({
             required
             aria-label={name}
             value={values[field]}
-            onChange={(change) => setValues({ ...values, [field]: change.target.value })}
+            onChange={(change) => {
+              setValues({ ...values, [field]: change.target.value })
+              check(name)
+            }}
             className={`${INPUT} ${isDoubtful ? 'border-vino text-vino' : ''}`}
             {...extra}
           />
@@ -360,9 +367,9 @@ export function InvoiceReview({
             )}
           </fieldset>
           {doubts.length > 0 && (
-            <p role="status" className="border-2 border-naranja-text bg-paper p-3 font-bold">
+            <Warning>
               {`${fieldCount(doubts.length)} con confianza baja: revisa ${doubts.join(', ')}.`}
-            </p>
+            </Warning>
           )}
           {status}
           <div className="flex flex-wrap justify-end gap-3">

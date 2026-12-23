@@ -6,6 +6,7 @@ import { DataTable } from '../stock/DataTable'
 import { CELL } from '../stock/parts'
 import { quantityText, toAmount, toMilli, UNIT_LABELS } from '../stock/quantity'
 import { DialogFoot, DialogHead, TeamDialog } from '../team/TeamDialog'
+import { Warning } from '../Warning'
 import { orderCode } from './order-text'
 import { receiveOrder, type OrderLine, type PurchaseOrder, type Receipt } from './purchases-api'
 
@@ -99,20 +100,20 @@ export function ReceiveDrawer({
                   inputMode="decimal"
                   value={typed[index].amount}
                   onChange={(change) => type(index, { amount: change.target.value })}
-                  className={`${INPUT} max-w-[90px] tabular-nums`}
+                  className={`${INPUT} max-w-[90px] min-w-17 tabular-nums`}
                 />
               </td>
               <td className={CELL}>
                 {line.pack_quantity_milli === null ? (
                   '—'
                 ) : (
-                  <span className="flex flex-wrap items-center gap-1">
+                  <span className="flex flex-wrap items-center gap-1 whitespace-nowrap">
                     <input
                       aria-label={`Coste de ${line.name} (€)`}
                       inputMode="decimal"
                       value={typed[index].price}
                       onChange={(change) => type(index, { price: change.target.value })}
-                      className={`${INPUT} max-w-[90px] tabular-nums`}
+                      className={`${INPUT} max-w-[90px] min-w-17 tabular-nums`}
                     />
                     {`€ / ${quantityText(line.pack_quantity_milli, line.unit)}`}
                   </span>
@@ -121,11 +122,7 @@ export function ReceiveDrawer({
             </tr>
           ))}
         </DataTable>
-        {missing && (
-          <p role="status" className="border-2 border-naranja-text bg-paper-deep p-3 font-bold">
-            {`Faltan ${missing}. Se anotará en el pedido.`}
-          </p>
-        )}
+        {missing && <Warning>{`Faltan ${missing}. Se anotará en el pedido.`}</Warning>}
         <p className="[font:var(--text-small)] text-ink-muted">
           Al confirmar se crean entradas de stock y se actualiza el coste de los platos.
         </p>

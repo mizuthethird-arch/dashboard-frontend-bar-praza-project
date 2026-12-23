@@ -123,8 +123,8 @@ export function AssistantPage() {
       needs="catalog.manage"
       caption="Inteligencia · borradores que tú apruebas · nada se publica solo"
       title="Asistente IA"
+      tabs={<IntelTabs current={ASSISTANT_ROUTE} />}
     >
-      <IntelTabs current={ASSISTANT_ROUTE} />
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_2fr]">
         <Block id="pedir" title="Pedir un borrador" busy={carta.loading}>
           {carta.data ? (

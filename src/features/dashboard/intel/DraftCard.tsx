@@ -60,15 +60,7 @@ export function DraftCard({
   const reject = () => void run(async () => onDecided(await rejectDraft(draft.id, reason.trim())))
 
   return (
-    <Block
-      id={`texto-${draft.id}`}
-      title={`${kindName(draft)} · ${draft.product_name}`}
-      action={
-        <time dateTime={draft.created_at} className="[font:var(--text-small)] text-ink-muted">
-          {timeFormat.format(new Date(draft.created_at))}
-        </time>
-      }
-    >
+    <Block id={`texto-${draft.id}`} title={`${kindName(draft)} · ${draft.product_name}`}>
       {mode === 'edit' ? (
         <label className={LABEL}>
           Texto
@@ -95,39 +87,45 @@ export function DraftCard({
         </label>
       )}
       {status}
-      {draft.status !== 'draft' ? (
-        <div>
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <time
+          dateTime={draft.created_at}
+          className="mr-auto [font:var(--text-small)] text-ink-muted"
+        >
+          {timeFormat.format(new Date(draft.created_at))}
+        </time>
+        {draft.status !== 'draft' ? (
           <Decision draft={draft} />
-        </div>
-      ) : mode === 'reject' ? (
-        <div className="flex flex-wrap justify-end gap-3">
-          <button type="button" onClick={() => setMode('read')} className={SECONDARY}>
-            Volver
-          </button>
-          <button type="button" disabled={saving} onClick={reject} className={PRIMARY}>
-            Rechazar texto
-          </button>
-        </div>
-      ) : (
-        <div className="flex flex-wrap justify-end gap-3">
-          <button type="button" onClick={() => setMode('reject')} className={SECONDARY}>
-            Rechazar
-          </button>
-          {mode === 'read' && (
-            <button type="button" onClick={() => setMode('edit')} className={SECONDARY}>
-              Editar
+        ) : mode === 'reject' ? (
+          <>
+            <button type="button" onClick={() => setMode('read')} className={SECONDARY}>
+              Volver
             </button>
-          )}
-          <button
-            type="button"
-            disabled={saving || text.trim() === ''}
-            onClick={accept}
-            className={PRIMARY}
-          >
-            Aceptar
-          </button>
-        </div>
-      )}
+            <button type="button" disabled={saving} onClick={reject} className={PRIMARY}>
+              Rechazar texto
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={() => setMode('reject')} className={SECONDARY}>
+              Rechazar
+            </button>
+            {mode === 'read' && (
+              <button type="button" onClick={() => setMode('edit')} className={SECONDARY}>
+                Editar
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={saving || text.trim() === ''}
+              onClick={accept}
+              className={PRIMARY}
+            >
+              Aceptar
+            </button>
+          </>
+        )}
+      </div>
     </Block>
   )
 }

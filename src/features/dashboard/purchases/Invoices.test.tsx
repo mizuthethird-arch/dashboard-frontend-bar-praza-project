@@ -238,6 +238,18 @@ describe('checking the draft', () => {
     expect(screen.getAllByText('OK')).toHaveLength(4)
   })
 
+  it('takes a field as checked once it is changed', async () => {
+    const { user } = await openDraft({
+      [`GET ${INVOICE_AT}`]: json({
+        ...INVOICE,
+        confidence: { ...INVOICE.confidence, issue_date: 90, total_cents: 40 },
+      }),
+    })
+    expect(screen.getByText('1 campo con confianza baja: revisa Total.')).toBeTruthy()
+    await user.type(screen.getByLabelText('Total'), '0')
+    expect(screen.queryByText(/confianza baja/)).toBeNull()
+  })
+
   it('shows the photo beside the fields, and only a link for a PDF', async () => {
     await openDraft()
     const photoShown = screen.getByRole('img', { name: 'Foto de la factura' })

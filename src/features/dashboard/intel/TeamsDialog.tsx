@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { BlockFailure, Skeleton } from '../blocks'
 import { INPUT, LABEL, PRIMARY, SECONDARY, useSave } from '../hours/parts'
+import { SwitchRow } from '../SwitchRow'
 import { DialogFoot, DialogHead, TeamDialog } from '../team/TeamDialog'
 import { useResource } from '../use-resource'
 import { COMPETITIONS, loadFeeds, saveFeeds, type FixtureFeeds } from './forecast-api'
@@ -91,24 +92,12 @@ function TeamsForm({
           Añadir
         </button>
       </div>
-      <label className="flex items-center justify-between gap-4 border-2 border-ink p-4">
-        <span className="flex flex-col">
-          <b>Crear evento en la Agenda automáticamente</b>
-          <span className="[font:var(--text-small)] text-ink-muted">
-            Como borrador, para revisar antes de publicar.
-          </span>
-        </span>
-        <span className="flex items-center gap-2 [font:var(--text-small)]">
-          <input
-            type="checkbox"
-            role="switch"
-            checked={drafts}
-            onChange={(change) => setFeeds({ ...feeds, draft_events: change.target.checked })}
-            className="size-6"
-          />
-          {drafts ? 'Activado' : 'Desactivado'}
-        </span>
-      </label>
+      <SwitchRow
+        title="Crear evento en la Agenda automáticamente"
+        help="Como borrador, para revisar antes de publicar."
+        on={drafts}
+        onToggle={() => setFeeds({ ...feeds, draft_events: !drafts })}
+      />
       {status}
       <DialogFoot>
         <button type="button" onClick={onClose} className={SECONDARY}>

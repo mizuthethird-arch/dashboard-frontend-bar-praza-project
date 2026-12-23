@@ -90,7 +90,7 @@ export function StaffShell({
   )
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-paper text-ink md:grid md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
+    <div className="flex h-dvh flex-col overflow-hidden bg-paper font-body text-ink md:grid md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
       {!compact && sidebar}
       {compact && (
         <header className="flex items-center justify-between bg-band px-4 py-3 text-on-band">

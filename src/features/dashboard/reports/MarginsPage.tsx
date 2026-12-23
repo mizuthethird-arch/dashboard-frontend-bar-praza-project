@@ -98,8 +98,8 @@ export function MarginsPage() {
       needs="reports.view"
       caption={`Compras · coste por escandallo · ${periodText(period)}`}
       title="Costes y márgenes"
+      tabs={<PurchasesTabs current={REPORTS_MARGINS_ROUTE} />}
     >
-      <PurchasesTabs current={REPORTS_MARGINS_ROUTE} />
       <Loaded title="Margen por plato" load={() => loadMargins(period)}>
         {(dishes) => (
           <>

@@ -20,7 +20,7 @@ export function DataTable({
       className="overflow-x-auto border-2 border-ink"
     >
       <table
-        className={`w-full border-collapse [font:var(--text-small)] ${fits ? '' : 'min-w-[40rem]'}`}
+        className={`w-full border-collapse [font:var(--text-small)] ${fits ? '[&_:is(td,th)]:px-2 sm:[&_:is(td,th)]:px-3' : 'min-w-[40rem]'}`}
       >
         <thead>
           <tr>

@@ -65,21 +65,26 @@ function WeekChart({ week }: { week: ForecastDay[] }) {
   const peak = Math.max(...week.map(({ qty }) => qty))
   return (
     <Block id="semana" title={`Raciones previstas · semana ${weekNumber(week[0].day)}`}>
-      <ol className="flex items-end gap-1.5">
+      <ol className="flex gap-1.5">
         {week.map(({ day, qty, matches }) => {
           const isPeak = qty > 0 && qty === peak
           return (
             <li key={day} className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
-              <span className="[font:var(--text-small)] tabular-nums">{qty}</span>
-              <span aria-hidden="true" className="flex h-35 w-full items-end">
+              <span className="flex h-40 w-full flex-col justify-end">
+                <span className="[font:var(--text-small)] tabular-nums">{qty}</span>
                 <span
+                  aria-hidden="true"
                   className={`block w-full ${isPeak ? 'border-2 border-ink bg-naranja' : 'bg-ink'}`}
-                  style={{ height: `${peak ? (qty / peak) * 100 : 0}%` }}
+                  style={{ height: `${peak ? (qty / peak) * 85 : 0}%` }}
                 />
               </span>
               <span className="[font:var(--text-small)] break-words">
                 {weekday(day)}
-                {matches.length > 0 && <b className="block">partido</b>}
+                {matches.length > 0 && (
+                  <span className="block sm:inline">
+                    <span className="hidden sm:inline"> · </span>partido
+                  </span>
+                )}
               </span>
             </li>
           )
@@ -130,7 +135,7 @@ function Factors({
         </p>
       )}
       {onTeams && (
-        <button type="button" onClick={onTeams} className={`${SECONDARY} self-start`}>
+        <button type="button" onClick={onTeams} className={SECONDARY}>
           Equipos que seguir
         </button>
       )}
@@ -204,6 +209,7 @@ export function ForecastPage() {
           : 'Inteligencia'
       }
       title="Previsión de demanda"
+      tabs={<IntelTabs current={REPORTS_FORECAST_ROUTE} />}
       action={
         data && (
           <button type="button" disabled={saving} onClick={recalculate} className={SECONDARY}>
@@ -212,7 +218,6 @@ export function ForecastPage() {
         )
       }
     >
-      <IntelTabs current={REPORTS_FORECAST_ROUTE} />
       {status}
       {data ? (
         <>
