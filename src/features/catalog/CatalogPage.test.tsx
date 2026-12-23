@@ -29,6 +29,11 @@ vi.mock('./ModifiersTab', () => ({
   ),
 }))
 vi.mock('./BundlesTab', () => ({ BundlesTab: () => <p>menús del bar</p> }))
+vi.mock('./PriceRulesTab', () => ({
+  PriceRulesTab: ({ categories }: { categories: { name: string }[] }) => (
+    <p>{`reglas para ${categories.map((category) => category.name).join(', ')}`}</p>
+  ),
+}))
 vi.mock('./DishModifiersCard', () => ({
   DishModifiersCard: ({ onManage }: { onManage?: () => void }) => (
     <button type="button" onClick={onManage}>
@@ -435,6 +440,15 @@ describe('CatalogPage', () => {
     expect(bundles.getAttribute('aria-selected')).toBe('true')
     expect(screen.getByText('menús del bar')).toBeTruthy()
     expect(screen.queryByText(/^grupos para/)).toBeNull()
+  })
+
+  it('opens the prices by time with the categories of the carta', async () => {
+    await renderPage()
+    const tab = screen.getByRole('tab', { name: 'Precios por horario' })
+    fireEvent.click(tab)
+    expect(tab.getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByText('reglas para Raciones, Postres')).toBeTruthy()
+    expect(screen.queryByLabelText('Buscar plato')).toBeNull()
   })
 
   it('goes from a dish to the groups of modifiers without saving the dish', async () => {

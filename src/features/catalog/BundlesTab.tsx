@@ -3,13 +3,12 @@ import { euro } from '../dashboard/format'
 import {
   bundleFormOf,
   bundleProblem,
-  DAY_CHOICES,
+  dayChoicesFor,
   daysText,
   emptyBundle,
   emptyCourse,
   MAX_COURSE_OPTIONS,
   MAX_COURSES,
-  sameDays,
   toBundleInput,
   type BundleForm,
   type CourseForm,
@@ -192,10 +191,6 @@ export function BundlesTab() {
     setDone(true)
   }
 
-  const dayChoices =
-    form === null || DAY_CHOICES.some((choice) => sameDays(choice.days, form.days))
-      ? DAY_CHOICES
-      : [...DAY_CHOICES, { label: daysText(form.days), days: [...form.days].sort() }]
   const editing = bundles?.find((bundle) => bundle.id === form?.id)
   const options = withSaved(choices, editing ? [editing] : [])
 
@@ -302,7 +297,7 @@ export function BundlesTab() {
                   value={[...form.days].sort().join()}
                   onChange={(event) => set({ days: event.target.value.split(',').map(Number) })}
                 >
-                  {dayChoices.map((choice) => (
+                  {dayChoicesFor(form.days).map((choice) => (
                     <option key={choice.label} value={choice.days.join()}>
                       {choice.label}
                     </option>

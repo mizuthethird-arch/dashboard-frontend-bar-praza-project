@@ -7,6 +7,7 @@ import {
   type Modifier,
   type ModifierGroup,
 } from '../../catalog/modifier-groups'
+import { isOffer, type Offer } from '../../catalog/offers'
 import { loadZones } from '../hours/hours-api'
 
 export type TicketLine = {
@@ -33,7 +34,7 @@ export type Ticket = {
   lines: TicketLine[]
 }
 
-export type Variant = { id: string; name: string; price_cents: number }
+export type Variant = { id: string; name: string; price_cents: number; offers?: Offer[] }
 export type Dish = {
   id: string
   name: string
@@ -81,7 +82,13 @@ function isTicket(row: unknown): row is Ticket {
 }
 
 function isVariant(row: unknown): row is Variant {
-  return isRecord(row) && isText(row.id) && isText(row.name) && typeof row.price_cents === 'number'
+  return (
+    isRecord(row) &&
+    isText(row.id) &&
+    isText(row.name) &&
+    typeof row.price_cents === 'number' &&
+    (row.offers === undefined || (Array.isArray(row.offers) && row.offers.every(isOffer)))
+  )
 }
 
 /** A combo as the menu serves it. */

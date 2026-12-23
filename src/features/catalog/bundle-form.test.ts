@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { bundleProblem, daysText, toBundleInput, type BundleForm } from './bundle-form'
+import {
+  bundleProblem,
+  dayChoicesFor,
+  daysText,
+  toBundleInput,
+  type BundleForm,
+} from './bundle-form'
 
 const form = (extra: Partial<BundleForm> = {}): BundleForm => ({
   name: 'Menú del día',
@@ -118,5 +124,17 @@ describe('daysText', () => {
     [[2, 5, 6, 7], 'Mar, Vie, Sáb, Dom'],
   ])('writes %j as %s', (days, text) => {
     expect(daysText(days)).toBe(text)
+  })
+})
+
+describe('the days', () => {
+  it('shortens Monday to Thursday', () => {
+    expect(daysText([4, 1, 3, 2])).toBe('Lun–Jue')
+  })
+
+  it('adds a choice only for days that are not in the list', () => {
+    const usual = dayChoicesFor([1, 2, 3, 4])
+    expect(usual).toContainEqual({ label: 'Lunes a jueves', days: [1, 2, 3, 4] })
+    expect(dayChoicesFor([3, 1])).toEqual([...usual, { label: 'Lun, Mié', days: [1, 3] }])
   })
 })

@@ -19,6 +19,7 @@ import { emptyFilter, filterDishes, type DishFilter } from './dish-list'
 import { DishFilters, DishTable } from './DishTable'
 import { EyeIcon, PlusIcon, SunIcon, WarningIcon } from './icons'
 import { ModifiersTab } from './ModifiersTab'
+import { PriceRulesTab } from './PriceRulesTab'
 import { ProductForm } from './ProductForm'
 import { SoonButton } from './SoonButton'
 import { TodayPanel } from './TodayPanel'
@@ -32,6 +33,7 @@ const TABS = [
   { id: 'today', label: 'Hoy en la barra' },
   { id: 'modifiers', label: 'Modificadores' },
   { id: 'bundles', label: 'Menús y combos' },
+  { id: 'price-rules', label: 'Precios por horario' },
 ] as const
 
 type Tab = (typeof TABS)[number]['id']
@@ -221,9 +223,6 @@ export function CatalogPage() {
             {label}
           </button>
         ))}
-        <SoonButton label="Precios por horario" className={`${TAB} text-ink-muted`}>
-          Precios por horario
-        </SoonButton>
       </div>
 
       {error !== null && (
@@ -248,6 +247,7 @@ export function CatalogPage() {
 
       {tab === 'modifiers' && <ModifiersTab dishes={carta.items} />}
       {tab === 'bundles' && <BundlesTab />}
+      {tab === 'price-rules' && <PriceRulesTab categories={categories} />}
 
       {tab === 'dishes' && (
         <div className="flex flex-wrap items-start gap-5">
