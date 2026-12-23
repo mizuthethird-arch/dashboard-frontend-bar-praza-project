@@ -113,7 +113,7 @@ describe('the sign-in with a passkey', () => {
     await start()
     await shows('lock')
     expect(fetch).toHaveBeenLastCalledWith(
-      expect.stringMatching(/\/passkey$/),
+      '/api/v1/auth/passkey',
       expect.objectContaining({ body: JSON.stringify({ response: { id: 'cred' } }) }),
     )
   })
@@ -130,12 +130,12 @@ describe('the sign-in with a passkey', () => {
   })
 
   it.each([
-    ['/passkey/options', 503, /No pudimos conectar/],
-    ['/passkey', 502, /No pudimos conectar/],
-    ['/passkey', 401, /no abre ninguna cuenta/],
+    ['/api/v1/auth/passkey/options', 503, /No pudimos conectar/],
+    ['/api/v1/auth/passkey', 502, /No pudimos conectar/],
+    ['/api/v1/auth/passkey', 401, /no abre ninguna cuenta/],
   ])('says why when %s answers %i', async (path, status, words) => {
     answers.mockImplementation((url) =>
-      url.endsWith(path) ? new Response('{}', { status }) : new Response('{}', { status: 200 }),
+      url === path ? new Response('{}', { status }) : new Response('{}', { status: 200 }),
     )
     await start()
     expect(await screen.findByText(words)).toBeTruthy()

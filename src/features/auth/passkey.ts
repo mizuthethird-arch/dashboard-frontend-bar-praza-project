@@ -1,4 +1,6 @@
-import { AUTH_PATH, attempt } from '../../shared/api/http'
+import { API_BASE, attempt } from '../../shared/api/http'
+
+const PASSKEY_PATH = `${API_BASE}/auth/passkey`
 
 export type PasskeyState = 'waiting' | 'cancelled' | 'refused' | 'unavailable'
 
@@ -20,11 +22,11 @@ async function askDevice(options: unknown): Promise<PublicKeyCredential | null> 
 
 /** Signs in with a passkey of this device. The session is the cookies of the API. */
 export async function signInWithPasskey(): Promise<'done' | Exclude<PasskeyState, 'waiting'>> {
-  const options = await attempt(`${AUTH_PATH}/passkey/options`, { method: 'POST' })
+  const options = await attempt(`${PASSKEY_PATH}/options`, { method: 'POST' })
   if (!(options instanceof Response) || !options.ok) return 'unavailable'
   const credential = await askDevice(await options.json())
   if (!credential) return 'cancelled'
-  const answer = await attempt(`${AUTH_PATH}/passkey`, {
+  const answer = await attempt(PASSKEY_PATH, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ response: credential.toJSON() }),
