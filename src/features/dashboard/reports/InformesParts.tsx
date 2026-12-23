@@ -22,27 +22,31 @@ function Delta({ text, down }: { text: string | null; down?: boolean }) {
 
 const isDown = (text: string | null) => Boolean(text?.startsWith('−'))
 
-function Kpi({
+/** One figure with its label and a line under it. An alert is drawn on the error colour. */
+export function Kpi({
   id,
   label,
   value,
+  alert = false,
   children,
 }: {
   id: string
   label: string
   value: string
+  alert?: boolean
   children: ReactNode
 }) {
+  const muted = alert ? '' : 'text-ink-muted'
   return (
     <section
       aria-labelledby={id}
-      className="flex min-w-0 flex-col gap-2 border-[length:var(--line-hair)] border-ink bg-paper-deep p-4 shadow-block"
+      className={`flex min-w-0 flex-col gap-2 border-[length:var(--line-hair)] border-ink p-4 shadow-block ${alert ? 'bg-vino text-paper' : 'bg-paper-deep'}`}
     >
-      <h2 id={id} className="[font:var(--text-small)] text-ink-muted">
+      <h2 id={id} className={`[font:var(--text-small)] ${muted}`}>
         {label}
       </h2>
       <p className="[font:var(--text-display-m)] tabular-nums">{value}</p>
-      <p className="[font:var(--text-small)] text-ink-muted">{children}</p>
+      <p className={`[font:var(--text-small)] ${muted}`}>{children}</p>
     </section>
   )
 }
