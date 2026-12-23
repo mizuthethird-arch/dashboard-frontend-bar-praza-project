@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router'
+import { ApiError } from '../../../shared/api/errors'
 import { ModifierNames } from '../../../shared/ModifierNames'
 import { LOGIN_ROUTE } from '../../auth/routes'
 import type { OrderStatus } from '../api/contracts'
+import { ApprovalDialog } from '../approvals/ApprovalDialog'
+import { requestApproval, type Requested } from '../approvals/approvals-api'
 import { whenText } from '../bar/audit-format'
 import { BlockFailure, Skeleton } from '../blocks'
 import { euro, hourMinute } from '../format'
@@ -64,18 +67,22 @@ function Timeline({ id, version }: { id: string; version: number }) {
 export function OrderDetail({
   id,
   canCancel,
+  canAsk,
   onClose,
   onChanged,
 }: {
   id: string
   canCancel: boolean
+  /** Whether someone else may approve the cancel with their PIN. */
+  canAsk: boolean
   onClose: () => void
   onChanged: () => void
 }) {
   const detail = useResource(() => loadOrder(id), id)
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failure, setFailure] = useState('')
+  const [requested, setRequested] = useState<Requested | null>(null)
   const [changed, setChanged] = useState(false)
   const [version, setVersion] = useState(0)
 
@@ -85,8 +92,13 @@ export function OrderDetail({
 
   const confirm = async (reason: string) => {
     setBusy(true)
-    setFailed(false)
+    setFailure('')
     try {
+      if (!canCancel) {
+        setRequested(await requestApproval({ action: 'cancel', order_id: id, reason }))
+        setAsking(false)
+        return
+      }
       const result = await cancelOrder(id, reason)
       if (result.kind === 'done') detail.update(result.order)
       else {
@@ -96,8 +108,12 @@ export function OrderDetail({
       setAsking(false)
       setVersion((current) => current + 1)
       onChanged()
-    } catch {
-      setFailed(true)
+    } catch (error) {
+      setFailure(
+        error instanceof ApiError || canCancel
+          ? 'No se pudo cancelar el pedido. Inténtalo de nuevo.'
+          : (error as Error).message,
+      )
     } finally {
       setBusy(false)
     }
@@ -168,17 +184,17 @@ export function OrderDetail({
             <h3 className={CAPTION}>Historial</h3>
             <Timeline id={id} version={version} />
           </div>
-          {canCancel && CANCELLABLE.includes(order.status) && (
+          {(canCancel || canAsk) && CANCELLABLE.includes(order.status) && (
             <div>
               <button
                 type="button"
                 onClick={() => {
-                  setFailed(false)
+                  setFailure('')
                   setAsking(true)
                 }}
                 className={SECONDARY}
               >
-                Cancelar pedido
+                {canCancel ? 'Cancelar pedido' : 'Pedir cancelación'}
               </button>
             </div>
           )}
@@ -186,9 +202,21 @@ export function OrderDetail({
             <CancelDialog
               number={order.number}
               busy={busy}
-              failed={failed}
+              failure={failure}
               onConfirm={(reason) => void confirm(reason)}
               onClose={() => setAsking(false)}
+            />
+          )}
+          {requested && (
+            <ApprovalDialog
+              {...requested}
+              onApproved={() => {
+                setRequested(null)
+                detail.reload()
+                setVersion((current) => current + 1)
+                onChanged()
+              }}
+              onClosed={() => setRequested(null)}
             />
           )}
         </>

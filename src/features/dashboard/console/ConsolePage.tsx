@@ -8,6 +8,7 @@ import {
 } from '../../../shared/api/console'
 import { CONTROL } from '../../auth/controls'
 import { LOGIN_ROUTE, SWITCH_ROUTE } from '../../auth/routes'
+import { loadAlertRules, type AlertEvent } from '../alerts/alerts-api'
 import { DashboardServices } from '../api/services'
 import { BillDialog } from '../payments/BillDialog'
 import { ShiftControl } from '../payments/ShiftControl'
@@ -65,6 +66,18 @@ function lateOrderId(data: unknown): string | undefined {
   return kind === 'late_order' && typeof orderId === 'string' ? orderId : undefined
 }
 
+const ALERTS: Record<string, string> = {
+  low_stock: 'Un producto está por debajo de su mínimo de stock.',
+  print_failed: 'Una impresora no responde.',
+  data_request: 'Un cliente pide borrar sus datos.',
+}
+
+/** What to say about the alerts that only arrive while the owner has their sound on. */
+function alertText(data: unknown): string | undefined {
+  const kind = (data as { kind?: unknown } | null)?.kind
+  return typeof kind === 'string' && Object.hasOwn(ALERTS, kind) ? ALERTS[kind] : undefined
+}
+
 const soldOutText = (count: number) =>
   count === 1 ? '1 producto agotado' : `${count} productos agotados`
 
@@ -99,6 +112,13 @@ export function ConsolePage() {
     canSeeTickets,
   )
 
+  const rules = useResource(() => (canView ? loadAlertRules() : Promise.resolve(null)), canView)
+  /** Whether the owner left the sound of an event on. Without the rules it sounds, so no order is missed. */
+  const sounds = (event: AlertEvent) =>
+    soundOn &&
+    rules.data?.rules.find((rule) => rule.event === event && rule.channel === 'sound')?.enabled !==
+      false
+
   const ticketList = tickets.data ?? []
 
   const [online, setOnline] = useState(true)
@@ -122,12 +142,18 @@ export function ConsolePage() {
 
   const onEvent = useEffectEvent((event: StreamEvent) => {
     if (RELOAD_ON.includes(event.type)) reloadAll()
-    if (event.type === 'order.items_sent' && soundOn) chime.play()
-    if (event.type === 'order.created' && soundOn && soundCue(event.data)) chime.play()
+    if (event.type === 'order.items_sent' && sounds('order.created')) chime.play()
+    if (event.type === 'order.created' && sounds('order.created') && soundCue(event.data))
+      chime.play()
     const lateId = event.type === 'alert.raised' ? lateOrderId(event.data) : undefined
     if (lateId !== undefined) {
       setLateIds((current) => new Set(current).add(lateId))
       board.reload()
+      if (sounds('order.late')) chime.play('late')
+    }
+    const alert = event.type === 'alert.raised' ? alertText(event.data) : undefined
+    if (alert !== undefined) {
+      setNotice(alert)
       if (soundOn) chime.play('late')
     }
     const lowRating = lowRatingText(event)
@@ -150,7 +176,10 @@ export function ConsolePage() {
     wasOffline.current = !isOnline
   })
 
-  const reloadEveryMinute = useEffectEvent(reloadAll)
+  const reloadEveryMinute = useEffectEvent(() => {
+    reloadAll()
+    rules.reload()
+  })
 
   useEffect(() => {
     if (!soundOn) return
@@ -353,6 +382,7 @@ export function ConsolePage() {
           orderId={charging.id}
           number={orderNumber(charging.number)}
           canComp={canComp}
+          canAsk={permissions.includes('orders.take')}
           canRefund={canRefund}
           onClose={() => setCharging(null)}
           onChanged={() => {

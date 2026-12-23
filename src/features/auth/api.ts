@@ -1,4 +1,4 @@
-import { AUTH_PATH, attempt } from '../../shared/api/http'
+import { AUTH_PATH, attempt, errorDetail } from '../../shared/api/http'
 
 // The staff sign-in call, through the shared client: cookies, X-CSRF-Token and a timeout. Whatever the server says, the page only ever
 // shows one of the fixed messages below: no account hints, no server internals.
@@ -12,13 +12,21 @@ export type StaffSession = {
 export const LOGIN_PATH = `${AUTH_PATH}/login`
 
 export const INVALID_CREDENTIALS_MESSAGE = 'Correo o contraseña incorrectos.'
+export const INVALID_CODE_MESSAGE = 'El código no es válido. Comprueba la hora de tu móvil.'
 export const RATE_LIMIT_MESSAGE = 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.'
 export const REJECTED_MESSAGE = 'No pudimos iniciar sesión. Revisa tus datos e inténtalo de nuevo.'
 export const UNAVAILABLE_MESSAGE =
   'No pudimos conectar con el servidor. Inténtalo de nuevo en unos minutos.'
 
 // invalidInput: the refusal is about what the visitor typed, so the fields are outlined.
-type Refusal = { ok: false; message: string; invalidInput?: boolean }
+// needsSecondFactor: the password is right and the account asks for a code too.
+type Refusal = {
+  ok: false
+  message: string
+  invalidInput?: boolean
+  needsSecondFactor?: boolean
+}
+export type SecondFactor = { code: string } | { recovery_code: string }
 export type AuthOutcome = { ok: true } | Refusal
 export type LoginResult = { ok: true; session: StaffSession } | Refusal
 
@@ -44,7 +52,9 @@ export function toSession(body: unknown): StaffSession | undefined {
   return { user: { id, email, displayName }, staff: { id: staffId, venueId, role } }
 }
 
-function refusal(status: number): LoginResult {
+function refusal(status: number, code: unknown): LoginResult {
+  if (code === 'mfa_required') return { ok: false, message: '', needsSecondFactor: true }
+  if (code === 'invalid_code') return { ok: false, message: INVALID_CODE_MESSAGE }
   if (status === 429) return { ok: false, message: RATE_LIMIT_MESSAGE }
   if (status >= 500) return { ok: false, message: UNAVAILABLE_MESSAGE }
   const message = status === 401 ? INVALID_CREDENTIALS_MESSAGE : REJECTED_MESSAGE
@@ -56,15 +66,22 @@ export async function login(
   email: string,
   password: string,
   rememberDevice = false,
+  factor?: SecondFactor,
 ): Promise<LoginResult> {
   const response = await attempt(LOGIN_PATH, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: email.trim(), password, remember_device: rememberDevice }),
+    body: JSON.stringify({
+      email: email.trim(),
+      password,
+      remember_device: rememberDevice,
+      ...factor,
+    }),
   })
   if (!(response instanceof Response)) return { ok: false, message: UNAVAILABLE_MESSAGE }
-  if (!response.ok) return refusal(response.status)
+  const answer: unknown = await response.json().catch(() => undefined)
+  if (!response.ok) return refusal(response.status, errorDetail(answer, 'code'))
 
-  const session = toSession(await response.json().catch(() => undefined))
+  const session = toSession(answer)
   return session ? { ok: true, session } : { ok: false, message: UNAVAILABLE_MESSAGE }
 }

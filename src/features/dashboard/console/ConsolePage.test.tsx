@@ -476,19 +476,61 @@ describe('ConsolePage', () => {
     expect(FakeAudio.plays).toBe(3)
   })
 
-  it('ignores an alert that is not about a late order', async () => {
+  it('ignores an alert it does not know', async () => {
     stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
     const { user } = openConsole()
     await screen.findByText('#44')
     await user.click(screen.getByRole('button', { name: 'Activar sonido' }))
 
-    act(() => stream.onEvent({ type: 'alert.raised', data: { kind: 'low_stock' } }))
+    act(() => stream.onEvent({ type: 'alert.raised', data: { kind: 'other' } }))
     act(() => stream.onEvent({ type: 'alert.raised' }))
     act(() => stream.onEvent({ type: 'alert.raised', data: { kind: 'late_order' } }))
 
     expect(FakeAudio.plays).toBe(0)
     expect(within(column('Nuevos')).queryByText('Retrasado')).toBeNull()
     expect(boardCalls()).toBe(1)
+  })
+
+  it.each([
+    ['low_stock', 'Un producto está por debajo de su mínimo de stock.'],
+    ['print_failed', 'Una impresora no responde.'],
+    ['data_request', 'Un cliente pide borrar sus datos.'],
+  ])('shows and sounds the alert %s', async (kind, words) => {
+    stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
+    const { user } = openConsole()
+    await screen.findByText('#44')
+    act(() => stream.onEvent({ type: 'alert.raised', data: { kind } }))
+    expect(screen.getByText(words)).toBeTruthy()
+    expect(FakeAudio.plays).toBe(0)
+    await user.click(screen.getByRole('button', { name: 'Activar sonido' }))
+    act(() => stream.onEvent({ type: 'alert.raised', data: { kind } }))
+    expect(FakeAudio.plays).toBeGreaterThan(0)
+  })
+
+  it('keeps quiet about new and late orders when the owner turned their sound off', async () => {
+    const rule = (event: string) => ({
+      id: event,
+      event,
+      channel: 'sound',
+      threshold_min: event === 'order.late' ? 10 : 0,
+      roles: ['owner'],
+      enabled: false,
+    })
+    stubApi({
+      'GET /api/v1/console/orders': json(BOARD),
+      'GET /api/v1/alert-rules': json({
+        rules: [rule('order.created'), rule('order.late')],
+        quiet_hours: null,
+      }),
+    })
+    const { user } = openConsole()
+    await screen.findByText('#44')
+    await user.click(screen.getByRole('button', { name: 'Activar sonido' }))
+    act(() => stream.onEvent({ type: 'order.items_sent' }))
+    act(() =>
+      stream.onEvent({ type: 'alert.raised', data: { kind: 'late_order', order_id: 'o44' } }),
+    )
+    expect(FakeAudio.plays).toBe(0)
   })
 
   it('shows a notice for a low rating', async () => {

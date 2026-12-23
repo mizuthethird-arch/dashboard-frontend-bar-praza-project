@@ -20,6 +20,7 @@ import {
   timeOf,
 } from './format'
 import { PunchForDialog } from './PunchForDialog'
+import { ShiftTabs } from './ShiftTabs'
 import { loadEntries, type EntryList, type Person, type TimeEntry } from './timeclock-api'
 
 const CAPTION = '[font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase'
@@ -258,6 +259,7 @@ export function TimeclockPage() {
   return (
     <StaffShell current={TIMECLOCK_ROUTE} me={me} compact={compact} needs="schedule.manage">
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pt-6 pb-10 md:px-8 md:pt-8">
+        <ShiftTabs current={TIMECLOCK_ROUTE} />
         <div className="flex min-w-0 flex-col gap-2">
           <p className={CAPTION}>Turnos · obligatorio por el RD-ley 8/2019 · se conserva 4 años</p>
           <h1 className="[font:var(--text-display-m)] uppercase xl:[font:var(--text-display-l)]">

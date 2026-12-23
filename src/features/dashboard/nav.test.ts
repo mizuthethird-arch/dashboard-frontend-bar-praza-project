@@ -8,6 +8,7 @@ import {
   MY_TIME_ROUTE,
   ORDERS_ROUTE,
   ROLES_ROUTE,
+  SECURITY_ROUTE,
   STOCK_ROUTE,
   TABLES_ROUTE,
   TAKE_ORDER_ROUTE,
@@ -49,7 +50,13 @@ describe('the navigation rules', () => {
     const settings = NAV_ITEMS.find((item) => item.key === 'staff')
 
     expect(settings?.href).toBe(TEAM_ROUTE)
-    expect(settings?.pages).toEqual([TEAM_ROUTE, ROLES_ROUTE, DEVICES_ROUTE, AUDIT_ROUTE])
+    expect(settings?.pages).toEqual([
+      TEAM_ROUTE,
+      ROLES_ROUTE,
+      DEVICES_ROUTE,
+      SECURITY_ROUTE,
+      AUDIT_ROUTE,
+    ])
   })
 
   it('puts Mesas y QR right after the hours, for settings.manage only', () => {

@@ -26,6 +26,7 @@ export function AccessOptions({
   onGoogle,
   googleBusy = false,
   onPin,
+  onPasskey,
 }: {
   headingRef: HeadingRef
   onEmail: () => void
@@ -35,6 +36,8 @@ export function AccessOptions({
   googleBusy?: boolean
   // Set only when this browser has a remembered device; otherwise the PIN option stays off.
   onPin?: () => void
+  // Set only when this browser knows passkeys.
+  onPasskey?: () => void
 }) {
   return (
     <>
@@ -63,6 +66,12 @@ export function AccessOptions({
           <GoogleIcon />
           Continuar con Google
         </button>
+
+        {onPasskey && (
+          <button type="button" onClick={onPasskey} className={QUIET_BUTTON}>
+            Entrar con llave de acceso
+          </button>
+        )}
 
         <div className="flex flex-col gap-2">
           <button

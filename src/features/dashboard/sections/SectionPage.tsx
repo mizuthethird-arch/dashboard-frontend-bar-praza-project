@@ -4,16 +4,18 @@ import { StaffShell } from '../StaffShell'
 import { useCompactLayout } from '../use-compact'
 import { useLiveResource } from '../use-live-resource'
 
-/** A sidebar section inside the dashboard frame: the caption, the page title and its blocks. */
+/** A sidebar section inside the dashboard frame: the tabs of its pages, the caption, the page title and its blocks. */
 export function SectionPage({
   route,
   needs,
+  tabs,
   caption,
   title,
   children,
 }: {
   route: string
-  needs: string | readonly string[]
+  needs?: string | readonly string[]
+  tabs?: ReactNode
   caption: string
   title: string
   children: ReactNode
@@ -24,6 +26,7 @@ export function SectionPage({
   return (
     <StaffShell current={route} me={me} compact={compact} needs={needs}>
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pt-6 pb-10 md:px-8 md:pt-8">
+        {tabs}
         <div className="flex min-w-0 flex-col gap-2">
           <p className="[font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase">
             {caption}

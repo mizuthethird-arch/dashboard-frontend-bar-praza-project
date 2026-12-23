@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { ok, refused, stubPanelApi } from '../../../test/panel-api'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
@@ -34,7 +35,7 @@ const PAID_ONE = {
 let onClose: Mock<() => void>
 let onChanged: Mock<() => void>
 
-function open(options: { canComp?: boolean; canRefund?: boolean } = {}) {
+function open(options: { canComp?: boolean; canAsk?: boolean; canRefund?: boolean } = {}) {
   onClose = vi.fn<() => void>()
   onChanged = vi.fn<() => void>()
   render(
@@ -43,6 +44,7 @@ function open(options: { canComp?: boolean; canRefund?: boolean } = {}) {
         orderId={ORDER_ID}
         number="M-4"
         canComp={options.canComp ?? true}
+        canAsk={options.canAsk ?? false}
         canRefund={options.canRefund ?? false}
         onClose={onClose}
         onChanged={onChanged}
@@ -454,6 +456,42 @@ describe('the invitación or discount', () => {
       kind: 'lines',
       reason: 'long_wait',
       lines: [{ line_id: VINO_ID, qty: 2 }],
+    })
+  })
+
+  it('asks someone with the permission to approve it when the person may not comp', async () => {
+    const approval = {
+      id: 'a1',
+      action: 'comp',
+      order_id: ORDER_ID,
+      order_number: 'M-4',
+      detail: 'Descuento de 10 %',
+      requested_by_name: 'Brais',
+      created_at: '2026-12-13T12:00:00.000Z',
+      expires_at: '2026-12-13T12:10:00.000Z',
+    }
+    const { routes, sent } = stubPanelApi({
+      [`GET ${BASE}/bill`]: ok(BILL),
+      'POST /api/v1/approvals': refused(409, 'already_requested'),
+      'POST /api/v1/approvals/a1/decide': ok({ ...approval, status: 'approved' }),
+    })
+    const user = open({ canComp: false, canAsk: true })
+    await user.click(await screen.findByRole('button', { name: 'Invitación o descuento' }))
+    await user.click(screen.getByLabelText(/2× Albariño copa/))
+    await user.selectOptions(screen.getByLabelText(/Motivo/), 'long_wait')
+    await user.click(screen.getByRole('button', { name: 'Pedir aprobación' }))
+    expect(await screen.findByText('Esta acción ya espera una aprobación.')).toBeTruthy()
+
+    routes['POST /api/v1/approvals'] = ok({ approval, approvers: [{ id: 's9', name: 'Ana' }] }, 201)
+    await user.click(screen.getByRole('button', { name: 'Pedir aprobación' }))
+    await user.type(await screen.findByLabelText('PIN de quien aprueba'), '1234')
+    await user.click(screen.getByRole('button', { name: 'Aprobar' }))
+    await screen.findByText('Por cobrar')
+    expect(onChanged).toHaveBeenCalled()
+    expect(sent('POST /api/v1/approvals').at(-1)).toMatchObject({
+      action: 'comp',
+      order_id: ORDER_ID,
+      comp: { kind: 'lines', reason: 'long_wait' },
     })
   })
 

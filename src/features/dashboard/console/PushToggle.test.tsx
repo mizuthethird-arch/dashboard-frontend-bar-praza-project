@@ -43,6 +43,14 @@ function deps(
   }
 }
 
+/** A device with the alerts on registers again when the console opens, and only then can be tapped. */
+const registered = () =>
+  waitFor(() =>
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Avisos activados' }).disabled,
+    ).toBe(false),
+  )
+
 beforeEach(() => localStorage.clear())
 afterEach(cleanup)
 
@@ -59,8 +67,9 @@ describe('PushToggle', () => {
 
   it('turns the alerts off with the stored id, and keeps them on when that fails', async () => {
     localStorage.setItem('bp_push_staff', 'sub-9')
-    const failing = deps('granted', 201, 500)
+    const failing = deps('granted', 500, 500)
     const { unmount } = render(<PushToggle deps={failing} env={ready} />)
+    await registered()
     await userEvent.click(screen.getByRole('button', { name: 'Avisos activados' }))
     expect((await screen.findByRole('alert')).textContent).toContain('No hemos podido desactivar')
     expect(localStorage.getItem('bp_push_staff')).toBe('sub-9')
@@ -68,14 +77,24 @@ describe('PushToggle', () => {
 
     const d = deps('granted')
     render(<PushToggle deps={d} env={ready} />)
+    await registered()
     await userEvent.click(screen.getByRole('button', { name: 'Avisos activados' }))
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Activar avisos' }).hasAttribute('disabled')).toBe(
         false,
       ),
     )
-    expect(d.fetcher).toHaveBeenCalledWith('/api/v1/push/subscriptions/sub-9', { method: 'DELETE' })
+    expect(d.fetcher).toHaveBeenCalledWith('/api/v1/push/subscriptions/sub-1', { method: 'DELETE' })
     expect(localStorage.getItem('bp_push_staff')).toBeNull()
+  })
+
+  it('registers again when it opens, without asking permission', async () => {
+    localStorage.setItem('bp_push_staff', 'sub-9')
+    const d = deps('granted')
+    render(<PushToggle deps={d} env={ready} />)
+    await registered()
+    expect(localStorage.getItem('bp_push_staff')).toBe('sub-1')
+    expect(d.requestPermission).not.toHaveBeenCalled()
   })
 
   it('says so when the browser blocks the alerts or the subscription fails', async () => {

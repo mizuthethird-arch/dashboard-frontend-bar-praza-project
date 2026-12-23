@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { ApprovalDialog } from '../approvals/ApprovalDialog'
+import { requestApproval, type Requested } from '../approvals/approvals-api'
+import { ApiError } from '../../../shared/api/errors'
 import { INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
 import { giveComp, type Bill, type CompReason, type CompRequest } from './bill-api'
 import { compableLines, euros, parseEuros, parsePercent, REASONS, refusalText } from './bill-form'
@@ -15,10 +18,13 @@ const KINDS: { value: Kind; label: string }[] = [
 /** "Invitación o descuento": lines, a percent or an amount off what is left to pay, with a reason for the report. */
 export function CompForm({
   bill,
+  canComp,
   onGiven,
   onBack,
 }: {
   bill: Bill
+  /** Without it, someone who may comp approves it with their PIN. */
+  canComp: boolean
   onGiven: () => void
   onBack: () => void
 }) {
@@ -30,6 +36,7 @@ export function CompForm({
   const [reason, setReason] = useState<CompReason>('regular_customer')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
+  const [requested, setRequested] = useState<Requested | null>(null)
 
   const chosen = lines.filter((line) => picked.includes(line.id))
   const pickedCents = chosen.reduce((sum, line) => sum + line.price_cents * line.left, 0)
@@ -59,11 +66,16 @@ export function CompForm({
     setBusy(true)
     setFailure('')
     try {
+      if (!canComp) {
+        const input = { action: 'comp', order_id: bill.order_id, comp: request } as const
+        return setRequested(await requestApproval(input))
+      }
       const outcome = await giveComp(bill.order_id, request, crypto.randomUUID())
       if (outcome.kind === 'done') return onGiven()
       setFailure(refusalText(outcome.code))
-    } catch {
-      setFailure(refusalText('network'))
+    } catch (error) {
+      const known = error instanceof Error && !(error instanceof ApiError)
+      setFailure(known ? error.message : refusalText('network'))
     } finally {
       setBusy(false)
     }
@@ -157,12 +169,15 @@ export function CompForm({
       )}
       <div className="flex flex-wrap gap-3">
         <button type="button" disabled={busy || !request} onClick={give} className={PRIMARY}>
-          Aplicar invitación
+          {canComp ? 'Aplicar invitación' : 'Pedir aprobación'}
         </button>
         <button type="button" disabled={busy} onClick={onBack} className={SECONDARY}>
           Volver
         </button>
       </div>
+      {requested && (
+        <ApprovalDialog {...requested} onApproved={onGiven} onClosed={() => setRequested(null)} />
+      )}
     </div>
   )
 }

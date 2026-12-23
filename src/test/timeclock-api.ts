@@ -98,6 +98,8 @@ export function stubTimeclockApi(
     const { pathname, searchParams } = new URL(url, 'https://bp.localhost')
     const key = `${init?.method ?? 'GET'} ${pathname}`
     if (overrides[key]) return overrides[key]()
+    if (key === 'GET /api/v1/me/rota') return json({ shifts: [], has_calendar: false })()
+    if (key === 'GET /api/v1/me/tips') return json({ items: [] })()
     if (key !== LIST) return new Response(null, { status: 404 })
     const person = searchParams.get('staff_id')
     const items = entries.filter(

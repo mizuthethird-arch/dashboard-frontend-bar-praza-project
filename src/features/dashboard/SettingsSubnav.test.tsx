@@ -32,6 +32,7 @@ describe('the settings subnav', () => {
       'Equipo',
       'Roles y permisos',
       'Dispositivos',
+      'Seguridad y accesos',
       'Auditoría',
     ])
   })

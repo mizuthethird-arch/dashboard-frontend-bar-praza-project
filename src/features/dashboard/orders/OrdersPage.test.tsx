@@ -222,6 +222,54 @@ describe('OrdersPage cancel', () => {
     expect(sent?.[1]?.body).toBe(JSON.stringify({ reason: 'No vino' }))
   })
 
+  it('asks someone with the permission to approve it when the person may not cancel', async () => {
+    const approval = {
+      id: 'a1',
+      action: 'cancel',
+      order_id: ORDER_ID,
+      order_number: '45',
+      detail: 'No vino',
+      requested_by_name: 'Brais',
+      created_at: '2026-12-13T12:00:00.000Z',
+      expires_at: '2026-12-13T12:10:00.000Z',
+    }
+    let refuses = true
+    const { user, fetcher, detail } = await openDetail(['orders.view', 'orders.take'], {
+      'POST /api/v1/approvals': () =>
+        refuses
+          ? json({ error: { code: 'already_requested' } }, 409)()
+          : json({ approval, approvers: [{ id: 's9', name: 'Ana' }] }, 201)(),
+      'POST /api/v1/approvals/a1/decide': json({ ...approval, status: 'approved' }),
+    })
+    await user.click(detail.getByRole('button', { name: 'Pedir cancelación' }))
+    await user.type(screen.getByLabelText('Motivo'), 'No vino')
+    await user.click(screen.getByRole('button', { name: 'Confirmar cancelación' }))
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Esta acción ya espera una aprobación.',
+    )
+
+    refuses = false
+    await user.click(screen.getByRole('button', { name: 'Confirmar cancelación' }))
+    await user.type(await screen.findByLabelText('PIN de quien aprueba'), '1234')
+    const lists = () => urls(fetcher).filter((url) => url === LIST_URL).length
+    const before = lists()
+    await user.click(screen.getByRole('button', { name: 'Aprobar' }))
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(lists()).toBeGreaterThan(before)
+  })
+
+  it('closes the approval that is not wanted any more', async () => {
+    const { user, detail } = await openDetail(['orders.view', 'orders.take'], {
+      'POST /api/v1/approvals': json({}, 500),
+    })
+    await user.click(detail.getByRole('button', { name: 'Pedir cancelación' }))
+    await user.type(screen.getByLabelText('Motivo'), 'No vino')
+    await user.click(screen.getByRole('button', { name: 'Confirmar cancelación' }))
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'No se pudo cancelar el pedido. Inténtalo de nuevo.',
+    )
+  })
+
   it('closes the dialog without sending on Volver and on Escape', async () => {
     const { user, fetcher, detail } = await openDetail()
     await user.click(detail.getByRole('button', { name: 'Cancelar pedido' }))

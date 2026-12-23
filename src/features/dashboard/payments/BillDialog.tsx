@@ -34,13 +34,15 @@ const ROW =
 
 /**
  * The bill of one order: total, paid, comped and what is left, with the ways to settle it: charge it all,
- * split it into parts and charge each part, or give an invitación or a discount (payments.comp only).
+ * split it into parts and charge each part, or give an invitación or a discount (payments.comp, or orders.take
+ * with the approval of someone who has it).
  * The owner (payments.refund) also sees the payments taken and can give money back from one.
  */
 export function BillDialog({
   orderId,
   number,
   canComp,
+  canAsk,
   canRefund,
   onClose,
   onChanged,
@@ -48,6 +50,7 @@ export function BillDialog({
   orderId: string
   number: string
   canComp: boolean
+  canAsk: boolean
   canRefund: boolean
   onClose: () => void
   onChanged: () => void
@@ -125,7 +128,12 @@ export function BillDialog({
             onBack={() => setView({ name: 'bill' })}
           />
         ) : view.name === 'comp' ? (
-          <CompForm bill={bill.data} onGiven={changed} onBack={() => setView({ name: 'bill' })} />
+          <CompForm
+            bill={bill.data}
+            canComp={canComp}
+            onGiven={changed}
+            onBack={() => setView({ name: 'bill' })}
+          />
         ) : view.name === 'refund' ? (
           <RefundForm
             payment={view.payment}
@@ -146,7 +154,7 @@ export function BillDialog({
           <Summary
             bill={bill.data}
             payments={payments.data ?? null}
-            canComp={canComp}
+            showsComp={canComp || canAsk}
             notice={notice}
             onView={setView}
             onCancelSplit={cancel}
@@ -160,14 +168,14 @@ export function BillDialog({
 function Summary({
   bill,
   payments,
-  canComp,
+  showsComp,
   notice,
   onView,
   onCancelSplit,
 }: {
   bill: Bill
   payments: OrderPayments | null
-  canComp: boolean
+  showsComp: boolean
   notice: string
   onView: (view: View) => void
   onCancelSplit: () => void
@@ -275,7 +283,7 @@ function Summary({
           <button type="button" onClick={() => onView({ name: 'split' })} className={SECONDARY}>
             Dividir la cuenta
           </button>
-          {canComp && (
+          {showsComp && (
             <button type="button" onClick={() => onView({ name: 'comp' })} className={SECONDARY}>
               Invitación o descuento
             </button>

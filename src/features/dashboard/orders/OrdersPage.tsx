@@ -88,6 +88,7 @@ export function OrdersPage() {
   const cursor = cursors[cursors.length - 1] ?? null
   const query = { period, q, cursor }
   const list = useResource(() => loadOrders(query), listPath(query))
+  const canAsk = me.data?.permissions.includes('orders.take') ?? false
   const canCancel = me.data?.permissions.includes('orders.cancel') ?? false
 
   if (list.error?.kind === 'unauthorized') return <Navigate to={LOGIN_ROUTE} replace />
@@ -142,6 +143,7 @@ export function OrdersPage() {
         <OrderDetail
           id={open}
           canCancel={canCancel}
+          canAsk={canAsk}
           onClose={() => setOpen(null)}
           onChanged={list.reload}
         />

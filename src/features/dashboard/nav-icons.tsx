@@ -101,6 +101,20 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
     </>
   ),
+  growth: <path d="m3 17 6-6 4 4 8-8M15 7h6v6" />,
+  alerts: <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M10 21h4" />,
+  hardware: (
+    <>
+      <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+      <path d="M6 14h12v7H6Z" />
+    </>
+  ),
+  kitchen: (
+    <>
+      <path d="M6 14a4 4 0 1 1 1-7.9 5 5 0 0 1 10 0A4 4 0 1 1 18 14v7H6Z" />
+      <path d="M6 17h12" />
+    </>
+  ),
   take: (
     <>
       <rect x="5" y="2" width="14" height="20" rx="2" />

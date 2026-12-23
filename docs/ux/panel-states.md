@@ -162,6 +162,42 @@ Reglas: el botón de reintentar repite la misma operación con la misma clave de
 | Error      | No se pudo cargar. Inténtalo de nuevo.        | Non se puido cargar. Téntao de novo.   |
 | Sin acceso | No tienes permiso para editar el contenido. * | Non tes permiso para editar o contido. |
 
+## Crecimiento
+
+| Estado     | es                                            | gl                                         |
+| ---------- | --------------------------------------------- | ------------------------------------------ |
+| Título     | Códigos promo                                 | Códigos promo                              |
+| Vacío      | Sin códigos promocionales                     | Sen códigos promocionais                   |
+| Error      | No se pudo cargar. Inténtalo de nuevo.        | Non se puido cargar. Téntao de novo.       |
+| Sin acceso | No tienes permiso para ver los códigos promo. | Non tes permiso para ver os códigos promo. |
+
+## Notificaciones
+
+| Estado     | es                                      | gl                                     |
+| ---------- | --------------------------------------- | -------------------------------------- |
+| Título     | Alertas del equipo                      | Alertas do equipo                      |
+| Vacío      | No hay: siempre están las cinco reglas. | Non hai: sempre están as cinco regras. |
+| Error      | No se pudo cargar. Inténtalo de nuevo.  | Non se puido cargar. Téntao de novo.   |
+| Sin acceso | No tienes permiso para ver las alertas. | Non tes permiso para ver as alertas.   |
+
+## Hardware
+
+| Estado     | es                                                                      | gl                                                                     |
+| ---------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Título     | Estaciones e impresoras                                                 | Estacións e impresoras                                                 |
+| Vacío      | Todavía no hay impresoras. Añade la primera para imprimir las comandas. | Aínda non hai impresoras. Engade a primeira para imprimir as comandas. |
+| Error      | No se pudo cargar. Inténtalo de nuevo.                                  | Non se puido cargar. Téntao de novo.                                   |
+| Sin acceso | No tienes permiso para ver las impresoras.                              | Non tes permiso para ver as impresoras.                                |
+
+## Pantalla de cocina
+
+| Estado     | es                                      | gl                                   |
+| ---------- | --------------------------------------- | ------------------------------------ |
+| Título     | Cocina                                  | Cociña                               |
+| Vacío      | No hay nada pendiente.                  | Non hai nada pendente.               |
+| Error      | No se pudo cargar. Inténtalo de nuevo.  | Non se puido cargar. Téntao de novo. |
+| Sin acceso | No tienes permiso para ver los pedidos. | Non tes permiso para ver os pedidos. |
+
 ## Consola en vivo
 
 | Estado     | es                                       | gl                                   |

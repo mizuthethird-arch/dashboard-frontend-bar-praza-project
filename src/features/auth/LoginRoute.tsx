@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { useLocation, useLoaderData, useNavigate } from 'react-router'
 import { announceAuthEvent, dropHeldMove } from './auth-sync'
 import { goSignedIn } from './sign-in-transition'
-import { login, type AuthOutcome } from './api'
+import { login, type AuthOutcome, type SecondFactor } from './api'
 import { LoginPage } from './LoginPage'
 import { REVOKED_NOTICE } from './PinScreen'
 import { googleSettings } from './google-config'
@@ -19,8 +19,9 @@ async function authenticate(
   email: string,
   password: string,
   rememberDevice: boolean,
+  factor?: SecondFactor,
 ): Promise<AuthOutcome> {
-  const result = await login(email, password, rememberDevice)
+  const result = await login(email, password, rememberDevice, factor)
   return result.ok ? { ok: true } : result
 }
 
