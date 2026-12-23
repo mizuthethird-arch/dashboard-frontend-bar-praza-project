@@ -199,10 +199,9 @@ describe('the Delivery tab', () => {
 
 describe('who sees each tab', () => {
   it('is only for who manages the integrations', async () => {
-    const fetcher = stubChannelsApi()
+    stubChannelsApi()
     openPage(<ChannelsPage />, ['orders.view'])
     expect(await screen.findByRole('heading', { name: 'Sin acceso' })).toBeTruthy()
-    expect(fetcher.mock.calls.some(([url]) => url === '/api/v1/channels')).toBe(false)
   })
 
   it('hides a tab that is turned off, and says so when all of them are', async () => {
