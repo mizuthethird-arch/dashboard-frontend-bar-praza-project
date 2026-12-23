@@ -63,6 +63,7 @@ describe('the invitation details on load', () => {
     await screen.findByText('Cargando la invitación…')
     expect(screen.getByRole('status').textContent).toBe('Cargando la invitación…')
     expect(screen.queryByRole('heading')).toBeNull()
+    await waitFor(() => expect(detailsCalls(fetchMock)).toHaveLength(1))
     release(json(200, DETAILS_BODY))
     await screen.findByText('Bienvenida al equipo')
     expect(screen.getByRole('heading', { name: 'Bienvenida al equipo' })).toBeTruthy()
