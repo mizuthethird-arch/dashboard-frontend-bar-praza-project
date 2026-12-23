@@ -12,6 +12,9 @@ vi.mock('./RecipeCard', () => ({
     <p>{`receta ${props.productId} ${props.productName} ${JSON.stringify(props.variants)}`}</p>
   ),
 }))
+vi.mock('./AssistantLink', () => ({
+  AssistantLink: (props: { productId: string }) => <p>{`asistente ${props.productId}`}</p>,
+}))
 vi.mock('./DishModifiersCard', () => ({
   DishModifiersCard: (props: { productId: string; onManage?: () => void }) => (
     <button type="button" onClick={props.onManage}>{`modificadores ${props.productId}`}</button>

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { ApiError } from '../../shared/api/errors'
 import { CatalogPage } from './CatalogPage'
 import {
@@ -132,7 +133,7 @@ const handleOf = (name: string) =>
   screen.getByRole('button', { name: `Arrastrar para reordenar ${name}` })
 
 const renderPage = async () => {
-  render(<CatalogPage />)
+  render(<CatalogPage />, { wrapper: MemoryRouter })
   await screen.findByRole('heading', { level: 1, name: 'Carta' })
 }
 
@@ -426,7 +427,7 @@ describe('CatalogPage', () => {
 
   it('shows the carta failure when it cannot be read', async () => {
     vi.mocked(loadCarta).mockRejectedValue(new ApiError('network'))
-    render(<CatalogPage />)
+    render(<CatalogPage />, { wrapper: MemoryRouter })
     expect(await screen.findByText('No pudimos conectar con el servidor.')).toBeTruthy()
   })
 

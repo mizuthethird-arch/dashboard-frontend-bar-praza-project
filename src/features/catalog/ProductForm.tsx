@@ -1,11 +1,10 @@
 import { useId, useState, type FormEvent } from 'react'
 import { ApiError } from '../../shared/api/errors'
+import { AssistantLink } from './AssistantLink'
 import { DishModifiersCard } from './DishModifiersCard'
 import { DishThumb } from './DishThumb'
-import { TextDraftCard } from './TextDraftCard'
 import { RecipeCard } from './RecipeCard'
 import { CheckIcon, PlusIcon, WarningIcon } from './icons'
-import type { TextDraft } from './text-drafts-api'
 import { EU_ALLERGENS, type AllergenCode } from './allergens'
 import { saveDish, type CartaCategory } from './carta-api'
 import {
@@ -91,11 +90,6 @@ export function ProductForm({
       ...form.translations,
       [locale]: { ...form.translations[locale], [field]: value },
     })
-
-  const onDraftAccepted = ({ kind, locale, text }: TextDraft) => {
-    if (kind === 'description') set('description', text)
-    if (kind === 'translation') setText(locale as TranslatedLocale, 'description', text)
-  }
 
   const toggleAllergen = (code: AllergenCode) => {
     const current = form.allergens ?? []
@@ -425,8 +419,8 @@ export function ProductForm({
               variants={initial.variants.map((row) => ({ id: row.id, name: row.name }))}
             />
           )}
-          {dishId !== null && <TextDraftCard productId={dishId} onAccepted={onDraftAccepted} />}
           {dishId !== null && <DishModifiersCard productId={dishId} onManage={onManageModifiers} />}
+          {dishId !== null && <AssistantLink productId={dishId} />}
         </div>
 
         <section className={CARD} aria-labelledby="dish-allergens">

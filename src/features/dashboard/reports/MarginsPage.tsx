@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
-import { PURCHASES_ROUTE, REPORTS_MARGINS_ROUTE } from '../../auth/routes'
+import { PURCHASES_PRICES_ROUTE, REPORTS_MARGINS_ROUTE } from '../../auth/routes'
 import { Block } from '../blocks'
 import { euro } from '../format'
+import { PurchasesTabs } from '../purchases/PurchasesTabs'
 import { SectionPage } from '../sections/SectionPage'
 import { DataTable } from '../stock/DataTable'
 import { CELL } from '../stock/parts'
@@ -10,7 +11,6 @@ import { Kpi } from './InformesParts'
 import { Loaded } from './Loaded'
 import { periodText } from './period'
 import { loadMargins, type DishMargin } from './planning-api'
-import { ReportsTabs } from './ReportsTabs'
 
 const TARGET_BP = 5_500
 const NUMBER = `${CELL} tabular-nums`
@@ -96,10 +96,10 @@ export function MarginsPage() {
     <SectionPage
       route={REPORTS_MARGINS_ROUTE}
       needs="reports.view"
-      caption={`Informes · coste por escandallo · ${periodText(period)}`}
+      caption={`Compras · coste por escandallo · ${periodText(period)}`}
       title="Costes y márgenes"
     >
-      <ReportsTabs current={REPORTS_MARGINS_ROUTE} />
+      <PurchasesTabs current={REPORTS_MARGINS_ROUTE} />
       <Loaded title="Margen por plato" load={() => loadMargins(period)}>
         {(dishes) => (
           <>
@@ -117,8 +117,8 @@ export function MarginsPage() {
                   <p className="[font:var(--text-small)] text-ink-muted">
                     PVP con IVA. El margen se calcula sobre el precio sin IVA. Un plato sale «Sin
                     coste» si no tiene receta o si falta el precio de un ingrediente en{' '}
-                    <Link to={PURCHASES_ROUTE} className="text-naranja-text underline">
-                      Compras
+                    <Link to={PURCHASES_PRICES_ROUTE} className="text-naranja-text underline">
+                      Precios de compra
                     </Link>
                     .
                   </p>

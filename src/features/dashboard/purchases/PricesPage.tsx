@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import { PURCHASES_PRICES_ROUTE } from '../../auth/routes'
 import { formatEuros, parseEuros } from '../../catalog/dish-form'
 import { Card, INPUT, SECONDARY, useSave } from '../hours/parts'
+import { SectionPage } from '../sections/SectionPage'
 import { DataTable } from '../stock/DataTable'
 import { CELL } from '../stock/parts'
 import { toAmount, toMilli, UNIT_LABELS } from '../stock/quantity'
-import { FORBIDDEN } from './OrdersTab'
+import { FORBIDDEN } from './order-text'
+import { PurchasesTabs } from './PurchasesTabs'
 import { loadPrices, savePrice, type SupplierPrice } from './purchases-api'
 
 function PriceRow({
@@ -89,11 +92,19 @@ function Prices({ items }: { items: SupplierPrice[] }) {
   )
 }
 
-/** "Precios": what each stock item costs, from which the cost of the dishes is worked out. */
-export function PricesTab() {
+/** "Precios de compra": what each stock item costs, from which the cost of the dishes is worked out. */
+export function PricesPage() {
   return (
-    <Card id="precios" title="Precios de compra" load={loadPrices} forbidden={FORBIDDEN}>
-      {(items) => <Prices items={items} />}
-    </Card>
+    <SectionPage
+      route={PURCHASES_PRICES_ROUTE}
+      needs="procurement.manage"
+      caption="Compras · lo que cuesta cada artículo"
+      title="Precios de compra"
+    >
+      <PurchasesTabs current={PURCHASES_PRICES_ROUTE} />
+      <Card id="precios" title="Precios" load={loadPrices} forbidden={FORBIDDEN}>
+        {(items) => <Prices items={items} />}
+      </Card>
+    </SectionPage>
   )
 }

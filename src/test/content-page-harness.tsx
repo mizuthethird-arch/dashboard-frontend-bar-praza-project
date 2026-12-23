@@ -7,7 +7,7 @@ import { createDashboardApi } from '../features/dashboard/api/client'
 import { DashboardServices } from '../features/dashboard/api/services'
 
 /** Renders a content page with the mock staff API and a sign-in page to land on. */
-export function openPage(page: ReactNode, permissions?: string[]) {
+export function openPage(page: ReactNode, permissions?: string[], search = '') {
   const base = createDashboardApi('mock')
   const api = permissions
     ? { ...base, me: async () => ({ ...(await base.me()), permissions }) }
@@ -24,7 +24,7 @@ export function openPage(page: ReactNode, permissions?: string[]) {
       },
       { path: LOGIN_ROUTE, element: <p>Login page</p> },
     ],
-    { initialEntries: ['/'] },
+    { initialEntries: [`/${search}`] },
   )
   render(<RouterProvider router={router} />)
   return userEvent.setup()

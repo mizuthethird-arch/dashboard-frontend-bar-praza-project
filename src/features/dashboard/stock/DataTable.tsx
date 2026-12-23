@@ -2,7 +2,16 @@ import type { ReactNode } from 'react'
 import { HEAD } from './parts'
 
 /** A table that scrolls sideways inside its frame, named by its first heading. */
-export function DataTable({ headings, children }: { headings: string[]; children: ReactNode }) {
+export function DataTable({
+  headings,
+  fits = false,
+  children,
+}: {
+  headings: string[]
+  /** For a short table inside a dialog: it takes the width there is instead of scrolling. */
+  fits?: boolean
+  children: ReactNode
+}) {
   return (
     <div
       role="region"
@@ -10,7 +19,9 @@ export function DataTable({ headings, children }: { headings: string[]; children
       tabIndex={0}
       className="overflow-x-auto border-2 border-ink"
     >
-      <table className="w-full min-w-[40rem] border-collapse [font:var(--text-small)]">
+      <table
+        className={`w-full border-collapse [font:var(--text-small)] ${fits ? '' : 'min-w-[40rem]'}`}
+      >
         <thead>
           <tr>
             {headings.map((heading) => (
