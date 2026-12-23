@@ -150,7 +150,7 @@ describe('the passkeys', () => {
   it.each([
     [() => Promise.reject(new DOMException('', 'InvalidStateError')), /ya tiene una llave/],
     [() => Promise.reject(new DOMException('', 'NotAllowedError')), /No se ha completado/],
-    [() => Promise.resolve(null), /./],
+    [() => Promise.resolve(null), 'La respuesta del servidor no es válida.'],
   ])('says why the device did not make one', async (answer, words) => {
     const { sent } = stubPanelApi({ [MFA]: ok(OFF), [OPTIONS]: ok({}) })
     create.mockImplementation(answer)

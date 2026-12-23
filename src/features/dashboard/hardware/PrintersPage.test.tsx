@@ -72,14 +72,14 @@ describe('the printers', () => {
         ],
       }),
     })
-    for (const name of [
-      'Epson cocina Cocina 0 Lista Quitar Epson cocina',
-      'Star Barra 0 Sin papel Quitar Star',
-      'Vieja patio 0 Puente sin conexión Quitar Vieja',
-      'Rara Cocina 2 Con un fallo Quitar Rara',
-    ]) {
-      expect(await screen.findByRole('row', { name })).toBeTruthy()
-    }
+    await screen.findByText('Epson cocina')
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Epson cocinaCocina0ListaQuitar',
+      'StarBarra0Sin papelQuitar',
+      'Viejapatio0Puente sin conexiónQuitar',
+      'RaraCocina2Con un falloQuitar',
+    ])
   })
 
   it('adds a printer and shows its key once', async () => {
