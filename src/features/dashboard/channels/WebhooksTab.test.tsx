@@ -39,9 +39,9 @@ describe('the Webhooks tab', () => {
   it('adds an endpoint and shows its secret once', async () => {
     const fetcher = await open({ 'POST /webhook-subscriptions': created })
     press('Añadir endpoint')
-    type('URL (https)', 'http://erp.example.com')
+    type('URL (https)', 'erp.example.com')
     press('Guardar endpoint')
-    expect(screen.getByRole('alert').textContent).toContain('https://')
+    expect(screen.getByRole('alert').textContent).toContain('Escribe la dirección entera')
     type('URL (https)', WEBHOOK.url)
     fireEvent.click(screen.getByLabelText('Pedidos (order.*)'))
     press('Guardar endpoint')

@@ -50,7 +50,7 @@ function NewWebhook({
 
   const save = (event: FormEvent) => {
     event.preventDefault()
-    if (!/^https:\/\/\S+$/.test(url)) return refuse('La dirección tiene que empezar por https://')
+    if (!/^https?:\/\/\S+$/.test(url)) return refuse('Escribe la dirección entera, con https://')
     if (events.length === 0) return refuse('Elige al menos un tipo de evento.')
     void run(async () => onCreated(await createWebhook({ url, events })))
   }
