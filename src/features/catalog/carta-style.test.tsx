@@ -100,12 +100,11 @@ describe('carta style guide', () => {
   it('shows the tabs of the design, with the unbuilt ones announced as unavailable', async () => {
     await renderPage()
     expect(screen.getByRole('tab', { name: 'Platos' }).getAttribute('aria-selected')).toBe('true')
-    for (const name of ['Modificadores', 'Menús y combos']) {
+    for (const name of ['Modificadores', 'Menús y combos', 'Precios por horario']) {
       expect(screen.getByRole('tab', { name }).getAttribute('aria-selected')).toBe('false')
     }
-    for (const name of ['Precios por horario', 'Ver como cliente']) {
-      expect(screen.getByRole('button', { name }).getAttribute('aria-disabled')).toBe('true')
-    }
+    const soon = screen.getByRole('button', { name: 'Ver como cliente' })
+    expect(soon.getAttribute('aria-disabled')).toBe('true')
   })
 
   it('makes Añadir plato the one orange block button', async () => {

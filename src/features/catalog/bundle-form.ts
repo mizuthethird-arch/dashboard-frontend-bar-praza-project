@@ -20,14 +20,16 @@ export type BundleForm = {
 }
 
 const DAY_NAMES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+const MONDAY_TO_THURSDAY = [1, 2, 3, 4]
 const WORKDAYS = [1, 2, 3, 4, 5]
 const WEEKEND = [6, 7]
 const EVERY_DAY = [...WORKDAYS, ...WEEKEND]
 
 /** The days offered in the form. */
-export const DAY_CHOICES: { label: string; days: number[] }[] = [
+const DAY_CHOICES: { label: string; days: number[] }[] = [
   { label: 'Todos los días', days: EVERY_DAY },
   { label: 'Lunes a viernes', days: WORKDAYS },
+  { label: 'Lunes a jueves', days: MONDAY_TO_THURSDAY },
   { label: 'Sábado y domingo', days: WEEKEND },
   ...['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'].map(
     (day, index) => ({ label: `Solo ${day}`, days: [index + 1] }),
@@ -40,12 +42,19 @@ export const sameDays = (a: number[], b: number[]) => [...a].sort().join() === [
 export function daysText(days: number[]): string {
   if (sameDays(days, EVERY_DAY)) return 'Todos los días'
   if (sameDays(days, WORKDAYS)) return 'Lun–Vie'
+  if (sameDays(days, MONDAY_TO_THURSDAY)) return 'Lun–Jue'
   if (sameDays(days, WEEKEND)) return 'Sáb–Dom'
   return [...days]
     .sort()
     .map((day) => DAY_NAMES[day - 1])
     .join(', ')
 }
+
+/** The days offered in the form, plus the ones it has when they are another combination. */
+export const dayChoicesFor = (days: number[]) =>
+  DAY_CHOICES.some((choice) => sameDays(choice.days, days))
+    ? DAY_CHOICES
+    : [...DAY_CHOICES, { label: daysText(days), days: [...days].sort() }]
 
 export const emptyCourse = (): CourseForm => ({ name: '', options: [{ variantId: '', price: '' }] })
 

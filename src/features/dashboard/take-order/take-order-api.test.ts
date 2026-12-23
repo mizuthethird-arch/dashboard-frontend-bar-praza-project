@@ -144,3 +144,32 @@ describe('dishes with choices and combos', () => {
 function menuOf(extra: object) {
   return { slug: 'carnes', name: 'Carnes', items: [{ ...RAXO, ...extra }] }
 }
+
+describe('the offers of a size', () => {
+  const OFFER = {
+    price_cents: 500,
+    days: [6],
+    starts_at: '12:00',
+    ends_at: '24:00',
+    channels: ['bar'],
+  }
+  const menuWith = (offers: unknown) =>
+    json({
+      categories: [
+        menuOf({ variants: [{ id: 'v-croq', name: 'Ración', price_cents: 650, offers }] }),
+      ],
+    })
+
+  it('keeps them', async () => {
+    stubTakeOrderApi({ 'GET /api/v1/menu': menuWith([OFFER]) })
+    expect((await loadMenu())[0]?.items[0]?.variants[0]?.offers).toEqual([OFFER])
+  })
+
+  it.each([
+    ['that are not a list', 'x'],
+    ['without a price', [{ ...OFFER, price_cents: null }]],
+  ])('refuses offers %s', async (_name, offers) => {
+    stubTakeOrderApi({ 'GET /api/v1/menu': menuWith(offers) })
+    await expect(loadMenu()).rejects.toMatchObject({ kind: 'contract' })
+  })
+})

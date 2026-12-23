@@ -4,6 +4,7 @@ import { cleanup, screen, within } from '@testing-library/react'
 import { json } from '../../../test/bar-api'
 import { openPage } from '../../../test/content-page-harness'
 import {
+  MENU,
   MENU_WITH_CHOICES,
   PHONE_TICKET,
   refusal,
@@ -515,5 +516,57 @@ describe('a dish with choices', () => {
     expect(choice.compareDocumentPosition(ticket.getByText('sin sal'))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     )
+  })
+})
+
+describe('prices by time', () => {
+  const ALWAYS = { days: [1, 2, 3, 4, 5, 6, 7], starts_at: '00:00', ends_at: '24:00' }
+  const [raciones, ...others] = MENU.categories
+  const [croquetas, ...dishes] = raciones?.items ?? []
+  const offers = [
+    { ...ALWAYS, price_cents: 520, channels: ['table'] },
+    { ...ALWAYS, price_cents: 600, channels: ['table', 'bar'] },
+  ]
+  const variants = croquetas?.variants.map((variant) => ({ ...variant, offers }))
+  const menu = {
+    categories: [{ ...raciones, items: [{ ...croquetas, variants }, ...dishes] }, ...others],
+  }
+  const overrides = { 'GET /api/v1/menu': json(menu) }
+
+  const priceRow = async (ticketName: string) => {
+    const { ticket } = await openTicket(overrides, ticketName)
+    const add = await ticket.findByRole('button', { name: 'Añadir Croquetas · Ración' })
+    return within(add.closest('li') as HTMLElement)
+  }
+
+  it('strikes the normal price through and shows the lowest offer of a table', async () => {
+    const row = await priceRow('Ver cuenta #12')
+    expect(row.getByText('6,50 €').tagName).toBe('S')
+    expect(row.getByText('5,20 €')).toBeTruthy()
+    expect(row.getByText('Antes 6,50 €, ahora 5,20 €').className).toBe('sr-only')
+  })
+
+  it('uses the offers of the channel of the ticket', async () => {
+    const row = await priceRow('Ver cuenta #13')
+    expect(row.getByText('Antes 6,50 €, ahora 6,00 €')).toBeTruthy()
+  })
+
+  it('shows only the normal price to a channel without offers', async () => {
+    stubTakeOrderApi({
+      ...overrides,
+      'GET /api/v1/staff/orders': json({ tickets: [PHONE_TICKET] }),
+    })
+    const user = openPage(<TakeOrderPage />)
+    await user.click(await screen.findByRole('button', { name: 'Ver cuenta #14' }))
+    const add = await screen.findByRole('button', { name: 'Añadir Croquetas · Ración' })
+    const row = within(add.closest('li') as HTMLElement)
+    expect(row.getByText('6,50 €').tagName).toBe('SPAN')
+    expect(row.queryByText(/^Antes/)).toBeNull()
+  })
+
+  it('keeps the total of the server', async () => {
+    const { ticket } = await openTicket(overrides)
+    await ticket.findByText('5,20 €')
+    expect(ticket.getByText('Total').parentElement?.textContent).toContain('13,00')
   })
 })

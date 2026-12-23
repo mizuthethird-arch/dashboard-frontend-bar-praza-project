@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { ModifierNames } from '../../../shared/ModifierNames'
+import { priceAt } from '../../catalog/offers'
+import { useNow } from '../../catalog/use-now'
 import { Block, BlockFailure, Skeleton } from '../blocks'
 import { euro } from '../format'
 import { INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
@@ -86,16 +88,32 @@ function Line({
   )
 }
 
+/** The price charged now. With an offer running, the normal price is struck through before it. */
+function Price({ normal, current }: { normal: number; current: number }) {
+  if (current === normal) return <span className="tabular-nums">{euro(normal)}</span>
+  return (
+    <span className="tabular-nums">
+      <span className="sr-only">{`Antes ${euro(normal)}, ahora ${euro(current)}`}</span>
+      <span aria-hidden="true">
+        <s className="text-ink-muted">{euro(normal)}</s> <b>{euro(current)}</b>
+      </span>
+    </span>
+  )
+}
+
 function Dishes({
   categories,
+  channel,
   busy,
   onAdd,
 }: {
   categories: Category[]
+  channel: Ticket['channel']
   busy: boolean
   onAdd: (dish: Dish, variant: Variant) => void
 }) {
   const [slug, setSlug] = useState('')
+  const now = useNow()
   const current = categories.find((category) => category.slug === slug) ?? categories[0]
   if (!current) return <p>La carta está vacía.</p>
   const rows = rowsOf(current.items)
@@ -122,7 +140,7 @@ function Dishes({
           return (
             <li key={variant.id} className={LINE}>
               <span className="min-w-0 grow">{label}</span>
-              <span className="tabular-nums">{euro(variant.price_cents)}</span>
+              <Price normal={variant.price_cents} current={priceAt(variant, channel, now)} />
               <button
                 type="button"
                 disabled={busy || !dish.is_available}
@@ -272,6 +290,7 @@ export function TicketPanel({
             )}
             <Dishes
               categories={menu.data}
+              channel={ticket.channel}
               busy={busy}
               onAdd={(dish, variant) => {
                 if (dish.modifier_groups.length > 0) setChoosing(variant.id)
