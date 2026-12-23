@@ -4,11 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { openPage } from '../../../test/content-page-harness'
 import { ok, refused, stubPanelApi } from '../../../test/panel-api'
 import { PromosPage } from './PromosPage'
-import { ReviewsPage } from './ReviewsPage'
 
 const LIST = 'GET /api/v1/promotions'
 const CREATE = 'POST /api/v1/promotions'
-const REVIEWS = 'GET /api/v1/feedback'
 const PROMO = {
   id: 'p1',
   code: 'DERBI10',
@@ -20,14 +18,6 @@ const PROMO = {
   max_redemptions: 100,
   per_customer_limit: 1,
   redemptions: 7,
-}
-const REVIEW = {
-  id: 'r1',
-  order_id: 'o1',
-  order_number: 41,
-  rating: 5,
-  comment: 'Todo riquísimo',
-  created_at: '2026-12-22T21:00:00.000Z',
 }
 const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
 
@@ -79,32 +69,5 @@ describe('the promo codes', () => {
     await user.click(button('Cancelar'))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(sent(CREATE)).toHaveLength(0)
-  })
-})
-
-describe('the reviews', () => {
-  it('shows the average and each rating, and moves between pages', async () => {
-    const bad = { ...REVIEW, id: 'r2', order_number: 40, rating: 2, comment: null }
-    const { routes, queries } = stubPanelApi({
-      [REVIEWS]: ok({ items: [REVIEW, bad], next_cursor: 'older' }),
-    })
-    const user = openPage(<ReviewsPage />)
-    expect(await screen.findByRole('row', { name: /5 de 5 #41 «Todo riquísimo»/ })).toBeTruthy()
-    expect(screen.getByRole('row', { name: /2 de 5 #40 —/ })).toBeTruthy()
-    expect(screen.getByText('3,5')).toBeTruthy()
-    expect(button('Más nuevas').disabled).toBe(true)
-
-    routes[REVIEWS] = ok({ items: [{ ...REVIEW, order_number: 12 }], next_cursor: null })
-    await user.click(button('Más antiguas'))
-    expect(await screen.findByRole('row', { name: /#12/ })).toBeTruthy()
-    expect(button('Más antiguas').disabled).toBe(true)
-    await user.click(button('Más nuevas'))
-    await vi.waitFor(() => expect(queries(REVIEWS)).toEqual(['', 'cursor=older', '']))
-  })
-
-  it('says when there are none yet', async () => {
-    stubPanelApi({ [REVIEWS]: ok({ items: [], next_cursor: null }) })
-    openPage(<ReviewsPage />)
-    expect(await screen.findByText('Aún no hay valoraciones')).toBeTruthy()
   })
 })

@@ -38,7 +38,11 @@ import {
   DASHBOARD_ROUTE,
   GOOGLE_CALLBACK_ROUTE,
   LOGIN_ROUTE,
+  KEYS_ROUTE,
+  CHANNELS_ROUTE,
+  INTEGRATIONS_ROUTE,
   MY_TIME_ROUTE,
+  REVIEWS_ROUTE,
   TIMECLOCK_ROUTE,
   MAGIC_LINK_ROUTE,
   OLD_LOGIN_ROUTES,
@@ -55,7 +59,6 @@ import {
   PRINTERS_ROUTE,
   KITCHEN_ROUTE,
   PROMOS_ROUTE,
-  REVIEWS_ROUTE,
 } from '../features/auth/routes'
 import { loginEntry } from '../features/auth/session'
 import { guardRoute } from './route-guard'
@@ -93,7 +96,10 @@ import { AlertsPage } from '../features/dashboard/alerts/AlertsPage'
 import { PrintersPage } from '../features/dashboard/hardware/PrintersPage'
 import { KitchenPage } from '../features/dashboard/kitchen/KitchenPage'
 import { PromosPage } from '../features/dashboard/growth/PromosPage'
-import { ReviewsPage } from '../features/dashboard/growth/ReviewsPage'
+import { ApiKeysPage } from '../features/dashboard/channels/ApiKeysPage'
+import { ChannelsPage } from '../features/dashboard/channels/ChannelsPage'
+import { IntegrationsPage } from '../features/dashboard/channels/IntegrationsPage'
+import { ReviewsPage } from '../features/dashboard/reviews/ReviewsPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
 /**
@@ -135,6 +141,9 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [PRINTERS_ROUTE]: <PrintersPage />,
   [KITCHEN_ROUTE]: <KitchenPage />,
   [PROMOS_ROUTE]: <PromosPage />,
+  [CHANNELS_ROUTE]: <ChannelsPage />,
+  [KEYS_ROUTE]: <ApiKeysPage />,
+  [INTEGRATIONS_ROUTE]: <IntegrationsPage />,
   [REVIEWS_ROUTE]: <ReviewsPage />,
 }
 

@@ -5,6 +5,8 @@ import {
   AUDIT_ROUTE,
   CONSOLE_ROUTE,
   DEVICES_ROUTE,
+  KEYS_ROUTE,
+  INTEGRATIONS_ROUTE,
   MY_TIME_ROUTE,
   ORDERS_ROUTE,
   ROLES_ROUTE,
@@ -54,6 +56,8 @@ describe('the navigation rules', () => {
       TEAM_ROUTE,
       ROLES_ROUTE,
       DEVICES_ROUTE,
+      KEYS_ROUTE,
+      INTEGRATIONS_ROUTE,
       SECURITY_ROUTE,
       AUDIT_ROUTE,
     ])
@@ -81,6 +85,14 @@ describe('the navigation rules', () => {
       anyOf: ['schedule.manage'],
     })
     expect(visibleNav(['timeclock.self']).some((item) => item.key === 'timeclock')).toBe(false)
+  })
+
+  it('shows Canales to who manages the integrations and Opiniones to who sees the reports', () => {
+    const keysOf = (permission: string) => visibleNav([permission]).map((item) => item.key)
+    expect(keysOf('integrations.manage')).toContain('channels')
+    expect(keysOf('reports.view')).toContain('reviews')
+    expect(keysOf('orders.view')).not.toContain('channels')
+    expect(keysOf('orders.view')).not.toContain('reviews')
   })
 
   it('puts Mi jornada right after the orders, for timeclock.self only', () => {

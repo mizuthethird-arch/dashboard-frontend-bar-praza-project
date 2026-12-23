@@ -1,10 +1,20 @@
-import { AUDIT_ROUTE, DEVICES_ROUTE, ROLES_ROUTE, SECURITY_ROUTE, TEAM_ROUTE } from '../auth/routes'
+import {
+  KEYS_ROUTE,
+  AUDIT_ROUTE,
+  DEVICES_ROUTE,
+  INTEGRATIONS_ROUTE,
+  ROLES_ROUTE,
+  SECURITY_ROUTE,
+  TEAM_ROUTE,
+} from '../auth/routes'
 import { TabLinks } from './TabLinks'
 
 const LINKS = [
   { label: 'Equipo', href: TEAM_ROUTE },
   { label: 'Roles y permisos', href: ROLES_ROUTE },
   { label: 'Dispositivos', href: DEVICES_ROUTE },
+  { label: 'Claves API', href: KEYS_ROUTE },
+  { label: 'Integraciones', href: INTEGRATIONS_ROUTE },
   { label: 'Seguridad y accesos', href: SECURITY_ROUTE },
   { label: 'Auditoría', href: AUDIT_ROUTE },
 ] as const

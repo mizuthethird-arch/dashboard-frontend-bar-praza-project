@@ -98,6 +98,8 @@ export function stubContentApi(overrides: Record<string, Answer> = {}) {
     }),
     'GET /api/v1/content/pages/historia': json({ slug: 'historia', versions: VERSIONS }),
     'PUT /api/v1/pages/historia': json({ slug: 'historia', versions: VERSIONS }),
+    'GET /api/v1/feature-flags': json({ items: [] }),
+    'GET /api/v1/social/posts': json({ items: [] }),
     'GET /api/v1/content/announcements': json({ items: [NOTICE, QUIET] }),
     'POST /api/v1/announcements': json({
       ...QUIET,

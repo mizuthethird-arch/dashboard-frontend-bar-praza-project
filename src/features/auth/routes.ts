@@ -96,9 +96,18 @@ export const PRINTERS_ROUTE = '/ajustes/impresoras'
 // The kitchen display: the lines each station has to prepare. Signed-in only.
 export const KITCHEN_ROUTE = '/cocina'
 
-// The discount codes and the ratings customers leave. Signed-in only.
+// The discount codes. Signed-in only.
 export const PROMOS_ROUTE = '/crecimiento/promos'
-export const REVIEWS_ROUTE = '/crecimiento/opiniones'
+
+// The delivery platforms, the WhatsApp conversations and the outgoing webhooks. Signed-in only.
+export const CHANNELS_ROUTE = '/canales'
+
+// The settings pages with the keys of the public API and the outside services. Signed-in only.
+export const KEYS_ROUTE = '/ajustes/claves-api'
+export const INTEGRATIONS_ROUTE = '/ajustes/integraciones'
+
+// The ratings customers give after picking up. Signed-in only.
+export const REVIEWS_ROUTE = '/opiniones'
 
 // The screen where a visitor sets their PIN: the first time, after a forgot-PIN link, or from the menu.
 export const PIN_NEW_ROUTE = '/staff/pin/new'
@@ -139,5 +148,8 @@ export const PROTECTED_ROUTES = [
   PRINTERS_ROUTE,
   KITCHEN_ROUTE,
   PROMOS_ROUTE,
+  CHANNELS_ROUTE,
+  KEYS_ROUTE,
+  INTEGRATIONS_ROUTE,
   REVIEWS_ROUTE,
 ] as const

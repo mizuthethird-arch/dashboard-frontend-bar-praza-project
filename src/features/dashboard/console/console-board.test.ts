@@ -46,7 +46,7 @@ describe('channelLabel', () => {
   })
 
   it('shows an unknown channel as it comes', () => {
-    expect(channelLabel('glovo')).toBe('glovo')
+    expect(channelLabel('fax')).toBe('fax')
   })
 })
 

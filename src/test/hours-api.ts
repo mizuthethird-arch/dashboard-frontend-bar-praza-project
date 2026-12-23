@@ -63,6 +63,11 @@ type Answer = () => Response | Promise<Response>
 /** Answers by "METHOD path". Returns the fetch mock so a test can read what was sent. */
 export function stubHoursApi(overrides: Record<string, Answer> = {}) {
   const answers: Record<string, Answer> = {
+    'GET /api/v1/integrations/google-business': json({
+      status: 'synced',
+      last_synced_at: null,
+      last_error: null,
+    }),
     'GET /api/v1/venue/hours': json({ weekly: WEEK }),
     'PUT /api/v1/venue/hours': json({ weekly: WEEK }),
     'GET /api/v1/venue/closures': json({ closures: [CLOSURE] }),
