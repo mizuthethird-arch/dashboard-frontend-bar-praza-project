@@ -210,6 +210,9 @@ export function useLoginMachine({
     [],
   )
 
+  // True when a passkey was accepted while its own panel was still arriving.
+  const signedInEarly = useRef(false)
+
   // The current panel leaves to the right, then the next one arrives from the right.
   const changeView = (next: View) => {
     // A second request while a view is leaving is dropped, even from a callback that was
@@ -223,7 +226,8 @@ export function useLoginMachine({
     setMotion('leave')
     leaveTimer.current = setTimeout(() => {
       changing.current = false
-      setView(next)
+      setView(signedInEarly.current ? 'lock' : next)
+      signedInEarly.current = false
       setMotion('enter')
     }, PANEL_LEAVE_MS)
     return true
@@ -299,7 +303,8 @@ export function useLoginMachine({
     if (id !== attempt.current) return
     if (outcome === 'done') {
       setToast(null)
-      return changeView('lock')
+      signedInEarly.current = !changeView('lock')
+      return
     }
     setPasskeyState(outcome)
   }

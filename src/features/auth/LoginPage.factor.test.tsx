@@ -118,6 +118,14 @@ describe('the sign-in with a passkey', () => {
     )
   })
 
+  it('signs in when the device answers before the panel has moved', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    const onSignedIn = vi.fn()
+    render(<LoginPage authenticate={vi.fn()} onSignedIn={onSignedIn} />)
+    press('Entrar con llave de acceso')
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalled(), SLOW)
+  }, 10_000)
+
   it('offers another try, or the email, when it is cancelled', async () => {
     get.mockRejectedValueOnce(new DOMException('', 'NotAllowedError'))
     await start()
