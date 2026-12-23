@@ -64,7 +64,7 @@ export function WhatsappTab() {
             Quien escribe al bar por WhatsApp recibe ahí la confirmación y el aviso de «listo». Con
             BAJA deja de recibirlos. Se responde desde la app de WhatsApp del bar.
           </p>
-          <div>
+          <div className="flex">
             <a
               href="https://web.whatsapp.com/"
               target="_blank"
