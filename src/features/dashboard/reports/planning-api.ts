@@ -7,6 +7,7 @@ import type { ProductSales } from './informes-api'
 export type DishMargin = {
   variant_id: string
   name: string
+  price_cents: number
   net_price_cents: number
   cost_cents: number | null
   margin_cents: number | null
