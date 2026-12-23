@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import {
-  API_KEYS_ROUTE,
+  KEYS_ROUTE,
   AUDIT_ROUTE,
   DEVICES_ROUTE,
   INTEGRATIONS_ROUTE,
@@ -12,7 +12,7 @@ const LINKS = [
   { label: 'Equipo', href: TEAM_ROUTE },
   { label: 'Roles y permisos', href: ROLES_ROUTE },
   { label: 'Dispositivos', href: DEVICES_ROUTE },
-  { label: 'Claves API', href: API_KEYS_ROUTE },
+  { label: 'Claves API', href: KEYS_ROUTE },
   { label: 'Integraciones', href: INTEGRATIONS_ROUTE },
   { label: 'Auditoría', href: AUDIT_ROUTE },
 ] as const

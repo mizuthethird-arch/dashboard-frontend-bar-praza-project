@@ -1,7 +1,7 @@
 import {
   AGENDA_ROUTE,
   ANNOUNCEMENTS_ROUTE,
-  API_KEYS_ROUTE,
+  KEYS_ROUTE,
   AUDIT_ROUTE,
   BAR_ORDERS_ROUTE,
   BAR_ROUTE,
@@ -141,7 +141,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: 'Canales',
     group: 'main',
     href: CHANNELS_ROUTE,
-    anyOf: ['integrations.manage', 'orders.view'],
+    anyOf: ['integrations.manage'],
   },
   {
     key: 'reports',
@@ -167,14 +167,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: 'Personal y ajustes',
     group: 'main',
     href: TEAM_ROUTE,
-    pages: [
-      TEAM_ROUTE,
-      ROLES_ROUTE,
-      DEVICES_ROUTE,
-      API_KEYS_ROUTE,
-      INTEGRATIONS_ROUTE,
-      AUDIT_ROUTE,
-    ],
+    pages: [TEAM_ROUTE, ROLES_ROUTE, DEVICES_ROUTE, KEYS_ROUTE, INTEGRATIONS_ROUTE, AUDIT_ROUTE],
     anyOf: ['staff.manage', 'settings.manage'],
   },
   {

@@ -198,11 +198,10 @@ describe('the Delivery tab', () => {
 })
 
 describe('who sees each tab', () => {
-  it('shows only the orders and the conversations to who takes orders', async () => {
+  it('is only for who manages the integrations', async () => {
     const fetcher = stubChannelsApi()
     openPage(<ChannelsPage />, ['orders.view'])
-    expect(await card('Bandeja de pedidos de delivery')).toBeTruthy()
-    expect(screen.queryByRole('tab', { name: 'Webhooks' })).toBeNull()
+    expect(await screen.findByRole('heading', { name: 'Sin acceso' })).toBeTruthy()
     expect(fetcher.mock.calls.some(([url]) => url === '/api/v1/channels')).toBe(false)
   })
 

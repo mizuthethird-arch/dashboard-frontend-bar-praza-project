@@ -6,7 +6,7 @@ import { routes } from './router'
 import {
   CUSTOMERS_ROUTE,
   LOGIN_ROUTE,
-  API_KEYS_ROUTE,
+  KEYS_ROUTE,
   CHANNELS_ROUTE,
   INTEGRATIONS_ROUTE,
   MY_TIME_ROUTE,
@@ -44,7 +44,7 @@ const SECTIONS = [
   [TAKE_ORDER_ROUTE, '/tomar-pedido', 'Tomar pedido', ['orders.take']],
   [TIMECLOCK_ROUTE, '/turnos', 'Registro de jornada', ['schedule.manage']],
   [CHANNELS_ROUTE, '/canales', 'Canales', ['integrations.manage']],
-  [API_KEYS_ROUTE, '/ajustes/claves-api', 'Claves API', ['integrations.manage', 'settings.manage']],
+  [KEYS_ROUTE, '/ajustes/claves-api', 'Claves API', ['integrations.manage', 'settings.manage']],
   [
     INTEGRATIONS_ROUTE,
     '/ajustes/integraciones',

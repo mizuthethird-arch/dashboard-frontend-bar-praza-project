@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { API_KEYS_ROUTE } from '../../auth/routes'
+import { KEYS_ROUTE } from '../../auth/routes'
 import { whenText } from '../bar/audit-format'
 import { Card, INPUT, LABEL, PRIMARY, SECONDARY, useSave } from '../hours/parts'
 import { SectionPage } from '../sections/SectionPage'
@@ -195,12 +195,12 @@ function Keys({ initial }: { initial: ApiKey[] }) {
 export function ApiKeysPage() {
   return (
     <SectionPage
-      route={API_KEYS_ROUTE}
+      route={KEYS_ROUTE}
       needs="integrations.manage"
       caption="Personal · acceso para integraciones"
       title="Claves API"
     >
-      <SettingsSubnav current={API_KEYS_ROUTE} />
+      <SettingsSubnav current={KEYS_ROUTE} />
       <Card
         id="claves"
         title="Claves"

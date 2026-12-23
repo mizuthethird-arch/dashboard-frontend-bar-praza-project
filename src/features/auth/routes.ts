@@ -86,7 +86,7 @@ export const MY_TIME_ROUTE = '/mi-jornada'
 export const CHANNELS_ROUTE = '/canales'
 
 // The settings pages with the keys of the public API and the outside services. Signed-in only.
-export const API_KEYS_ROUTE = '/ajustes/claves-api'
+export const KEYS_ROUTE = '/ajustes/claves-api'
 export const INTEGRATIONS_ROUTE = '/ajustes/integraciones'
 
 // The ratings customers give after picking up. Signed-in only.
@@ -125,7 +125,7 @@ export const PROTECTED_ROUTES = [
   TIMECLOCK_ROUTE,
   MY_TIME_ROUTE,
   CHANNELS_ROUTE,
-  API_KEYS_ROUTE,
+  KEYS_ROUTE,
   INTEGRATIONS_ROUTE,
   REVIEWS_ROUTE,
 ] as const

@@ -186,7 +186,7 @@ function orderStatus({ status, reason }: ExternalOrder): string {
 }
 
 /** The orders that came from the delivery platforms. */
-export function ExternalOrdersCard() {
+function ExternalOrdersCard() {
   return (
     <Card
       id="bandeja"

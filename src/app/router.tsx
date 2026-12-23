@@ -38,7 +38,7 @@ import {
   DASHBOARD_ROUTE,
   GOOGLE_CALLBACK_ROUTE,
   LOGIN_ROUTE,
-  API_KEYS_ROUTE,
+  KEYS_ROUTE,
   CHANNELS_ROUTE,
   INTEGRATIONS_ROUTE,
   MY_TIME_ROUTE,
@@ -121,7 +121,7 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [TIMECLOCK_ROUTE]: <TimeclockPage />,
   [MY_TIME_ROUTE]: <MyTimePage />,
   [CHANNELS_ROUTE]: <ChannelsPage />,
-  [API_KEYS_ROUTE]: <ApiKeysPage />,
+  [KEYS_ROUTE]: <ApiKeysPage />,
   [INTEGRATIONS_ROUTE]: <IntegrationsPage />,
   [REVIEWS_ROUTE]: <ReviewsPage />,
 }

@@ -5,7 +5,7 @@ import {
   AUDIT_ROUTE,
   CONSOLE_ROUTE,
   DEVICES_ROUTE,
-  API_KEYS_ROUTE,
+  KEYS_ROUTE,
   INTEGRATIONS_ROUTE,
   MY_TIME_ROUTE,
   ORDERS_ROUTE,
@@ -55,7 +55,7 @@ describe('the navigation rules', () => {
       TEAM_ROUTE,
       ROLES_ROUTE,
       DEVICES_ROUTE,
-      API_KEYS_ROUTE,
+      KEYS_ROUTE,
       INTEGRATIONS_ROUTE,
       AUDIT_ROUTE,
     ])
@@ -85,11 +85,11 @@ describe('the navigation rules', () => {
     expect(visibleNav(['timeclock.self']).some((item) => item.key === 'timeclock')).toBe(false)
   })
 
-  it('shows Canales to who takes orders and Opiniones to who sees the reports', () => {
+  it('shows Canales to who manages the integrations and Opiniones to who sees the reports', () => {
     const keysOf = (permission: string) => visibleNav([permission]).map((item) => item.key)
-    expect(keysOf('orders.view')).toContain('channels')
     expect(keysOf('integrations.manage')).toContain('channels')
     expect(keysOf('reports.view')).toContain('reviews')
+    expect(keysOf('orders.view')).not.toContain('channels')
     expect(keysOf('orders.view')).not.toContain('reviews')
   })
 
