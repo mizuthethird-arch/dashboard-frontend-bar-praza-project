@@ -4,6 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { routes } from './router'
 import {
+  ASSISTANT_ROUTE,
   CUSTOMERS_ROUTE,
   LOGIN_ROUTE,
   KEYS_ROUTE,
@@ -13,6 +14,8 @@ import {
   REVIEWS_ROUTE,
   ORDERS_ROUTE,
   PROTECTED_ROUTES,
+  PURCHASES_INVOICES_ROUTE,
+  PURCHASES_PRICES_ROUTE,
   PURCHASES_ROUTE,
   REPORTS_FORECAST_ROUTE,
   REPORTS_MARGINS_ROUTE,
@@ -37,9 +40,12 @@ function open(path: string) {
 const SECTIONS = [
   [ORDERS_ROUTE, '/pedidos', 'Pedidos', ['orders.view']],
   [STOCK_ROUTE, '/stock', 'Stock', ['stock.adjust']],
-  [PURCHASES_ROUTE, '/compras', 'Compras', ['procurement.manage']],
+  [PURCHASES_ROUTE, '/compras', 'Pedidos a proveedores', ['procurement.manage']],
   [REPORTS_MARGINS_ROUTE, '/informes/margenes', 'Costes y márgenes', ['reports.view']],
   [REPORTS_FORECAST_ROUTE, '/informes/prevision', 'Previsión de demanda', ['reports.view']],
+  [PURCHASES_INVOICES_ROUTE, '/compras/facturas', 'Facturas de proveedor', ['procurement.manage']],
+  [PURCHASES_PRICES_ROUTE, '/compras/precios', 'Precios de compra', ['procurement.manage']],
+  [ASSISTANT_ROUTE, '/inteligencia/asistente', 'Asistente IA', ['catalog.manage']],
   [TABLES_ROUTE, '/mesas', 'Mesas y QR', ['settings.manage']],
   [TAKE_ORDER_ROUTE, '/tomar-pedido', 'Tomar pedido', ['orders.take']],
   [TIMECLOCK_ROUTE, '/turnos', 'Registro de jornada', ['schedule.manage']],

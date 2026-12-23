@@ -198,7 +198,11 @@ export function StockPage() {
             </button>
           )}
         </div>
-        <div role="tablist" aria-label="Secciones de stock" className="flex border-b-2 border-ink">
+        <div
+          role="tablist"
+          aria-label="Secciones de stock"
+          className="flex flex-wrap border-b-2 border-ink"
+        >
           {tabButton('inventory', 'Inventario')}
           {tabButton('movements', 'Movimientos')}
           {tabButton('count', 'Recuento')}

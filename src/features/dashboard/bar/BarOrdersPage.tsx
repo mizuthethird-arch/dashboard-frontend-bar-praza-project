@@ -3,6 +3,7 @@ import { Navigate } from 'react-router'
 import type { ApiError } from '../../../shared/api/errors'
 import { BAR_ORDERS_ROUTE, LOGIN_ROUTE } from '../../auth/routes'
 import { Block, BlockFailure, Skeleton } from '../blocks'
+import { SwitchRow } from '../SwitchRow'
 import { useResource } from '../use-resource'
 import { BarFrame } from './BarFrame'
 import { OwnerPinDialog } from './OwnerPinDialog'
@@ -35,41 +36,6 @@ const DEMO: Item = {
   help: 'Para enseñar la app sin cobrar ni afectar a los informes',
 }
 
-function SwitchRow({
-  item,
-  on,
-  disabled,
-  onToggle,
-}: {
-  item: Item
-  on: boolean
-  disabled: boolean
-  onToggle: () => void
-}) {
-  return (
-    <div className="flex min-h-13 items-center justify-between gap-4">
-      <div className="min-w-0">
-        <p className="[font:var(--text-price)]">{item.title}</p>
-        <p className="[font:var(--text-small)] text-ink-muted">{item.help}</p>
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={item.title}
-        disabled={disabled}
-        onClick={onToggle}
-        className={`relative h-8 w-14 shrink-0 rounded-pill border-2 border-ink disabled:opacity-40 ${on ? 'bg-ink' : 'bg-paper'}`}
-      >
-        <span
-          aria-hidden="true"
-          className={`absolute top-1 size-5 rounded-full ${on ? 'left-7 bg-paper' : 'left-1 bg-ink'}`}
-        />
-      </button>
-    </div>
-  )
-}
-
 /** "Pedidos, pagos y demo": the venue's switches. Each change asks for the PIN. */
 export function BarOrdersPage() {
   const settings = useResource(loadSettings)
@@ -98,7 +64,8 @@ export function BarOrdersPage() {
   const row = (item: Item, on: boolean) => (
     <SwitchRow
       key={item.key}
-      item={item}
+      title={item.title}
+      help={item.help}
       on={on}
       disabled={saving}
       onToggle={() => {

@@ -80,6 +80,12 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   reports: <path d="M3 3v18h18M8 17v-6M13 17V7M18 17v-3" />,
+  intel: (
+    <>
+      <path d="M9 18h6M10 22h4" />
+      <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V18h6v-1.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z" />
+    </>
+  ),
   staff: (
     <>
       <circle cx="12" cy="8" r="4" />

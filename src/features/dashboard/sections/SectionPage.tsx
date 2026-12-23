@@ -8,16 +8,20 @@ import { useLiveResource } from '../use-live-resource'
 export function SectionPage({
   route,
   needs,
-  tabs,
   caption,
   title,
+  tabs,
+  action,
   children,
 }: {
   route: string
   needs?: string | readonly string[]
-  tabs?: ReactNode
   caption: string
   title: string
+  /** The other pages of the section, over the title. */
+  tabs?: ReactNode
+  /** The main button of the page, beside its title. */
+  action?: ReactNode
   children: ReactNode
 }) {
   const { api } = useContext(DashboardServices)
@@ -27,13 +31,16 @@ export function SectionPage({
     <StaffShell current={route} me={me} compact={compact} needs={needs}>
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pt-6 pb-10 md:px-8 md:pt-8">
         {tabs}
-        <div className="flex min-w-0 flex-col gap-2">
-          <p className="[font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase">
-            {caption}
-          </p>
-          <h1 className="[font:var(--text-display-m)] uppercase xl:[font:var(--text-display-l)]">
-            {title}
-          </h1>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-2">
+            <p className="[font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase">
+              {caption}
+            </p>
+            <h1 className="[font:var(--text-display-m)] uppercase xl:[font:var(--text-display-l)]">
+              {title}
+            </h1>
+          </div>
+          {action}
         </div>
         {children}
       </main>

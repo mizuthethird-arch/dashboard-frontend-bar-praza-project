@@ -14,6 +14,8 @@ export type StockItem = {
   supplier_id: string | null
   barcode: string | null
   used_in: string[]
+  /** How much of the item each size of a dish takes. */
+  portions: { dish: string; quantities_milli: number[] }[]
   archived_at: string | null
   updated_at: string
 }
@@ -72,7 +74,8 @@ function isItem(row: unknown): row is StockItem {
     (row.unit === 'g' || row.unit === 'ml' || row.unit === 'unit') &&
     typeof row.on_hand_milli === 'number' &&
     typeof row.min_level_milli === 'number' &&
-    Array.isArray(row.used_in)
+    Array.isArray(row.used_in) &&
+    Array.isArray(row.portions)
   )
 }
 

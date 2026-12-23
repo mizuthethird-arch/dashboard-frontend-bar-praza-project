@@ -75,6 +75,10 @@ export const ORDERS_ROUTE = '/pedidos'
 export const STOCK_ROUTE = '/stock'
 // The orders to the suppliers, their prices and their invoices. Signed-in only.
 export const PURCHASES_ROUTE = '/compras'
+export const PURCHASES_INVOICES_ROUTE = '/compras/facturas'
+export const PURCHASES_PRICES_ROUTE = '/compras/precios'
+// The texts the assistant proposes for the dishes. Signed-in only.
+export const ASSISTANT_ROUTE = '/inteligencia/asistente'
 export const TABLES_ROUTE = '/mesas'
 export const TAKE_ORDER_ROUTE = '/tomar-pedido'
 
@@ -137,6 +141,9 @@ export const PROTECTED_ROUTES = [
   ORDERS_ROUTE,
   STOCK_ROUTE,
   PURCHASES_ROUTE,
+  PURCHASES_INVOICES_ROUTE,
+  PURCHASES_PRICES_ROUTE,
+  ASSISTANT_ROUTE,
   TABLES_ROUTE,
   TAKE_ORDER_ROUTE,
   TIMECLOCK_ROUTE,

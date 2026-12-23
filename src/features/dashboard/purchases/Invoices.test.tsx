@@ -7,13 +7,15 @@ import {
   INVOICE,
   INVOICE_AT,
   INVOICES,
+  ORDER,
+  ORDERS,
   refusal,
   stubProcurementApi,
   UNREAD_INVOICE,
   UPLOAD_URL,
 } from '../../../test/procurement-api'
 import { ACEITE, PULPO, sentBody } from '../../../test/stock-api'
-import { PurchasesPage } from './PurchasesPage'
+import { InvoicesPage } from './InvoicesPage'
 
 afterEach(() => {
   cleanup()
@@ -24,9 +26,8 @@ const photo = new File(['x'], 'factura.jpg', { type: 'image/jpeg' })
 
 async function open(overrides = {}) {
   const fetcher = stubProcurementApi(overrides)
-  const user = openPage(<PurchasesPage />, ['procurement.manage', 'stock.adjust'])
-  await user.click(await screen.findByRole('tab', { name: 'Facturas' }))
-  const input = await screen.findByLabelText('Foto o PDF de una factura')
+  const user = openPage(<InvoicesPage />, ['procurement.manage', 'stock.adjust'])
+  const input = await screen.findByLabelText('Subir factura')
   const upload = (files: File[]) => fireEvent.change(input, { target: { files } })
   return { fetcher, user, upload }
 }
@@ -41,14 +42,18 @@ const type = async (
   if (value) await user.type(field, value)
 }
 
-const confirm = () => screen.getByRole('button', { name: 'Confirmar factura' })
+const confirm = () => screen.getByRole('button', { name: 'Aceptar y contabilizar' })
 
 describe('uploading an invoice', () => {
   it('sends the photo to the storage, reads it and confirms the corrected draft', async () => {
     const { fetcher, user, upload } = await open()
     upload([photo])
     expect(await screen.findByRole('form', { name: 'Factura de proveedor' })).toBeTruthy()
-    expect(sentBody(fetcher, 'POST', INVOICES)).toEqual({ content_type: 'image/jpeg', bytes: 1 })
+    expect(sentBody(fetcher, 'POST', INVOICES)).toEqual({
+      content_type: 'image/jpeg',
+      bytes: 1,
+      file_name: 'factura.jpg',
+    })
     expect(fetcher.mock.calls.find(([url]) => url === UPLOAD_URL)?.[1]?.body).toBe(photo)
     expect(
       ((await screen.findByLabelText('Contenido por unidad (kg)')) as HTMLInputElement).value,
@@ -65,6 +70,7 @@ describe('uploading an invoice', () => {
       invoice_number: 'A-12',
       issue_date: '2026-12-09',
       total_cents: 12_100,
+      purchase_order_id: null,
       lines: [
         {
           description: 'Pulpo cocido caja',
@@ -125,20 +131,20 @@ describe('the invoices already uploaded', () => {
       [`GET ${INVOICES}`]: json({ items: [done] }),
       [`GET ${INVOICE_AT}`]: json(done),
     })
-    expect(await screen.findByText('Confirmada')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Abrir factura A-12' }))
+    expect(await screen.findByText('Aceptada')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Abrir albaran.jpg' }))
     expect(
       (await screen.findByRole('link', { name: 'Descargar el archivo' })).getAttribute('href'),
     ).toBe(INVOICE.file_url)
-    expect(screen.queryByRole('button', { name: 'Confirmar factura' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Aceptar y contabilizar' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Cerrar' }))
-    expect(await screen.findByLabelText('Foto o PDF de una factura')).toBeTruthy()
+    expect(screen.queryByRole('form')).toBeNull()
   })
 
   it('reads one that was never read', async () => {
     const { fetcher, user } = await open({ [`GET ${INVOICES}`]: json({ items: [UNREAD_INVOICE] }) })
     expect(await screen.findByText('Sin leer')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Abrir factura sin leer' }))
+    await user.click(screen.getByRole('button', { name: 'Abrir albaran.jpg' }))
     await screen.findByRole('form', { name: 'Factura de proveedor' })
     expect(fetcher.mock.calls.some(([url]) => url === `${INVOICE_AT}/read`)).toBe(true)
   })
@@ -149,16 +155,51 @@ describe('the invoices already uploaded', () => {
   })
 })
 
+describe('the inbox', () => {
+  it.each([
+    ['one to check', INVOICE, 'Revisar · 1 campo'],
+    [
+      'one with a doubtful line too',
+      { ...INVOICE, lines: [{ ...INVOICE.lines[0], confidence: 40 }] },
+      'Revisar · 2 campos',
+    ],
+    [
+      'one read well',
+      { ...INVOICE, confidence: { ...INVOICE.confidence, issue_date: 90 } },
+      'Revisar',
+    ],
+    ['one that cannot be read', { ...UNREAD_INVOICE, ocr: 'failed' }, /^Ilegible/],
+    ['a rejected one', { ...INVOICE, status: 'rejected' }, 'Rechazada'],
+  ])('gives %s its state', async (_case, invoice, words) => {
+    await open({ [`GET ${INVOICES}`]: json({ items: [invoice] }) })
+    expect(await screen.findByText(words)).toBeTruthy()
+  })
+
+  it('names a file without a name by its day', async () => {
+    await open({ [`GET ${INVOICES}`]: json({ items: [{ ...INVOICE, file_name: null }] }) })
+    expect(await screen.findByText('Factura del 10/12/2026')).toBeTruthy()
+  })
+
+  it('offers to load it again, and sends a signed-out visitor to sign in', async () => {
+    await open({ [`GET ${INVOICES}`]: json({ items: [{}] }) })
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy()
+    cleanup()
+    stubProcurementApi({ [`GET ${INVOICES}`]: refusal('unauthorized', 401) })
+    openPage(<InvoicesPage />, ['procurement.manage'])
+    expect(await screen.findByText('Login page')).toBeTruthy()
+  })
+})
+
 describe('checking the draft', () => {
   const openDraft = async (overrides = {}) => {
     const opened = await open(overrides)
-    await opened.user.click(await screen.findByRole('button', { name: 'Abrir factura A-12' }))
+    await opened.user.click(await screen.findByRole('button', { name: 'Abrir albaran.jpg' }))
     await screen.findByRole('form', { name: 'Factura de proveedor' })
     return opened
   }
 
   it.each([
-    ['Total (€)', 'mucho', 'El total es un importe en euros, como 121,00.'],
+    ['Total', 'mucho', 'El total es un importe en euros, como 121,00.'],
     ['Cantidad', '0', 'Revisa los datos de la línea 1.'],
     ['Contenido por unidad (kg)', '0', 'Revisa los datos de la línea 1.'],
     ['Contenido por unidad (kg)', 'x', 'Revisa los datos de la línea 1.'],
@@ -176,7 +217,7 @@ describe('checking the draft', () => {
     const { fetcher, user } = await openDraft()
     await screen.findByLabelText('Contenido por unidad (kg)')
     await type(user, 'Proveedor', 'Rías SL')
-    await type(user, 'Número de factura', 'B-1')
+    await type(user, 'Nº factura', 'B-1')
     fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '2026-12-08' } })
     await user.click(confirm())
     await vi.waitFor(() => expect(screen.queryByRole('form')).toBeNull())
@@ -185,6 +226,64 @@ describe('checking the draft', () => {
       invoice_number: 'B-1',
       issue_date: '2026-12-08',
     })
+  })
+
+  it('points at what the reading is not sure of until it is checked', async () => {
+    const { user } = await openDraft()
+    expect(screen.getByText('1 campo con confianza baja: revisa Fecha.')).toBeTruthy()
+    expect(screen.getByText('58 %')).toBeTruthy()
+    expect(screen.getAllByText('OK')).toHaveLength(3)
+    await user.click(screen.getByRole('button', { name: 'Fecha: corregido' }))
+    expect(screen.queryByText(/confianza baja/)).toBeNull()
+    expect(screen.getAllByText('OK')).toHaveLength(4)
+  })
+
+  it('takes a field as checked once it is changed', async () => {
+    const { user } = await openDraft({
+      [`GET ${INVOICE_AT}`]: json({
+        ...INVOICE,
+        confidence: { ...INVOICE.confidence, issue_date: 90, total_cents: 40 },
+      }),
+    })
+    expect(screen.getByText('1 campo con confianza baja: revisa Total.')).toBeTruthy()
+    await user.type(screen.getByLabelText('Total'), '0')
+    expect(screen.queryByText(/confianza baja/)).toBeNull()
+  })
+
+  it('shows the photo beside the fields, and only a link for a PDF', async () => {
+    await openDraft()
+    const photoShown = screen.getByRole('img', { name: 'Foto de la factura' })
+    expect(photoShown.getAttribute('src')).toBe(INVOICE.file_url)
+    cleanup()
+    await openDraft({
+      [`GET ${INVOICE_AT}`]: json({ ...INVOICE, content_type: 'application/pdf' }),
+    })
+    expect(screen.queryByRole('img', { name: 'Foto de la factura' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Descargar el archivo' })).toBeTruthy()
+  })
+
+  it('links the order the goods came from', async () => {
+    const sent = { ...ORDER, status: 'sent' }
+    const { fetcher, user } = await openDraft({
+      [`GET ${ORDERS}`]: json({ items: [sent, { ...ORDER, id: 'o2', number: 8 }] }),
+    })
+    await screen.findByRole('option', { name: /PC-0007/ })
+    expect(screen.queryByRole('option', { name: /PC-0008/ })).toBeNull()
+    await user.selectOptions(screen.getByLabelText('Pedido vinculado'), ORDER.id)
+    await screen.findByLabelText('Contenido por unidad (kg)')
+    await user.click(confirm())
+    expect(await screen.findByText('Factura aceptada')).toBeTruthy()
+    expect(sentBody(fetcher, 'POST', `${INVOICE_AT}/confirm`).purchase_order_id).toBe(ORDER.id)
+    await user.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+    expect(screen.queryByText('Factura aceptada')).toBeNull()
+  })
+
+  it('rejects an invoice', async () => {
+    const { fetcher, user } = await openDraft()
+    await user.click(screen.getByRole('button', { name: 'Rechazar' }))
+    expect(await screen.findByText('Factura rechazada')).toBeTruthy()
+    expect(fetcher.mock.calls.some(([url]) => url === `${INVOICE_AT}/reject`)).toBe(true)
+    expect(screen.queryByRole('form')).toBeNull()
   })
 
   it('needs at least one line', async () => {

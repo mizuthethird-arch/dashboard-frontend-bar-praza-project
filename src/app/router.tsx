@@ -13,6 +13,7 @@ import type { ReactNode } from 'react'
 import {
   AGENDA_ROUTE,
   ANNOUNCEMENTS_ROUTE,
+  ASSISTANT_ROUTE,
   AUDIT_ROUTE,
   BAR_ORDERS_ROUTE,
   BAR_ROUTE,
@@ -26,6 +27,8 @@ import {
   ORDERS_ROUTE,
   STOCK_ROUTE,
   TAKE_ORDER_ROUTE,
+  PURCHASES_INVOICES_ROUTE,
+  PURCHASES_PRICES_ROUTE,
   PURCHASES_ROUTE,
   REPORTS_CLOSE_ROUTE,
   REPORTS_FORECAST_ROUTE,
@@ -79,11 +82,14 @@ import { AnnouncementsPage } from '../features/dashboard/content/AnnouncementsPa
 import { HistoriaPage } from '../features/dashboard/content/HistoriaPage'
 import { CustomersPage } from '../features/dashboard/customers/CustomersPage'
 import { InformesPage } from '../features/dashboard/reports/InformesPage'
-import { ForecastPage } from '../features/dashboard/reports/ForecastPage'
+import { ForecastPage } from '../features/dashboard/intel/ForecastPage'
 import { MarginsPage } from '../features/dashboard/reports/MarginsPage'
 import { TallyPage } from '../features/dashboard/reports/TallyPage'
 import { OrdersPage } from '../features/dashboard/orders/OrdersPage'
-import { PurchasesPage } from '../features/dashboard/purchases/PurchasesPage'
+import { AssistantPage } from '../features/dashboard/intel/AssistantPage'
+import { InvoicesPage } from '../features/dashboard/purchases/InvoicesPage'
+import { OrdersToSuppliersPage } from '../features/dashboard/purchases/OrdersToSuppliersPage'
+import { PricesPage } from '../features/dashboard/purchases/PricesPage'
 import { StockPage } from '../features/dashboard/stock/StockPage'
 import { TablesPage } from '../features/dashboard/tables/TablesPage'
 import { TakeOrderPage } from '../features/dashboard/take-order/TakeOrderPage'
@@ -129,7 +135,10 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [REPORTS_FORECAST_ROUTE]: <ForecastPage />,
   [ORDERS_ROUTE]: <OrdersPage />,
   [STOCK_ROUTE]: <StockPage />,
-  [PURCHASES_ROUTE]: <PurchasesPage />,
+  [PURCHASES_ROUTE]: <OrdersToSuppliersPage />,
+  [PURCHASES_INVOICES_ROUTE]: <InvoicesPage />,
+  [PURCHASES_PRICES_ROUTE]: <PricesPage />,
+  [ASSISTANT_ROUTE]: <AssistantPage />,
   [TABLES_ROUTE]: <TablesPage />,
   [TAKE_ORDER_ROUTE]: <TakeOrderPage />,
   [TIMECLOCK_ROUTE]: <TimeclockPage />,

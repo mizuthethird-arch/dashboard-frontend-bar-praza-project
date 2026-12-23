@@ -16,6 +16,11 @@ export function quantityText(milli: number, unit: StockUnit): string {
   return `${toAmount(milli, unit)} ${UNIT_LABELS[unit]}`
 }
 
+/** What one portion takes, in the small unit a recipe is written in: 250 g. */
+export function portionText(milli: number, unit: StockUnit): string {
+  return `${String(milli / 1_000).replace('.', ',')} ${unit === 'unit' ? 'ud' : unit}`
+}
+
 /** What the person typed in kg, l or ud, in thousandths of the stored unit; null when it is not a number from 0. */
 export function toMilli(text: string, unit: StockUnit): number | null {
   const clean = text.trim().replace(',', '.')

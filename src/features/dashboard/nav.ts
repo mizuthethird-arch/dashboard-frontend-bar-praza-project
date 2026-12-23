@@ -2,6 +2,7 @@ import {
   AGENDA_ROUTE,
   ALERTS_ROUTE,
   ANNOUNCEMENTS_ROUTE,
+  ASSISTANT_ROUTE,
   KEYS_ROUTE,
   AUDIT_ROUTE,
   BAR_ORDERS_ROUTE,
@@ -18,6 +19,8 @@ import {
   INTEGRATIONS_ROUTE,
   MY_TIME_ROUTE,
   ORDERS_ROUTE,
+  PURCHASES_INVOICES_ROUTE,
+  PURCHASES_PRICES_ROUTE,
   PURCHASES_ROUTE,
   PRINTERS_ROUTE,
   PROMOS_ROUTE,
@@ -50,6 +53,8 @@ export type NavItem = {
   href: string
   /** The pages this item is the current one on, when they are more than its href. */
   pages?: readonly string[]
+  /** The permissions of the pages that do not ask for the ones of the item. */
+  pageNeeds?: Readonly<Record<string, readonly string[]>>
   anyOf: readonly string[]
 }
 
@@ -100,6 +105,17 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: 'Compras',
     group: 'main',
     href: PURCHASES_ROUTE,
+    pages: [
+      PURCHASES_ROUTE,
+      PURCHASES_INVOICES_ROUTE,
+      PURCHASES_PRICES_ROUTE,
+      REPORTS_MARGINS_ROUTE,
+    ],
+    pageNeeds: {
+      [PURCHASES_INVOICES_ROUTE]: ['procurement.manage'],
+      [PURCHASES_PRICES_ROUTE]: ['procurement.manage'],
+      [REPORTS_MARGINS_ROUTE]: ['reports.view'],
+    },
     anyOf: ['procurement.manage', 'stock.adjust'],
   },
   {
@@ -157,7 +173,17 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: 'Informes',
     group: 'main',
     href: REPORTS_ROUTE,
-    pages: [REPORTS_ROUTE, REPORTS_CLOSE_ROUTE, REPORTS_MARGINS_ROUTE, REPORTS_FORECAST_ROUTE],
+    pages: [REPORTS_ROUTE, REPORTS_CLOSE_ROUTE],
+    anyOf: ['reports.view'],
+  },
+  {
+    key: 'intel',
+    section: 'El bar',
+    label: 'Inteligencia',
+    group: 'main',
+    href: REPORTS_FORECAST_ROUTE,
+    pages: [REPORTS_FORECAST_ROUTE, ASSISTANT_ROUTE],
+    pageNeeds: { [ASSISTANT_ROUTE]: ['catalog.manage'] },
     anyOf: ['reports.view'],
   },
   {
@@ -257,11 +283,26 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
 ]
 
-/** The items the visitor may see, in the design's order. */
+const pagesOf = (item: NavItem) => item.pages ?? [item.href]
+
+/** The permissions that open a page, one of them is enough. A page outside the sidebar asks for none. */
+export function permissionsFor(path: string): readonly string[] {
+  const item = NAV_ITEMS.find((entry) => pagesOf(entry).includes(path))
+  return item?.pageNeeds?.[path] ?? item?.anyOf ?? []
+}
+
+/** True when the page asks nothing, or the visitor holds one of its permissions. */
+export function canOpen(path: string, held: readonly string[]): boolean {
+  const needed = permissionsFor(path)
+  return needed.length === 0 || needed.some((key) => held.includes(key))
+}
+
+/** The items with a page the visitor may open, in the design's order. Each one leads to the first of them. */
 export function visibleNav(permissions: readonly string[]): NavItem[] {
-  return NAV_ITEMS.filter(
-    (item) => item.anyOf.length === 0 || item.anyOf.some((key) => permissions.includes(key)),
-  )
+  return NAV_ITEMS.flatMap((item) => {
+    const href = pagesOf(item).find((page) => canOpen(page, permissions))
+    return href ? [{ ...item, href }] : []
+  })
 }
 
 const ROLE_LABELS: Record<string, string> = {

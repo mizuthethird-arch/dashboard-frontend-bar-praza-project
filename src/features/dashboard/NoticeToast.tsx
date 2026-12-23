@@ -12,7 +12,7 @@ export function NoticeToast({
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-6 right-6 z-[var(--z-raised)] flex max-w-sm items-start gap-3 border-[length:var(--line-hair)] border-ink bg-band p-4 text-on-band shadow-block"
+      className="fixed right-6 bottom-6 z-[var(--z-raised)] flex max-w-sm items-start gap-3 border-[length:var(--line-hair)] border-ink bg-band p-4 text-on-band shadow-block"
     >
       <div className="flex flex-col gap-1">
         <span className="[font:var(--text-price)]">{title}</span>
