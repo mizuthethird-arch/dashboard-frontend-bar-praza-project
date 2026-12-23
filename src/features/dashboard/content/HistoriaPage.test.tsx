@@ -63,7 +63,7 @@ describe('HistoriaPage', () => {
   it('uploads an image with its description, adds it to the text and shows it in the preview', async () => {
     stubContentApi()
     const user = openPage(<HistoriaPage />)
-    const file = () => screen.getByLabelText('Archivo') as HTMLInputElement
+    const file = () => screen.getByLabelText('Elegir imagen') as HTMLInputElement
     await screen.findByRole('tab', { name: 'Español' })
     expect(file().disabled).toBe(true)
     await user.type(screen.getByLabelText('Descripción de la imagen'), 'La barra en 1970')
@@ -84,10 +84,10 @@ describe('HistoriaPage', () => {
     await screen.findByRole('tab', { name: 'Español' })
     await user.type(screen.getByLabelText('Descripción de la imagen'), 'Foto')
     const choose = (type: string) =>
-      fireEvent.change(screen.getByLabelText('Archivo'), {
+      fireEvent.change(screen.getByLabelText('Elegir imagen'), {
         target: { files: [new File(['x'], 'foto', { type })] },
       })
-    fireEvent.change(screen.getByLabelText('Archivo'), { target: { files: [] } })
+    fireEvent.change(screen.getByLabelText('Elegir imagen'), { target: { files: [] } })
     expect(screen.queryByRole('alert')).toBeNull()
     choose('image/gif')
     expect((await screen.findByRole('alert')).textContent).toContain('JPEG, PNG o WebP')

@@ -65,7 +65,7 @@ function ImagePicker({ onImage }: { onImage: (markdown: string) => void }) {
         />
       </label>
       <label className={LABEL}>
-        Archivo
+        Elegir imagen
         <input
           type="file"
           accept={IMAGE_TYPES.join(',')}
