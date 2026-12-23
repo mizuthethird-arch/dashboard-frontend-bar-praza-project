@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { CHECK, INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
 import { CloseButton, TeamDialog } from '../team/TeamDialog'
+import { isBarcode } from './barcode'
 import { CAPTION } from './parts'
 import { toAmount, toMilli, UNIT_LABELS, type StockUnit } from './quantity'
 import { changeItem, createItem, type StockItem, type Supplier } from './stock-api'
 
 const CONFLICTS = {
   duplicate_name: 'Ya hay un artículo con ese nombre.',
+  duplicate_barcode: 'Otro artículo tiene ese código de barras.',
   unit_locked: 'No se puede cambiar la unidad de un artículo con existencias.',
 }
 
@@ -27,6 +29,7 @@ export function ItemForm({
   const [minimum, setMinimum] = useState(item ? toAmount(item.min_level_milli, item.unit) : '')
   const [tracking, setTracking] = useState(item?.tracking ?? true)
   const [supplierId, setSupplierId] = useState(item?.supplier_id ?? '')
+  const [barcode, setBarcode] = useState(item?.barcode ?? '')
   const [archived, setArchived] = useState(item?.archived_at != null)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
@@ -36,6 +39,8 @@ export function ItemForm({
     event.preventDefault()
     const minLevel = toMilli(minimum, unit)
     if (minLevel === null) return setProblem('El mínimo es un número de 0 en adelante.')
+    const code = barcode.trim()
+    if (code && !isBarcode(code)) return setProblem('El código de barras no es válido.')
     const fields = {
       name: name.trim(),
       unit,
@@ -46,7 +51,7 @@ export function ItemForm({
     setBusy(true)
     try {
       const result = item
-        ? await changeItem(item.id, { ...fields, archived })
+        ? await changeItem(item.id, { ...fields, archived, barcode: code || null })
         : await createItem(fields)
       if (typeof result === 'string') return setProblem(CONFLICTS[result])
       onDone()
@@ -123,6 +128,18 @@ export function ItemForm({
             </select>
           </label>
         </div>
+        {item && (
+          <label className={LABEL}>
+            Código de barras
+            <input
+              inputMode="numeric"
+              maxLength={13}
+              value={barcode}
+              onChange={(e) => setBarcode(e.target.value)}
+              className={INPUT}
+            />
+          </label>
+        )}
         <label className={CHECK}>
           <input
             type="checkbox"

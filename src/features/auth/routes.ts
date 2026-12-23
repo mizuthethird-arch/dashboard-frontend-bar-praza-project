@@ -67,10 +67,14 @@ export const CUSTOMERS_ROUTE = '/clientes'
 // Informes: the sales figures, and the day close with the exports and the WhatsApp count. Signed-in only.
 export const REPORTS_ROUTE = '/informes'
 export const REPORTS_CLOSE_ROUTE = '/informes/cierre'
+export const REPORTS_MARGINS_ROUTE = '/informes/margenes'
+export const REPORTS_FORECAST_ROUTE = '/informes/prevision'
 
 // The day's orders, the stock and the phone order screen of the sidebar. Signed-in only.
 export const ORDERS_ROUTE = '/pedidos'
 export const STOCK_ROUTE = '/stock'
+// The orders to the suppliers, their prices and their invoices. Signed-in only.
+export const PURCHASES_ROUTE = '/compras'
 export const TABLES_ROUTE = '/mesas'
 export const TAKE_ORDER_ROUTE = '/tomar-pedido'
 
@@ -101,8 +105,11 @@ export const PROTECTED_ROUTES = [
   CUSTOMERS_ROUTE,
   REPORTS_ROUTE,
   REPORTS_CLOSE_ROUTE,
+  REPORTS_MARGINS_ROUTE,
+  REPORTS_FORECAST_ROUTE,
   ORDERS_ROUTE,
   STOCK_ROUTE,
+  PURCHASES_ROUTE,
   TABLES_ROUTE,
   TAKE_ORDER_ROUTE,
   TIMECLOCK_ROUTE,

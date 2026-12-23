@@ -18,6 +18,7 @@ const item = (id: string, name: string, unit: 'g' | 'ml' | 'unit', extra = {}) =
   below_min: false,
   tracking: true,
   supplier_id: null,
+  barcode: null,
   used_in: [],
   archived_at: null,
   updated_at: '2026-12-01T00:00:00.000Z',

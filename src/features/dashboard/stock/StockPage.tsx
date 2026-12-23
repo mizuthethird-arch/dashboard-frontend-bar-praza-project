@@ -10,16 +10,20 @@ import { useLiveResource } from '../use-live-resource'
 import { useResource } from '../use-resource'
 import { CountTab } from './CountTab'
 import { ItemForm } from './ItemForm'
+import { DataTable } from './DataTable'
 import { MovementForm } from './MovementForm'
 import { MovementsTab } from './MovementsTab'
-import { CAPTION, CELL, FORBIDDEN, HEAD } from './parts'
+import { CAPTION, CELL, FORBIDDEN } from './parts'
 import { quantityText } from './quantity'
+import { ScanForm } from './ScanForm'
 import { ShoppingTab } from './ShoppingTab'
 import { loadStock, loadSuppliers, type StockItem, type Supplier } from './stock-api'
 import { levelOf, type LevelTone } from './stock-level'
 import { SupplierForm } from './SupplierForm'
 
 type Tab = 'inventory' | 'movements' | 'count' | 'shopping' | 'suppliers'
+
+const UNKNOWN_BARCODE = 'Ningún artículo tiene este código de barras.'
 
 const NEEDS = ['stock.adjust', 'stock.manage']
 
@@ -62,30 +66,6 @@ function LevelCells({ item }: { item: StockItem }) {
   )
 }
 
-function Table({ headings, children }: { headings: string[]; children: React.ReactNode }) {
-  return (
-    <div
-      role="region"
-      aria-label={headings[0]}
-      tabIndex={0}
-      className="overflow-x-auto border-2 border-ink"
-    >
-      <table className="w-full min-w-[40rem] border-collapse [font:var(--text-small)]">
-        <thead>
-          <tr>
-            {headings.map((heading) => (
-              <th key={heading} scope="col" className={HEAD}>
-                {heading}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </div>
-  )
-}
-
 const ROW_BUTTON = 'min-h-11 border-2 border-ink px-3 whitespace-nowrap'
 
 function InventoryTable({
@@ -98,7 +78,7 @@ function InventoryTable({
   onEdit: ((item: StockItem) => void) | null
 }) {
   return (
-    <Table headings={['Artículo', 'Hay', 'Mínimo', 'Nivel', 'Estado', 'Se usa en', 'Acciones']}>
+    <DataTable headings={['Artículo', 'Hay', 'Mínimo', 'Nivel', 'Estado', 'Se usa en', 'Acciones']}>
       {items.map((item) => (
         <tr key={item.id}>
           <td className={`${CELL} font-bold`}>
@@ -135,13 +115,13 @@ function InventoryTable({
           </td>
         </tr>
       ))}
-    </Table>
+    </DataTable>
   )
 }
 
 function SupplierTable({ items }: { items: Supplier[] }) {
   return (
-    <Table headings={['Proveedor', 'Teléfono', 'Correo', 'Notas']}>
+    <DataTable headings={['Proveedor', 'Teléfono', 'Correo', 'Notas']}>
       {items.map((supplier) => (
         <tr key={supplier.id}>
           <td className={`${CELL} font-bold`}>{supplier.name}</td>
@@ -150,7 +130,7 @@ function SupplierTable({ items }: { items: Supplier[] }) {
           <td className={CELL}>{supplier.notes ?? '—'}</td>
         </tr>
       ))}
-    </Table>
+    </DataTable>
   )
 }
 
@@ -271,6 +251,14 @@ export function StockPage() {
                 }}
               />
             )}
+            <ScanForm
+              onFound={(id) => {
+                const found = items.find((item) => item.id === id)
+                if (found && movable.includes(found)) setMoving(found)
+                setSaved(found ? `Encontrado: ${found.name}.` : UNKNOWN_BARCODE)
+              }}
+              onUnknown={() => setSaved(UNKNOWN_BARCODE)}
+            />
             <label className={`${LABEL} max-w-xs`}>
               Nivel
               <select

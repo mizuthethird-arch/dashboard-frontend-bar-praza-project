@@ -26,7 +26,10 @@ import {
   ORDERS_ROUTE,
   STOCK_ROUTE,
   TAKE_ORDER_ROUTE,
+  PURCHASES_ROUTE,
   REPORTS_CLOSE_ROUTE,
+  REPORTS_FORECAST_ROUTE,
+  REPORTS_MARGINS_ROUTE,
   REPORTS_ROUTE,
   ROLES_ROUTE,
   TEAM_ROUTE,
@@ -65,8 +68,11 @@ import { AnnouncementsPage } from '../features/dashboard/content/AnnouncementsPa
 import { HistoriaPage } from '../features/dashboard/content/HistoriaPage'
 import { CustomersPage } from '../features/dashboard/customers/CustomersPage'
 import { InformesPage } from '../features/dashboard/reports/InformesPage'
+import { ForecastPage } from '../features/dashboard/reports/ForecastPage'
+import { MarginsPage } from '../features/dashboard/reports/MarginsPage'
 import { TallyPage } from '../features/dashboard/reports/TallyPage'
 import { OrdersPage } from '../features/dashboard/orders/OrdersPage'
+import { PurchasesPage } from '../features/dashboard/purchases/PurchasesPage'
 import { StockPage } from '../features/dashboard/stock/StockPage'
 import { TablesPage } from '../features/dashboard/tables/TablesPage'
 import { TakeOrderPage } from '../features/dashboard/take-order/TakeOrderPage'
@@ -97,8 +103,11 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [CUSTOMERS_ROUTE]: <CustomersPage />,
   [REPORTS_ROUTE]: <InformesPage />,
   [REPORTS_CLOSE_ROUTE]: <TallyPage />,
+  [REPORTS_MARGINS_ROUTE]: <MarginsPage />,
+  [REPORTS_FORECAST_ROUTE]: <ForecastPage />,
   [ORDERS_ROUTE]: <OrdersPage />,
   [STOCK_ROUTE]: <StockPage />,
+  [PURCHASES_ROUTE]: <PurchasesPage />,
   [TABLES_ROUTE]: <TablesPage />,
   [TAKE_ORDER_ROUTE]: <TakeOrderPage />,
   [TIMECLOCK_ROUTE]: <TimeclockPage />,

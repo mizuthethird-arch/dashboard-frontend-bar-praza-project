@@ -27,6 +27,13 @@ const PATHS: Record<string, ReactNode> = {
       <path d="m3 8 9 5 9-5M12 13v8" />
     </>
   ),
+  purchases: (
+    <>
+      <path d="M2 5h12v12H2ZM14 9h4l4 4v4h-8Z" />
+      <circle cx="6" cy="18" r="2" />
+      <circle cx="18" cy="18" r="2" />
+    </>
+  ),
   hours: (
     <>
       <circle cx="12" cy="12" r="9" />

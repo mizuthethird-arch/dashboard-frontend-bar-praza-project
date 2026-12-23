@@ -63,6 +63,15 @@ Reglas: el botón de reintentar repite la misma operación con la misma clave de
 | Error      | No se pudo cargar. Inténtalo de nuevo. | Non se puido cargar. Téntao de novo. |
 | Sin acceso | No tienes permiso para ver el stock.   | Non tes permiso para ver o stock.    |
 
+## Compras
+
+| Estado     | es                                      | gl                                   |
+| ---------- | --------------------------------------- | ------------------------------------ |
+| Título     | Compras                                 | Compras                              |
+| Vacío      | Todavía no hay pedidos.                 | Aínda non hai pedidos.               |
+| Error      | No se pudo cargar. Inténtalo de nuevo.  | Non se puido cargar. Téntao de novo. |
+| Sin acceso | No tienes permiso para ver las compras. | Non tes permiso para ver as compras. |
+
 ## Horario y pedidos
 
 | Estado     | es                                           | gl                                      |

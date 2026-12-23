@@ -11,6 +11,7 @@ export type ShoppingLine = {
   min_level_milli: number
   quantity_milli: number
   bought: boolean
+  supplier_id: string | null
   supplier_name: string | null
 }
 
@@ -42,7 +43,8 @@ function isLine(row: unknown): row is ShoppingLine {
   return (
     typeof line.stock_item_id === 'string' &&
     typeof line.on_hand_milli === 'number' &&
-    typeof line.min_level_milli === 'number'
+    typeof line.min_level_milli === 'number' &&
+    (line.supplier_id === null || typeof line.supplier_id === 'string')
   )
 }
 
