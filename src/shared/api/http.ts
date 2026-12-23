@@ -29,7 +29,11 @@ async function ensureCsrfToken(): Promise<string> {
   return csrfToken()
 }
 
-export async function attempt(path: string, init: RequestInit = {}): Promise<Attempt> {
+export async function attempt(
+  path: string,
+  init: RequestInit = {},
+  timeoutMs = TIMEOUT_MS,
+): Promise<Attempt> {
   const method = (init.method ?? 'GET').toUpperCase()
   const headers: Record<string, string> = { Accept: 'application/json' }
   try {
@@ -40,7 +44,7 @@ export async function attempt(path: string, init: RequestInit = {}): Promise<Att
       ...init,
       credentials: 'include',
       headers: { ...headers, ...(init.headers as Record<string, string> | undefined) },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     })
   } catch (error) {
     return error instanceof DOMException && error.name === 'TimeoutError' ? 'timeout' : 'network'

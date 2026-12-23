@@ -1,13 +1,22 @@
 import { Link } from 'react-router'
-import { REPORTS_CLOSE_ROUTE, REPORTS_ROUTE } from '../../auth/routes'
+import {
+  REPORTS_CLOSE_ROUTE,
+  REPORTS_FORECAST_ROUTE,
+  REPORTS_MARGINS_ROUTE,
+  REPORTS_ROUTE,
+} from '../../auth/routes'
+import { useFlags } from '../use-flags'
 
 const TAB = 'inline-flex min-h-11 items-center border-2 px-4 font-semibold'
 
-/** The two pages of Informes: the sales figures, and the day close with the exports. */
+/** The pages of Informes: sales, day close with the exports, margins and the prep list. */
 export function ReportsTabs({ current }: { current: string }) {
+  const isOn = useFlags()
   const tabs = [
     { href: REPORTS_ROUTE, label: 'Ventas' },
     { href: REPORTS_CLOSE_ROUTE, label: 'Cierre y exportaciones' },
+    ...(isOn('procurement.margins') ? [{ href: REPORTS_MARGINS_ROUTE, label: 'Márgenes' }] : []),
+    ...(isOn('intel.forecast') ? [{ href: REPORTS_FORECAST_ROUTE, label: 'Previsión' }] : []),
   ]
   return (
     <nav aria-label="Informes" className="flex flex-wrap border-b-2 border-ink">

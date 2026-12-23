@@ -19,6 +19,7 @@ export const PULPO = {
   below_min: true,
   tracking: true,
   supplier_id: RIAS.id,
+  barcode: null,
   used_in: ['Pulpo á feira'],
   archived_at: null,
   updated_at: '2026-12-10T10:00:00.000Z',
@@ -109,6 +110,7 @@ export const SHOPPING_PULPO = {
   min_level_milli: 3_000_000,
   quantity_milli: 1_800_000,
   bought: false,
+  supplier_id: RIAS.id,
   supplier_name: RIAS.name,
 }
 
@@ -120,6 +122,7 @@ export const SHOPPING_PAN = {
   min_level_milli: 10_000,
   quantity_milli: 8_000,
   bought: true,
+  supplier_id: null,
   supplier_name: null,
 }
 

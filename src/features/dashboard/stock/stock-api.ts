@@ -12,6 +12,7 @@ export type StockItem = {
   below_min: boolean
   tracking: boolean
   supplier_id: string | null
+  barcode: string | null
   used_in: string[]
   archived_at: string | null
   updated_at: string
@@ -25,7 +26,10 @@ export type NewStockItem = {
   supplier_id: string | null
 }
 
-export type StockItemChange = Partial<NewStockItem> & { archived?: boolean }
+export type StockItemChange = Partial<NewStockItem> & {
+  archived?: boolean
+  barcode?: string | null
+}
 
 export type Supplier = {
   id: string
@@ -38,7 +42,10 @@ export type Supplier = {
 
 export type NewSupplier = { name: string; phone?: string; email?: string; notes?: string }
 
-export type Conflict = 'duplicate_name' | 'unit_locked'
+const CONFLICTS = ['duplicate_name', 'unit_locked', 'duplicate_barcode'] as const
+export type Conflict = (typeof CONFLICTS)[number]
+
+const isConflict = (value: unknown): value is Conflict => CONFLICTS.includes(value as Conflict)
 
 async function call(path: string, method = 'GET', body?: object): Promise<unknown> {
   const response = await attempt(`/api/v1${path}`, {
@@ -51,7 +58,7 @@ async function call(path: string, method = 'GET', body?: object): Promise<unknow
   if (response.status === 409) {
     const answer: unknown = await response.json().catch(() => undefined)
     const code = isRecord(answer) && isRecord(answer.error) ? answer.error.code : undefined
-    if (code === 'duplicate_name' || code === 'unit_locked') return code
+    if (isConflict(code)) return code
   }
   if (!response.ok) throw errorForStatus(response.status)
   return response.json()
@@ -80,7 +87,7 @@ function listOf<T>(body: unknown, check: (row: unknown) => row is T): T[] {
 }
 
 function oneOf<T>(body: unknown, check: (row: unknown) => row is T): T | Conflict {
-  if (body === 'duplicate_name' || body === 'unit_locked') return body
+  if (isConflict(body)) return body
   if (!check(body)) throw new ApiError('contract')
   return body
 }

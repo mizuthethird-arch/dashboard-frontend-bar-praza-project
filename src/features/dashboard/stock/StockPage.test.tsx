@@ -159,6 +159,7 @@ describe('StockPage inventory', () => {
       tracking: false,
       supplier_id: null,
       archived: true,
+      barcode: null,
     })
   })
 
