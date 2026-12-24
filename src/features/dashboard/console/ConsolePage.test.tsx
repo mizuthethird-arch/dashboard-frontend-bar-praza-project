@@ -722,23 +722,18 @@ describe('ConsolePage', () => {
     expect(screen.queryByText(/agotado/)).toBeNull()
   })
 
-  it('while offline shows a banner, disables moves and reloads on reconnect', async () => {
+  it('while offline shows a banner, keeps the board and reloads on reconnect', async () => {
     stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
     openConsole()
     await screen.findByText('#44')
 
     act(() => stream.onStatus?.(false))
-    expect(
-      screen.getByText('Sin conexión. Reconectando… Los botones vuelven al recuperar la conexión.'),
-    ).toBeTruthy()
+    expect(screen.getByText(/Sin conexión desde las .* la consola sigue funcionando$/)).toBeTruthy()
     expect(screen.getByText('Sin conexión')).toBeTruthy()
-    expect(
-      (screen.getByRole('button', { name: 'Empezar a preparar #44' }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true)
+    expect(screen.getByText('#44')).toBeTruthy()
 
     act(() => stream.onStatus?.(true))
-    expect(screen.queryByText(/Reconectando/)).toBeNull()
+    expect(screen.queryByText(/Sin conexión desde/)).toBeNull()
     expect(screen.getByText('En línea')).toBeTruthy()
     await waitFor(() => expect(boardCalls()).toBe(2))
   })

@@ -80,6 +80,9 @@ export const PURCHASES_PRICES_ROUTE = '/compras/precios'
 // The texts the assistant proposes for the dishes. Signed-in only.
 export const ASSISTANT_ROUTE = '/inteligencia/asistente'
 export const TABLES_ROUTE = '/mesas'
+// The reservations of a day, and who comes to an event or waits for a notice. Signed-in only.
+export const RESERVATIONS_ROUTE = '/reservas'
+export const GUESTS_ROUTE = '/reservas/eventos'
 export const TAKE_ORDER_ROUTE = '/tomar-pedido'
 
 // The working-time record of everyone, and each person's own time clock. Signed-in only.
@@ -102,6 +105,9 @@ export const KITCHEN_ROUTE = '/cocina'
 
 // The discount codes. Signed-in only.
 export const PROMOS_ROUTE = '/crecimiento/promos'
+
+// The gift cards sold and what is left on them. Signed-in only.
+export const GIFT_CARDS_ROUTE = '/crecimiento/tarjetas-regalo'
 
 // The delivery platforms, the WhatsApp conversations and the outgoing webhooks. Signed-in only.
 export const CHANNELS_ROUTE = '/canales'
@@ -145,6 +151,8 @@ export const PROTECTED_ROUTES = [
   PURCHASES_PRICES_ROUTE,
   ASSISTANT_ROUTE,
   TABLES_ROUTE,
+  RESERVATIONS_ROUTE,
+  GUESTS_ROUTE,
   TAKE_ORDER_ROUTE,
   TIMECLOCK_ROUTE,
   MY_TIME_ROUTE,
@@ -155,6 +163,7 @@ export const PROTECTED_ROUTES = [
   PRINTERS_ROUTE,
   KITCHEN_ROUTE,
   PROMOS_ROUTE,
+  GIFT_CARDS_ROUTE,
   CHANNELS_ROUTE,
   KEYS_ROUTE,
   INTEGRATIONS_ROUTE,

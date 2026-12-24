@@ -5,6 +5,7 @@ import {
   moveOrder,
   type ConsoleBoard as Board,
   type ConsoleCard,
+  type MoveTarget,
 } from '../../../shared/api/console'
 import { CONTROL } from '../../auth/controls'
 import { LOGIN_ROUTE, SWITCH_ROUTE } from '../../auth/routes'
@@ -21,9 +22,12 @@ import {
   type Ticket,
   type TicketLine,
 } from '../take-order/take-order-api'
-import { useResource } from '../use-resource'
+import { useResource, type Resource } from '../use-resource'
 import { ConsoleBoard } from './ConsoleBoard'
+import { ApiError } from '../../../shared/api/errors'
 import { InstallHint } from './InstallHint'
+import { OfflineBanner, OfflinePanel } from './offline/OfflinePanel'
+import { useOfflineMoves } from './offline/use-offline-moves'
 import { PushToggle } from './PushToggle'
 import { TicketsBoard } from './TicketsBoard'
 import {
@@ -121,7 +125,8 @@ export function ConsolePage() {
 
   const ticketList = tickets.data ?? []
 
-  const [online, setOnline] = useState(true)
+  const [offlineSince, setOfflineSince] = useState<Date | null>(null)
+  const online = offlineSince === null
   const [pause, setPause] = useState<Pause>({ paused: false, until: null })
   const [soldOut, setSoldOut] = useState<string[]>([])
   const [notice, setNotice] = useState('')
@@ -139,6 +144,8 @@ export function ConsolePage() {
     board.reload()
     tickets.reload()
   }
+
+  const offline = useOfflineMoves(online, reloadAll)
 
   const onEvent = useEffectEvent((event: StreamEvent) => {
     if (RELOAD_ON.includes(event.type)) reloadAll()
@@ -171,7 +178,7 @@ export function ConsolePage() {
   })
 
   const onStatus = useEffectEvent((isOnline: boolean) => {
-    setOnline(isOnline)
+    setOfflineSince((since) => (isOnline ? null : (since ?? new Date())))
     if (isOnline && wasOffline.current) reloadAll()
     wasOffline.current = !isOnline
   })
@@ -220,15 +227,33 @@ export function ConsolePage() {
     const { to } = nextMove(card.status)
     const number = orderNumber(card.number)
     setNotice('')
+    if (!online || offline.pending.length > 0) return keepMove(card, to)
     board.update(moveCard(before, card.id, to))
     try {
       if ((await moveOrder(card.id, to, crypto.randomUUID())) === 'moved') return
       board.update(before)
       setNotice(`Otro dispositivo ya ha movido el pedido ${number}.`)
       board.reload()
-    } catch {
+    } catch (error) {
       board.update(before)
+      if (error instanceof ApiError && error.kind === 'network') return keepMove(card, to)
       setNotice(`No se pudo mover el pedido ${number}. Inténtalo de nuevo.`)
+    }
+  }
+
+  /** Keeps a tap on the tablet until there is network. Once one waits, the next ones wait behind it. */
+  async function keepMove(card: ConsoleCard, to: MoveTarget) {
+    try {
+      await offline.keep({
+        id: crypto.randomUUID(),
+        order_id: card.id,
+        to,
+        tapped_at: new Date().toISOString(),
+        number: card.number,
+        by: me.data?.displayName ?? '',
+      })
+    } catch {
+      setNotice(`No se pudo guardar el cambio del pedido ${orderNumber(card.number)}.`)
     }
   }
 
@@ -261,7 +286,15 @@ export function ConsolePage() {
     return <Navigate to={LOGIN_ROUTE} replace />
   }
 
-  const shown = board.data && markLate(board.data, lateIds)
+  const shown =
+    board.data &&
+    offline.pending.reduce(
+      (current, move) => moveCard(current, move.order_id, move.to),
+      markLate(board.data, lateIds),
+    )
+  /** Without network the last answer stays on the screen. */
+  const lost = ({ error, data }: Pick<Resource<unknown>, 'error' | 'data'>) =>
+    error && !(error.kind === 'network' && data)
   const sentTickets = kitchenTickets(ticketList)
   const empty =
     shown &&
@@ -304,9 +337,12 @@ export function ConsolePage() {
       {canShift && <ShiftControl refresh={shiftTick} />}
 
       {!online && (
-        <p role="alert" className={`${BANNER} bg-vino text-paper`}>
-          Sin conexión. Reconectando… Los botones vuelven al recuperar la conexión.
-        </p>
+        <OfflineBanner
+          since={offlineSince}
+          pending={offline.pending.length}
+          seconds={offline.seconds}
+          onRetry={() => void offline.send()}
+        />
       )}
       {printerFault && (
         <div
@@ -337,45 +373,52 @@ export function ConsolePage() {
         <p className="p-4">Cargando…</p>
       ) : !canView ? (
         <p className="p-4 [font:var(--text-body)] text-vino">{FORBIDDEN}</p>
-      ) : board.error ? (
+      ) : board.error && lost(board) ? (
         <div className="p-4">
           <BlockFailure error={board.error} forbidden={FORBIDDEN} onRetry={board.reload} />
         </div>
       ) : !shown ? (
         <p className="p-4">Cargando…</p>
       ) : (
-        <>
-          {empty && (
-            <p className="px-4 pt-4 [font:var(--text-body)]">No hay pedidos ahora mismo.</p>
-          )}
-          {tickets.error && (
-            <div role="alert" className={`${BANNER} flex flex-wrap items-center gap-3 text-vino`}>
-              No se pudieron cargar las cuentas de mesa.
-              <button type="button" onClick={tickets.reload} className={HEADER_BUTTON}>
-                Reintentar cuentas
-              </button>
-            </div>
-          )}
-          {sentTickets.length > 0 && (
-            <TicketsBoard
-              tickets={sentTickets}
-              tables={tables.data ?? []}
-              canServe={canMove}
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          <div className="flex min-w-0 flex-1 flex-col">
+            {empty && (
+              <p className="px-4 pt-4 [font:var(--text-body)]">No hay pedidos ahora mismo.</p>
+            )}
+            {lost(tickets) && (
+              <div role="alert" className={`${BANNER} flex flex-wrap items-center gap-3 text-vino`}>
+                No se pudieron cargar las cuentas de mesa.
+                <button type="button" onClick={tickets.reload} className={HEADER_BUTTON}>
+                  Reintentar cuentas
+                </button>
+              </div>
+            )}
+            {sentTickets.length > 0 && (
+              <TicketsBoard
+                tickets={sentTickets}
+                tables={tables.data ?? []}
+                canServe={canMove}
+                canCharge={canCharge}
+                disabled={!online || serving}
+                onServe={serve}
+                onCharge={setCharging}
+              />
+            )}
+            <ConsoleBoard
+              board={shown}
+              canMove={canMove}
               canCharge={canCharge}
-              disabled={!online || serving}
-              onServe={serve}
+              onMove={(card) => void move(card)}
               onCharge={setCharging}
             />
-          )}
-          <ConsoleBoard
-            board={shown}
-            canMove={canMove}
-            canCharge={canCharge}
-            disabled={!online}
-            onMove={move}
-            onCharge={setCharging}
+          </div>
+          <OfflinePanel
+            online={online}
+            pending={offline.pending}
+            report={offline.report}
+            onDismiss={offline.dismiss}
           />
-        </>
+        </div>
       )}
       {charging && (
         <BillDialog

@@ -16,6 +16,7 @@ import {
 } from './bill-api'
 import { euros, partLabel, refusalText } from './bill-form'
 import { CompForm } from './CompForm'
+import { GiftCardForm } from './GiftCardForm'
 import { PayForm } from './PayForm'
 import { PaymentsList } from './PaymentsList'
 import { RefundForm } from './RefundForm'
@@ -25,6 +26,7 @@ type View =
   | { name: 'bill' }
   | { name: 'split' }
   | { name: 'comp' }
+  | { name: 'gift' }
   | { name: 'refund'; payment: Payment }
   | { name: 'pay'; title: string; amount: number; partId?: string }
 
@@ -132,6 +134,12 @@ export function BillDialog({
             bill={bill.data}
             canComp={canComp}
             onGiven={changed}
+            onBack={() => setView({ name: 'bill' })}
+          />
+        ) : view.name === 'gift' ? (
+          <GiftCardForm
+            orderId={orderId}
+            onPaid={changed}
             onBack={() => setView({ name: 'bill' })}
           />
         ) : view.name === 'refund' ? (
@@ -282,6 +290,9 @@ function Summary({
           </button>
           <button type="button" onClick={() => onView({ name: 'split' })} className={SECONDARY}>
             Dividir la cuenta
+          </button>
+          <button type="button" onClick={() => onView({ name: 'gift' })} className={SECONDARY}>
+            Tarjeta regalo
           </button>
           {showsComp && (
             <button type="button" onClick={() => onView({ name: 'comp' })} className={SECONDARY}>

@@ -4,6 +4,7 @@ import { cleanup, screen, within } from '@testing-library/react'
 import { json } from '../../../test/bar-api'
 import { openPage } from '../../../test/content-page-harness'
 import {
+  BAR_TICKET,
   MENU,
   MENU_WITH_CHOICES,
   PHONE_TICKET,
@@ -568,5 +569,50 @@ describe('prices by time', () => {
     const { ticket } = await openTicket(overrides)
     await ticket.findByText('5,20 €')
     expect(ticket.getByText('Total').parentElement?.textContent).toContain('13,00')
+  })
+})
+
+describe('a dish that is already in the kitchen', () => {
+  const VOID = 'DELETE /api/v1/orders/t2/items/l2'
+  const voided = {
+    ...BAR_TICKET,
+    lines: [{ ...BAR_TICKET.lines[0], voided_at: BAR_TICKET.placed_at }],
+  }
+
+  async function openBar(permissions?: string[]) {
+    const { user, fetcher } = await openList(
+      { 'GET /api/v1/staff/orders': json({ tickets: [TICKET, BAR_TICKET] }), [VOID]: json(voided) },
+      permissions,
+    )
+    await user.click(screen.getByRole('button', { name: 'Ver cuenta #13' }))
+    return { user, fetcher }
+  }
+
+  it('is taken off the bill with a reason', async () => {
+    const { user, fetcher } = await openBar()
+    await user.click(screen.getByRole('button', { name: 'Anular Caña' }))
+    const confirm = screen.getByRole<HTMLButtonElement>('button', { name: 'Anular plato' })
+    expect(confirm.disabled).toBe(true)
+    await user.type(screen.getByLabelText('Motivo'), ' Se cayó ')
+    await user.click(confirm)
+    expect(await screen.findByText('Anulado')).toBeTruthy()
+    expect(bodyOf(calls(fetcher, 'DELETE', '/api/v1/orders/t2/items/l2')[0])).toEqual({
+      version: 1,
+      reason: 'Se cayó',
+    })
+  })
+
+  it('stays when the person goes back', async () => {
+    const { user, fetcher } = await openBar()
+    await user.click(screen.getByRole('button', { name: 'Anular Caña' }))
+    await user.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(calls(fetcher, 'DELETE', '/api/v1/orders/t2/items/l2')).toHaveLength(0)
+  })
+
+  it('cannot be voided without orders.cancel', async () => {
+    await openBar(['orders.take', 'console.status'])
+    expect(screen.queryByRole('button', { name: 'Anular Caña' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Marcar servido: Caña' })).toBeTruthy()
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NAV_ITEMS, roleLabel, visibleNav } from './nav'
+import { canOpen, NAV_ITEMS, roleLabel, visibleNav } from './nav'
 import { ALL_PERMISSIONS } from './api/permissions'
 import {
   AUDIT_ROUTE,
@@ -12,6 +12,7 @@ import {
   ROLES_ROUTE,
   SECURITY_ROUTE,
   STOCK_ROUTE,
+  RESERVATIONS_ROUTE,
   TABLES_ROUTE,
   TAKE_ORDER_ROUTE,
   TEAM_ROUTE,
@@ -63,15 +64,19 @@ describe('the navigation rules', () => {
     ])
   })
 
-  it('puts Mesas y QR right after the hours, for settings.manage only', () => {
+  it('puts Reservas y mesas right after the hours, and the QR codes for settings.manage only', () => {
     const keys = NAV_ITEMS.map((item) => item.key)
     expect(keys.indexOf('tables')).toBe(keys.indexOf('hours') + 1)
     expect(NAV_ITEMS.find((item) => item.key === 'tables')).toMatchObject({
       section: 'El bar',
-      label: 'Mesas y QR',
-      href: TABLES_ROUTE,
-      anyOf: ['settings.manage'],
+      label: 'Reservas y mesas',
+      href: RESERVATIONS_ROUTE,
+      anyOf: ['reservations.manage'],
     })
+    expect(canOpen(TABLES_ROUTE, ['reservations.manage'])).toBe(false)
+    expect(visibleNav(['settings.manage']).find((item) => item.key === 'tables')?.href).toBe(
+      TABLES_ROUTE,
+    )
     expect(visibleNav(['hours.manage']).some((item) => item.key === 'tables')).toBe(false)
   })
 

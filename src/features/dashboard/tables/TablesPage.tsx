@@ -4,6 +4,7 @@ import { TABLES_ROUTE } from '../../auth/routes'
 import { DashboardServices } from '../api/services'
 import { loadZones, type Table, type Zone } from '../hours/hours-api'
 import { Card, SECONDARY, useSave } from '../hours/parts'
+import { ReservationTabs } from '../reservations/ReservationTabs'
 import { StaffShell } from '../StaffShell'
 import { useCompactLayout } from '../use-compact'
 import { useLiveResource } from '../use-live-resource'
@@ -116,6 +117,7 @@ export function TablesPage() {
   return (
     <StaffShell current={TABLES_ROUTE} me={me} compact={compact} needs="settings.manage">
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pt-6 pb-10 md:px-8 md:pt-8">
+        <ReservationTabs current={TABLES_ROUTE} />
         <div className="flex min-w-0 flex-col gap-2">
           <p className="[font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase">
             El bar

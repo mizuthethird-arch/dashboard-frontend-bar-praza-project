@@ -26,6 +26,16 @@ const REFUSALS: Record<string, string> = {
   rating_too_low: 'Solo se pide reseña a quien valoró 4 o 5.',
   no_consent: 'Este cliente no acepta mensajes del bar.',
   already_requested: 'Ya se le pidió una reseña en los últimos 90 días.',
+  no_open_shift: 'Abre el turno antes de cobrar la tarjeta.',
+  payments_unavailable: 'No se pudo apuntar el cobro. La tarjeta no ha cambiado.',
+  gift_card_invalid: 'Ese código no es válido o ha caducado.',
+  gift_card_spent: 'Esa tarjeta ya no tiene saldo.',
+  nothing_to_pay: 'Ya no queda nada por cobrar.',
+  order_cancelled: 'El pedido está cancelado.',
+  split_open: 'Hay una división abierta. Cobra sus partes o cancélala antes.',
+  closed_hours: 'El bar está cerrado a esa hora.',
+  invalid_transition: 'Otra persona ya cambió esta reserva.',
+  venue_unavailable: 'No se pudo comprobar el horario. Inténtalo de nuevo.',
   duplicate_barcode: 'Otro artículo tiene ese código de barras.',
 }
 

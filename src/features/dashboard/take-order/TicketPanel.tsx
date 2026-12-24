@@ -20,7 +20,9 @@ import {
   type Ticket,
   type TicketLine,
   type Variant,
+  voidLine,
 } from './take-order-api'
+import { VoidLineDialog } from './VoidLineDialog'
 
 const FORBIDDEN = 'No tienes permiso para ver la carta.'
 const LINE = 'flex flex-wrap items-center gap-3 border-b border-ink py-2'
@@ -43,15 +45,19 @@ const lineState = (line: TicketLine) => {
 function Line({
   line,
   canServe,
+  canVoid,
   busy,
   onRemove,
   onServe,
+  onVoid,
 }: {
   line: TicketLine
   canServe: boolean
+  canVoid: boolean
   busy: boolean
   onRemove: () => void
   onServe: () => void
+  onVoid: () => void
 }) {
   const live = !line.voided_at
   return (
@@ -82,6 +88,17 @@ function Line({
           className={SECONDARY}
         >
           Marcar
+        </button>
+      )}
+      {live && line.sent_at && canVoid && (
+        <button
+          type="button"
+          disabled={busy}
+          aria-label={`Anular ${line.name}`}
+          onClick={onVoid}
+          className={SECONDARY}
+        >
+          Anular
         </button>
       )}
     </li>
@@ -162,6 +179,7 @@ function Dishes({
 export function TicketPanel({
   ticket,
   canServe,
+  canVoid,
   onChange,
   onClosed,
   onBack,
@@ -169,6 +187,7 @@ export function TicketPanel({
 }: {
   ticket: Ticket
   canServe: boolean
+  canVoid: boolean
   onChange: (ticket: Ticket) => void
   onClosed: () => void
   onBack: () => void
@@ -179,6 +198,7 @@ export function TicketPanel({
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [choosing, setChoosing] = useState<string | null>(null)
+  const [voiding, setVoiding] = useState<TicketLine | null>(null)
   const pending = useRef<{ content: string; key: string } | null>(null)
 
   const run = async (action: () => Promise<Outcome>) => {
@@ -243,12 +263,24 @@ export function TicketPanel({
             key={line.id}
             line={line}
             canServe={canServe}
+            canVoid={canVoid}
             busy={busy}
             onRemove={() => run(() => removeLine(ticket.id, line.id, line.version))}
             onServe={() => run(() => markServed(ticket.id, line.id))}
+            onVoid={() => setVoiding(line)}
           />
         ))}
       </ul>
+      {voiding && (
+        <VoidLineDialog
+          name={voiding.name}
+          onConfirm={(reason) => {
+            setVoiding(null)
+            void run(() => voidLine(ticket.id, voiding, reason))
+          }}
+          onClose={() => setVoiding(null)}
+        />
+      )}
       <p className="flex justify-between [font:var(--text-heading)]">
         <span>Total</span>
         <span className="tabular-nums">{euro(ticket.total_cents)}</span>

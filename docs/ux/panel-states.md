@@ -90,6 +90,24 @@ Reglas: el botón de reintentar repite la misma operación con la misma clave de
 | Error      | No se pudo cargar. Inténtalo de nuevo.       | Non se puido cargar. Téntao de novo.    |
 | Sin acceso | No tienes permiso para cambiar el horario. * | Non tes permiso para cambiar o horario. |
 
+## Reservas y mesas
+
+| Estado     | es                                       | gl                                    |
+| ---------- | ---------------------------------------- | ------------------------------------- |
+| Título     | Reservas                                 | Reservas                              |
+| Vacío      | Sin reservas este día                    | Sen reservas este día                 |
+| Error      | No se pudo cargar. Inténtalo de nuevo.   | Non se puido cargar. Téntao de novo.  |
+| Sin acceso | No tienes permiso para ver las reservas. | Non tes permiso para ver as reservas. |
+
+## Eventos y lista de espera
+
+| Estado     | es                                                          | gl                                                      |
+| ---------- | ----------------------------------------------------------- | ------------------------------------------------------- |
+| Título     | Eventos y lista de espera                                   | Eventos e lista de espera                               |
+| Vacío      | No hay eventos próximos con «¿Vienes?». Actívalo en Agenda. | Non hai eventos próximos con «Vés?». Actívao en Axenda. |
+| Error      | No se pudo cargar. Inténtalo de nuevo.                      | Non se puido cargar. Téntao de novo.                    |
+| Sin acceso | No tienes permiso para ver las listas.                      | Non tes permiso para ver as listas.                     |
+
 ## Mesas y QR
 
 | Estado     | es                                     | gl                                   |
@@ -179,6 +197,15 @@ Reglas: el botón de reintentar repite la misma operación con la misma clave de
 | Vacío      | Sin códigos promocionales                     | Sen códigos promocionais                   |
 | Error      | No se pudo cargar. Inténtalo de nuevo.        | Non se puido cargar. Téntao de novo.       |
 | Sin acceso | No tienes permiso para ver los códigos promo. | Non tes permiso para ver os códigos promo. |
+
+## Tarjetas regalo
+
+| Estado     | es                                              | gl                                           |
+| ---------- | ----------------------------------------------- | -------------------------------------------- |
+| Título     | Tarjetas regalo                                 | Tarxetas regalo                              |
+| Vacío      | Sin tarjetas regalo                             | Sen tarxetas regalo                          |
+| Error      | No se pudo cargar. Inténtalo de nuevo.          | Non se puido cargar. Téntao de novo.         |
+| Sin acceso | No tienes permiso para ver las tarjetas regalo. | Non tes permiso para ver as tarxetas regalo. |
 
 ## Notificaciones
 

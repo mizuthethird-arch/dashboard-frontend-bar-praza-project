@@ -19,14 +19,12 @@ export function OrderCard({
   card,
   canMove,
   canCharge,
-  disabled,
   onMove,
   onCharge,
 }: {
   card: ConsoleCard
   canMove: boolean
   canCharge: boolean
-  disabled: boolean
   onMove: (card: ConsoleCard) => void
   onCharge: (card: ConsoleCard) => void
 }) {
@@ -88,7 +86,6 @@ export function OrderCard({
         <button
           type="button"
           aria-label={`${move.label} ${number}`}
-          disabled={disabled}
           onClick={() => onMove(card)}
           className={`min-h-14 w-full border-[length:var(--line-ui)] px-4 [font:var(--text-subheading)] disabled:opacity-40 ${BUTTONS[card.status]}`}
         >
