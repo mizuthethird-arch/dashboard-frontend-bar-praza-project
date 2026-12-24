@@ -7,6 +7,7 @@ import { SectionPage } from '../sections/SectionPage'
 import { CELL, Table } from '../Table'
 import { TeamDialog } from '../team/TeamDialog'
 import { useResource } from '../use-resource'
+import { GrowthTabs } from './GrowthTabs'
 import { createPromo, loadPromos, type Promo } from './growth-api'
 import {
   datesText,
@@ -156,6 +157,7 @@ export function PromosPage() {
       needs="growth.manage"
       caption="Crecimiento · descuentos para la web y la app"
       title="Códigos promo"
+      tabs={<GrowthTabs current={PROMOS_ROUTE} />}
     >
       <Promos />
     </SectionPage>

@@ -12,14 +12,12 @@ export function ConsoleBoard({
   board,
   canMove,
   canCharge,
-  disabled,
   onMove,
   onCharge,
 }: {
   board: Board
   canMove: boolean
   canCharge: boolean
-  disabled: boolean
   onMove: (card: ConsoleCard) => void
   onCharge: (card: ConsoleCard) => void
 }) {
@@ -41,7 +39,6 @@ export function ConsoleBoard({
               card={card}
               canMove={canMove}
               canCharge={canCharge}
-              disabled={disabled}
               onMove={onMove}
               onCharge={onCharge}
             />

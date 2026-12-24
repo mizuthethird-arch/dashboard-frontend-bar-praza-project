@@ -46,7 +46,8 @@ export type Bill = {
 
 export type Payment = {
   id: string
-  method: 'cash' | 'card_terminal'
+  /** cash, card_terminal, gift_card or one of the ways of the web. */
+  method: string
   amount_cents: number
   change_cents: number
   refunded_cents: number

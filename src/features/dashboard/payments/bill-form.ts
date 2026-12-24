@@ -45,7 +45,14 @@ export const refundRefusalText = (code: string) =>
 export const refundable = (payment: Pick<Payment, 'amount_cents' | 'refunded_cents'>) =>
   payment.amount_cents - payment.refunded_cents
 
-export const METHOD_LABELS = { cash: 'Efectivo', card_terminal: 'Tarjeta' } as const
+const METHOD_LABELS: Record<string, string> = {
+  cash: 'Efectivo',
+  card_terminal: 'Tarjeta',
+  gift_card: 'Tarjeta regalo',
+}
+
+/** How a payment was made. The web has several ways and the bar only needs to know it was there. */
+export const methodLabel = (method: string) => METHOD_LABELS[method] ?? 'Pago en la web'
 
 export const MIN_REASON = 3
 export const MAX_REASON = 200

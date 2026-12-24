@@ -240,6 +240,13 @@ export const addLines = (id: string, items: LineInput[], key: string) =>
 export const removeLine = (id: string, lineId: string, version: number) =>
   write(`${orderPath(id)}/items/${encodeURIComponent(lineId)}`, 'DELETE', { version })
 
+/** Takes back a dish that is already in the kitchen. Needs orders.cancel and a reason. */
+export const voidLine = (id: string, line: TicketLine, reason: string) =>
+  write(`${orderPath(id)}/items/${encodeURIComponent(line.id)}`, 'DELETE', {
+    version: line.version,
+    reason,
+  })
+
 export const sendToKitchen = (id: string) => write(`${orderPath(id)}/send-to-kitchen`, 'POST')
 
 export const markServed = (id: string, lineId: string) =>

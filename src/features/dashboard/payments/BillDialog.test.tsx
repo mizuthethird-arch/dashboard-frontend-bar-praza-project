@@ -750,3 +750,53 @@ describe('refunding a payment', () => {
     expect(await screen.findByRole('region', { name: 'Cobros de la cuenta' })).toBeTruthy()
   })
 })
+
+describe('a gift card at the bar', () => {
+  const REDEEM = 'POST /api/v1/gift-cards/redeem'
+  const CODE = 'BPRZ-AAAA-BBBB-CCCC-DDDD'
+
+  async function openForm(answer = ok({ amount_cents: 1000 })) {
+    const api = stubPanelApi({ [`GET ${BASE}/bill`]: ok(BILL), [REDEEM]: answer })
+    const user = open()
+    await user.click(await screen.findByRole('button', { name: 'Tarjeta regalo' }))
+    return { ...api, user }
+  }
+  const use = () => screen.getByRole('button', { name: 'Usar tarjeta' })
+
+  it('takes what the card has and leaves the rest to charge', async () => {
+    const { user, sent, routes } = await openForm()
+    await user.type(screen.getByLabelText('Código de la tarjeta'), ` ${CODE} `)
+    routes[`GET ${BASE}/bill`] = ok({ ...BILL, paid_cents: 1000, due_cents: 1750 })
+    await user.click(use())
+    expect(await screen.findByRole('button', { name: 'Cobrar 17,50 €' })).toBeTruthy()
+    expect(sent(REDEEM)).toEqual([{ code: CODE, order_id: ORDER_ID }])
+    expect(onChanged).toHaveBeenCalled()
+  })
+
+  it('asks for the whole code, and explains a code that is not valid', async () => {
+    const { user, sent } = await openForm(refused(404, 'gift_card_invalid'))
+    await user.type(screen.getByLabelText('Código de la tarjeta'), 'BPRZ')
+    await user.click(use())
+    expect(screen.getByRole('alert').textContent).toMatch(/completo/)
+    expect(sent(REDEEM)).toEqual([])
+    await user.type(screen.getByLabelText('Código de la tarjeta'), '-AAAA-BBBB-CCCC-DDDD')
+    await user.click(use())
+    expect(await screen.findByText('Ese código no es válido o ha caducado.')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(screen.getByRole('button', { name: 'Tarjeta regalo' })).toBeTruthy()
+  })
+
+  it('lists the payments made with a card or on the web', async () => {
+    const paid = (id: string, method: string) => ({ ...PAYMENT, id, method, split_part_id: null })
+    stubPanelApi({
+      [`GET ${BASE}/bill`]: ok(BILL),
+      [`GET ${BASE}/payments`]: ok({
+        ...ORDER_PAYMENTS,
+        items: [paid('p1', 'gift_card'), paid('p2', 'bizum')],
+      }),
+    })
+    open({ canRefund: true })
+    expect(await screen.findByText(/^Tarjeta regalo · 13,75 €/)).toBeTruthy()
+    expect(screen.getByText(/^Pago en la web · 13,75 €/)).toBeTruthy()
+  })
+})

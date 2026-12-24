@@ -19,7 +19,7 @@ export function Table({
       role="region"
       aria-label={label}
       tabIndex={0}
-      className="shrink-0 overflow-x-auto border-2 border-ink"
+      className="relative shrink-0 overflow-x-auto border-2 border-ink"
     >
       <table aria-label={label} className="w-full border-collapse [font:var(--text-small)]">
         <thead>

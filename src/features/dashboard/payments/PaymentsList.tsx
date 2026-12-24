@@ -1,6 +1,6 @@
 import { SECONDARY } from '../hours/parts'
 import type { OrderPayments, Payment } from './bill-api'
-import { euros, METHOD_LABELS, refundable } from './bill-form'
+import { euros, methodLabel, refundable } from './bill-form'
 
 /** The payments taken on an order with what was given back of each, and the way to refund one. */
 export function PaymentsList({
@@ -20,13 +20,12 @@ export function PaymentsList({
             className="flex flex-wrap items-center gap-3 [font:var(--text-body)]"
           >
             <span className="grow">
-              {METHOD_LABELS[payment.method]} · {euros(payment.amount_cents)}
+              {methodLabel(payment.method)} · {euros(payment.amount_cents)}
               {payment.refunded_cents > 0 && ` · reembolsado ${euros(payment.refunded_cents)}`}
             </span>
             {refundable(payment) > 0 ? (
               <button type="button" onClick={() => onRefund(payment)} className={SECONDARY}>
-                Reembolsar {METHOD_LABELS[payment.method].toLowerCase()}{' '}
-                {euros(payment.amount_cents)}
+                Reembolsar {methodLabel(payment.method).toLowerCase()} {euros(payment.amount_cents)}
               </button>
             ) : (
               <span className="border-[length:var(--line-ui)] border-olive px-3 py-1 [font:var(--text-caption)] uppercase">

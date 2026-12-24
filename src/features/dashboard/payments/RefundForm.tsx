@@ -4,7 +4,7 @@ import { refundPayment, type Payment } from './bill-api'
 import {
   euros,
   MAX_REASON,
-  METHOD_LABELS,
+  methodLabel,
   MIN_REASON,
   parseEuros,
   refundable,
@@ -56,7 +56,7 @@ export function RefundForm({
   return (
     <div className="flex flex-col gap-4">
       <h3 className="[font:var(--text-subheading)]">
-        Reembolsar un cobro en {METHOD_LABELS[payment.method].toLowerCase()}
+        Reembolsar un cobro en {methodLabel(payment.method).toLowerCase()}
       </h3>
       <p className="[font:var(--text-body)]">
         Cobrado {euros(payment.amount_cents)} · ya reembolsado {euros(payment.refunded_cents)} · se

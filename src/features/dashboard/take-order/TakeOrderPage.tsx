@@ -33,6 +33,7 @@ export function TakeOrderPage() {
   const list = tickets.data ?? []
   const options = tables.data ?? []
   const open = list.find((ticket) => ticket.id === openId)
+  const canVoid = me.data?.permissions.includes('orders.cancel') ?? false
   const canServe = me.data?.permissions.includes('console.status') ?? false
 
   const replace = (next: Ticket) => {
@@ -73,6 +74,7 @@ export function TakeOrderPage() {
             key={open.id}
             ticket={open}
             canServe={canServe}
+            canVoid={canVoid}
             onChange={replace}
             onClosed={closed}
             onBack={() => setOpenId(null)}
