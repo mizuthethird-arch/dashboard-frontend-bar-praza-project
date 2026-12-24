@@ -36,15 +36,24 @@ function Guests({ event }: { event: BarEvent }) {
           {items.length === 0 ? (
             <p>Todavía no se ha apuntado nadie.</p>
           ) : (
-            <Table label="Asistentes" headings={['Cliente', 'Personas', 'Respondió']}>
-              {items.map((guest) => (
-                <tr key={guest.id}>
-                  <td className={`${CELL} font-bold`}>{guest.name}</td>
-                  <td className={`${CELL} tabular-nums`}>{guest.party_size}</td>
-                  <td className={CELL}>{whenLabel(guest.created_at)}</td>
-                </tr>
-              ))}
-            </Table>
+            <>
+              <a
+                href={`/api/v1/events/${encodeURIComponent(event.id)}/rsvps?format=csv`}
+                download
+                className={`${SECONDARY} self-start`}
+              >
+                Descargar CSV
+              </a>
+              <Table label="Asistentes" headings={['Cliente', 'Personas', 'Respondió']}>
+                {items.map((guest) => (
+                  <tr key={guest.id}>
+                    <td className={`${CELL} font-bold`}>{guest.name}</td>
+                    <td className={`${CELL} tabular-nums`}>{guest.party_size}</td>
+                    <td className={CELL}>{whenLabel(guest.created_at)}</td>
+                  </tr>
+                ))}
+              </Table>
+            </>
           )}
         </>
       )}

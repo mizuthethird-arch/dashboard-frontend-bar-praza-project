@@ -425,6 +425,11 @@ describe('the export of the month', () => {
     const path = '/api/v1/timeclock/entries'
     expect(queryOf('Descargar CSV')).toEqual([path, { month: '2026-12', format: 'csv' }])
     expect(queryOf('Descargar PDF')).toEqual([path, { month: '2026-12', format: 'pdf' }])
+    expect(
+      within(dialog()).getByText(
+        'Incluye las correcciones, los registros originales y el total de horas de cada persona.',
+      ),
+    ).toBeTruthy()
   })
 
   it('links the files of the month and person chosen', async () => {

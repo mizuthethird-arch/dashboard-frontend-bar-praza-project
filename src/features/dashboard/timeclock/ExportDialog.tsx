@@ -28,7 +28,7 @@ export function ExportDialog({
         </a>
       </div>
       <p className="[font:var(--text-small)] text-ink-muted">
-        Incluye las correcciones y los registros originales.
+        Incluye las correcciones, los registros originales y el total de horas de cada persona.
       </p>
       <button type="button" onClick={onClose} className={`${SECONDARY} self-end`}>
         Cerrar

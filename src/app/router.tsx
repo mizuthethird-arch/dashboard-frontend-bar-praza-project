@@ -45,6 +45,7 @@ import {
   KEYS_ROUTE,
   CHANNELS_ROUTE,
   INTEGRATIONS_ROUTE,
+  FLAGS_ROUTE,
   MY_TIME_ROUTE,
   REVIEWS_ROUTE,
   TIMECLOCK_ROUTE,
@@ -113,6 +114,7 @@ import { PromosPage } from '../features/dashboard/growth/PromosPage'
 import { ApiKeysPage } from '../features/dashboard/channels/ApiKeysPage'
 import { ChannelsPage } from '../features/dashboard/channels/ChannelsPage'
 import { IntegrationsPage } from '../features/dashboard/channels/IntegrationsPage'
+import { FlagsPage } from '../features/dashboard/flags/FlagsPage'
 import { ReviewsPage } from '../features/dashboard/reviews/ReviewsPage'
 import { ProtectedLayout } from './ProtectedLayout'
 
@@ -164,6 +166,7 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [CHANNELS_ROUTE]: <ChannelsPage />,
   [KEYS_ROUTE]: <ApiKeysPage />,
   [INTEGRATIONS_ROUTE]: <IntegrationsPage />,
+  [FLAGS_ROUTE]: <FlagsPage />,
   [REVIEWS_ROUTE]: <ReviewsPage />,
 }
 

@@ -5,6 +5,7 @@ import {
   AUDIT_ROUTE,
   CONSOLE_ROUTE,
   DEVICES_ROUTE,
+  FLAGS_ROUTE,
   KEYS_ROUTE,
   INTEGRATIONS_ROUTE,
   MY_TIME_ROUTE,
@@ -59,9 +60,15 @@ describe('the navigation rules', () => {
       DEVICES_ROUTE,
       KEYS_ROUTE,
       INTEGRATIONS_ROUTE,
+      FLAGS_ROUTE,
       SECURITY_ROUTE,
       AUDIT_ROUTE,
     ])
+  })
+
+  it('opens Funciones for settings.manage only', () => {
+    expect(canOpen(FLAGS_ROUTE, ['settings.manage'])).toBe(true)
+    expect(canOpen(FLAGS_ROUTE, ['staff.manage'])).toBe(false)
   })
 
   it('puts Reservas y mesas right after the hours, and the QR codes for settings.manage only', () => {

@@ -6,6 +6,7 @@ import { routes } from './router'
 import {
   ASSISTANT_ROUTE,
   CUSTOMERS_ROUTE,
+  FLAGS_ROUTE,
   LOGIN_ROUTE,
   KEYS_ROUTE,
   CHANNELS_ROUTE,
@@ -63,6 +64,7 @@ const SECTIONS = [
     'Integraciones',
     ['integrations.manage', 'settings.manage'],
   ],
+  [FLAGS_ROUTE, '/ajustes/funciones', 'Funciones', ['settings.manage']],
   [REVIEWS_ROUTE, '/opiniones', 'Opiniones', ['reports.view']],
   [MY_TIME_ROUTE, '/mi-jornada', 'Mi jornada', ['timeclock.self']],
 ] as const
