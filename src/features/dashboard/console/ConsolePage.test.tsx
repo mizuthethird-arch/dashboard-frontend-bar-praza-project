@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -59,7 +59,7 @@ const BOARD = {
 
 const EMPTY = { business_date: '2026-12-11', new: [], preparing: [], ready: [] }
 
-type Answer = () => Response
+type Answer = () => Response | Promise<Response>
 const json =
   (body: unknown, status = 200): Answer =>
   () =>
@@ -84,6 +84,24 @@ function stubApi(routes: Record<string, Answer | Answer[]>) {
 
 const boardCalls = () =>
   fetcher.mock.calls.filter(([url]) => url === '/api/v1/console/orders').length
+
+const movesOf = (id: string) =>
+  fetcher.mock.calls
+    .filter(([url]) => url === `/api/v1/orders/${id}/status`)
+    .map(([, init]) => JSON.parse((init as RequestInit).body as string))
+
+/** Lets every answer that has already arrived reach the screen. */
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+
+/** An answer that waits until it is released. */
+function heldAnswer() {
+  let release: (response: Response) => void = () => {}
+  const pending = new Promise<Response>((resolve) => (release = resolve))
+  return { answer: () => pending, release: () => release(new Response('{}', { status: 200 })) }
+}
 
 let stream: { onEvent: (event: StreamEvent) => void; onStatus?: (online: boolean) => void }
 
@@ -856,5 +874,168 @@ describe('ConsolePage', () => {
     expect(within(order).getByText(`+ ${name}`)).toBeTruthy()
     expect(order.querySelector('img')).toBeNull()
     expect(order.textContent).toMatch(/Raxo.*Dulce.*Sin sal/)
+  })
+})
+
+describe('the pause after a dropped connection', () => {
+  const PAUSED = 'Pedidos online en pausa hasta las 21:45'
+
+  const venue = async (paused: boolean) => ({
+    ...(await createDashboardApi('mock').venueStatus()),
+    acceptingOrders: !paused,
+    paused,
+    pause: paused ? { until: '2026-12-11T20:45:00.000Z', reason: null, by: null } : null,
+  })
+
+  async function openWithVenue(first: boolean) {
+    stubApi({ 'GET /api/v1/console/orders': json(EMPTY) })
+    const venueStatus = vi.fn<DashboardApi['venueStatus']>(() => venue(first))
+    openConsole({ api: { venueStatus } })
+    await screen.findByText('No hay pedidos ahora mismo.')
+    await screen.findByText(first ? PAUSED : 'Aceptando pedidos')
+    await settle()
+    expect(venueStatus).toHaveBeenCalledTimes(1)
+    return venueStatus
+  }
+
+  const reconnect = () => {
+    act(() => stream.onStatus?.(false))
+    act(() => stream.onStatus?.(true))
+  }
+  const resync = () => act(() => stream.onEvent({ type: 'resync' }))
+
+  it.each([
+    ['a reconnection', reconnect],
+    ['a resync', resync],
+  ])('shows a pause that began meanwhile after %s', async (_case, comeBack) => {
+    const venueStatus = await openWithVenue(false)
+    venueStatus.mockImplementation(() => venue(true))
+
+    comeBack()
+
+    expect(await screen.findByText(PAUSED)).toBeTruthy()
+    expect(screen.getByText('Pausado')).toBeTruthy()
+  })
+
+  it.each([
+    ['a reconnection', reconnect],
+    ['a resync', resync],
+  ])('hides a pause that ended meanwhile after %s', async (_case, comeBack) => {
+    const venueStatus = await openWithVenue(true)
+    venueStatus.mockImplementation(() => venue(false))
+
+    comeBack()
+
+    expect(await screen.findByText('Aceptando pedidos')).toBeTruthy()
+    expect(screen.queryByText(/Pedidos online en pausa/)).toBeNull()
+  })
+
+  it('keeps the pause already shown when the second read fails', async () => {
+    const venueStatus = await openWithVenue(true)
+    venueStatus.mockRejectedValue(new Error('down'))
+
+    reconnect()
+
+    await waitFor(() => expect(venueStatus).toHaveBeenCalledTimes(2))
+    await settle()
+    expect(screen.getByText(PAUSED)).toBeTruthy()
+  })
+
+  it('does not read the venue status again on the first connection', async () => {
+    const venueStatus = await openWithVenue(false)
+
+    act(() => stream.onStatus?.(true))
+    await settle()
+
+    expect(venueStatus).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('quick taps on the console', () => {
+  const TWO_NEW = { ...EMPTY, new: [card(), card({ id: 'o45', number: '45' })] }
+  const START_44 = 'Empezar a preparar #44'
+  const START_45 = 'Empezar a preparar #45'
+
+  it('sends one move while the first one of the same order is unanswered', async () => {
+    const first = heldAnswer()
+    stubApi({
+      'GET /api/v1/console/orders': json(BOARD),
+      'POST /api/v1/orders/o44/status': [first.answer, json({})],
+    })
+    const { user } = openConsole()
+
+    await user.click(await screen.findByRole('button', { name: START_44 }))
+    await user.click(await screen.findByRole('button', { name: 'Marcar listo #44' }))
+    await settle()
+    expect(movesOf('o44')).toEqual([{ to: 'preparing' }])
+    expect(within(column('Preparando')).getByText('#44')).toBeTruthy()
+
+    first.release()
+    await settle()
+    await user.click(screen.getByRole('button', { name: 'Marcar listo #44' }))
+
+    await waitFor(() => expect(movesOf('o44')).toEqual([{ to: 'preparing' }, { to: 'ready' }]))
+    expect(await within(column('Listos')).findByText('#44')).toBeTruthy()
+  })
+
+  it.each([
+    ['fails', 500, 'No se pudo mover el pedido #44. Inténtalo de nuevo.'],
+    ['is refused', 409, 'Otro dispositivo ya ha movido el pedido #44.'],
+  ])('lets the order move again after its first move %s', async (_case, status, words) => {
+    stubApi({
+      'GET /api/v1/console/orders': json(BOARD),
+      'POST /api/v1/orders/o44/status': [
+        json({ error: { code: 'invalid_transition' } }, status),
+        json({}),
+      ],
+    })
+    const { user } = openConsole()
+    await user.click(await screen.findByRole('button', { name: START_44 }))
+    await screen.findByText(words)
+    await settle()
+
+    await user.click(screen.getByRole('button', { name: START_44 }))
+
+    await waitFor(() => expect(movesOf('o44')).toEqual([{ to: 'preparing' }, { to: 'preparing' }]))
+    expect(await within(column('Preparando')).findByText('#44')).toBeTruthy()
+  })
+
+  it('ignores the second click of a double click on the order that slid into its place', async () => {
+    stubApi({
+      'GET /api/v1/console/orders': json(TWO_NEW),
+      'POST /api/v1/orders/o44/status': json({}),
+      'POST /api/v1/orders/o45/status': json({}),
+    })
+    openConsole()
+    fireEvent.click(await screen.findByRole('button', { name: START_44 }), { detail: 1 })
+    await within(column('Preparando')).findByText('#44')
+
+    fireEvent.click(screen.getByRole('button', { name: START_45 }), { detail: 2 })
+    await settle()
+    expect(movesOf('o45')).toEqual([])
+    expect(within(column('Nuevos')).getByText('#45')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: START_45 }), { detail: 1 })
+    await waitFor(() => expect(movesOf('o45')).toEqual([{ to: 'preparing' }]))
+    expect(await within(column('Preparando')).findByText('#45')).toBeTruthy()
+  })
+
+  it('moves another order while the first one is unanswered', async () => {
+    const first = heldAnswer()
+    stubApi({
+      'GET /api/v1/console/orders': json(TWO_NEW),
+      'POST /api/v1/orders/o44/status': first.answer,
+      'POST /api/v1/orders/o45/status': json({}),
+    })
+    const { user } = openConsole()
+
+    await user.click(await screen.findByRole('button', { name: START_44 }))
+    await user.click(await screen.findByRole('button', { name: START_45 }))
+
+    await waitFor(() => expect(movesOf('o45')).toEqual([{ to: 'preparing' }]))
+    first.release()
+    await settle()
+    expect(within(column('Preparando')).getByText('#44')).toBeTruthy()
+    expect(within(column('Preparando')).getByText('#45')).toBeTruthy()
   })
 })

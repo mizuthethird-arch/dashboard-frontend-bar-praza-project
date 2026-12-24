@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { IDBFactory } from 'fake-indexeddb'
 import 'fake-indexeddb/auto'
@@ -104,6 +104,21 @@ describe('the console without network', () => {
 
     await user.click(await tap('Entendido'))
     expect(screen.queryByRole('complementary')).toBeNull()
+  })
+
+  it('keeps one move for two quick taps on the same button', async () => {
+    stubPanelApi({ ...AROUND, [BOARD]: ok(NEW) })
+    await openConsole()
+    goOffline()
+    const start = await tap('Empezar a preparar #44')
+    fireEvent.click(start)
+    fireEvent.click(start)
+    expect(await screen.findByText('Pendiente de enviar · 1')).toBeTruthy()
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    })
+    expect(await readMoves()).toHaveLength(1)
+    expect(screen.getByText('Pendiente de enviar · 1')).toBeTruthy()
   })
 
   it('says what stays when another device was first', async () => {
