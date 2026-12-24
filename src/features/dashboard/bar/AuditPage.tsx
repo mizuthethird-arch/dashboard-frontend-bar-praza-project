@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router'
 import { AUDIT_ROUTE, LOGIN_ROUTE } from '../../auth/routes'
+import { PendingApprovals } from '../approvals/PendingApprovals'
 import { BlockFailure, Skeleton } from '../blocks'
 import { SettingsSubnav } from '../SettingsSubnav'
 import { loadTeam } from '../team/team'
@@ -147,6 +148,7 @@ export function AuditPage() {
       title="Auditoría"
       subnav={<SettingsSubnav current={AUDIT_ROUTE} />}
     >
+      <PendingApprovals />
       <div className="flex flex-wrap gap-3">
         <label className="flex flex-col gap-2 [font:var(--text-price)]">
           Persona

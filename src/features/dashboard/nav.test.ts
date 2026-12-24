@@ -10,6 +10,7 @@ import {
   MY_TIME_ROUTE,
   ORDERS_ROUTE,
   ROLES_ROUTE,
+  SECURITY_ROUTE,
   STOCK_ROUTE,
   TABLES_ROUTE,
   TAKE_ORDER_ROUTE,
@@ -57,6 +58,7 @@ describe('the navigation rules', () => {
       DEVICES_ROUTE,
       KEYS_ROUTE,
       INTEGRATIONS_ROUTE,
+      SECURITY_ROUTE,
       AUDIT_ROUTE,
     ])
   })

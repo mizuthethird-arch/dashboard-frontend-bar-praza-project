@@ -34,6 +34,7 @@ describe('the settings subnav', () => {
       'Dispositivos',
       'Claves API',
       'Integraciones',
+      'Seguridad y accesos',
       'Auditoría',
     ])
   })

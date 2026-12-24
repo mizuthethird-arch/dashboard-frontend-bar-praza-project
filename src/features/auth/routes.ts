@@ -86,6 +86,23 @@ export const TAKE_ORDER_ROUTE = '/tomar-pedido'
 export const TIMECLOCK_ROUTE = '/turnos'
 export const MY_TIME_ROUTE = '/mi-jornada'
 
+// Who works each day of a week, and the tips shared among the team. Signed-in only.
+export const ROTA_ROUTE = '/turnos/cuadrante'
+export const TIPS_ROUTE = '/turnos/propinas'
+
+// The second factor and the passkeys of one's own account. Signed-in only.
+export const SECURITY_ROUTE = '/ajustes/seguridad'
+
+// What alerts the team, and the stations with their printers. Signed-in only.
+export const ALERTS_ROUTE = '/ajustes/alertas'
+export const PRINTERS_ROUTE = '/ajustes/impresoras'
+
+// The kitchen display: the lines each station has to prepare. Signed-in only.
+export const KITCHEN_ROUTE = '/cocina'
+
+// The discount codes. Signed-in only.
+export const PROMOS_ROUTE = '/crecimiento/promos'
+
 // The delivery platforms, the WhatsApp conversations and the outgoing webhooks. Signed-in only.
 export const CHANNELS_ROUTE = '/canales'
 
@@ -131,6 +148,13 @@ export const PROTECTED_ROUTES = [
   TAKE_ORDER_ROUTE,
   TIMECLOCK_ROUTE,
   MY_TIME_ROUTE,
+  ROTA_ROUTE,
+  TIPS_ROUTE,
+  SECURITY_ROUTE,
+  ALERTS_ROUTE,
+  PRINTERS_ROUTE,
+  KITCHEN_ROUTE,
+  PROMOS_ROUTE,
   CHANNELS_ROUTE,
   KEYS_ROUTE,
   INTEGRATIONS_ROUTE,

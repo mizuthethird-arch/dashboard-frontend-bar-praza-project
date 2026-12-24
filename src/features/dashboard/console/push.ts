@@ -77,9 +77,14 @@ async function browserSubscription(deps: PushDeps): Promise<PushSubscriptionJSON
   return subscription.toJSON()
 }
 
-/** Asks permission (call it straight from a tap), subscribes this tablet and registers it with notify as a staff device. */
+/** Asks permission (call it straight from a tap), and registers this device. */
 export async function enablePush(deps: PushDeps): Promise<Outcome> {
   if ((await deps.requestPermission()) !== 'granted') return { ok: false, reason: 'denied' }
+  return registerPush(deps)
+}
+
+/** Subscribes this device and registers it with notify under the role the person has now. */
+export async function registerPush(deps: PushDeps): Promise<Outcome> {
   try {
     const subscription = await browserSubscription(deps)
     const response = await deps.fetcher(SUBSCRIPTIONS, {

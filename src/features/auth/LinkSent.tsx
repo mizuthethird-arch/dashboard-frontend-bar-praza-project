@@ -14,10 +14,12 @@ export function CodeBoxes({
   onSubmit,
   pending,
   retry,
+  submitLabel = 'Iniciar sesión',
 }: {
   onSubmit: (code: string) => void
   pending: boolean
   retry: boolean
+  submitLabel?: string
 }) {
   const [digits, setDigits] = useState<string[]>(() =>
     Array.from({ length: CODE_LENGTH }, () => ''),
@@ -91,7 +93,7 @@ export function CodeBoxes({
         onClick={() => onSubmit(code)}
         className={`${PRIMARY_BUTTON} disabled:pointer-events-none disabled:opacity-40`}
       >
-        Iniciar sesión
+        {submitLabel}
       </button>
     </>
   )

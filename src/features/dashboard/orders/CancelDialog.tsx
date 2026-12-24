@@ -12,13 +12,13 @@ const REASON_MAX = 200
 export function CancelDialog({
   number,
   busy,
-  failed,
+  failure,
   onConfirm,
   onClose,
 }: {
   number: string
   busy: boolean
-  failed: boolean
+  failure: string
   onConfirm: (reason: string) => void
   onClose: () => void
 }) {
@@ -69,9 +69,9 @@ export function CancelDialog({
             className={INPUT}
           />
         </label>
-        {failed && (
+        {failure && (
           <p role="alert" className="[font:var(--text-small)] text-vino">
-            No se pudo cancelar el pedido. Inténtalo de nuevo.
+            {failure}
           </p>
         )}
         <div className="flex flex-wrap gap-3">

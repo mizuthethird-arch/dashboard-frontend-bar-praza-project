@@ -55,6 +55,13 @@ import {
   SHARED_LIST_ROUTE,
   SWITCH_ROUTE,
   TABLES_ROUTE,
+  ROTA_ROUTE,
+  TIPS_ROUTE,
+  SECURITY_ROUTE,
+  ALERTS_ROUTE,
+  PRINTERS_ROUTE,
+  KITCHEN_ROUTE,
+  PROMOS_ROUTE,
 } from '../features/auth/routes'
 import { loginEntry } from '../features/auth/session'
 import { guardRoute } from './route-guard'
@@ -88,6 +95,13 @@ import { TablesPage } from '../features/dashboard/tables/TablesPage'
 import { TakeOrderPage } from '../features/dashboard/take-order/TakeOrderPage'
 import { MyTimePage } from '../features/dashboard/timeclock/MyTimePage'
 import { TimeclockPage } from '../features/dashboard/timeclock/TimeclockPage'
+import { RotaPage } from '../features/dashboard/rota/RotaPage'
+import { TipsPage } from '../features/dashboard/tips/TipsPage'
+import { SecurityPage } from '../features/dashboard/security/SecurityPage'
+import { AlertsPage } from '../features/dashboard/alerts/AlertsPage'
+import { PrintersPage } from '../features/dashboard/hardware/PrintersPage'
+import { KitchenPage } from '../features/dashboard/kitchen/KitchenPage'
+import { PromosPage } from '../features/dashboard/growth/PromosPage'
 import { ApiKeysPage } from '../features/dashboard/channels/ApiKeysPage'
 import { ChannelsPage } from '../features/dashboard/channels/ChannelsPage'
 import { IntegrationsPage } from '../features/dashboard/channels/IntegrationsPage'
@@ -129,6 +143,13 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [TAKE_ORDER_ROUTE]: <TakeOrderPage />,
   [TIMECLOCK_ROUTE]: <TimeclockPage />,
   [MY_TIME_ROUTE]: <MyTimePage />,
+  [ROTA_ROUTE]: <RotaPage />,
+  [TIPS_ROUTE]: <TipsPage />,
+  [SECURITY_ROUTE]: <SecurityPage />,
+  [ALERTS_ROUTE]: <AlertsPage />,
+  [PRINTERS_ROUTE]: <PrintersPage />,
+  [KITCHEN_ROUTE]: <KitchenPage />,
+  [PROMOS_ROUTE]: <PromosPage />,
   [CHANNELS_ROUTE]: <ChannelsPage />,
   [KEYS_ROUTE]: <ApiKeysPage />,
   [INTEGRATIONS_ROUTE]: <IntegrationsPage />,

@@ -9,6 +9,7 @@ import { useCompactLayout } from '../use-compact'
 import { useLiveResource } from '../use-live-resource'
 import { useResource } from '../use-resource'
 import { dayOf, durationText, minutesOf, monthsBefore, thisMonth, timeOf } from './format'
+import { MyShifts } from './MyShifts'
 import { PinDialog } from './PinDialog'
 import { loadEntries, type TimeEntry } from './timeclock-api'
 
@@ -106,7 +107,12 @@ export function MyTimePage() {
         <h1 className="[font:var(--text-display-m)] uppercase xl:[font:var(--text-display-l)]">
           Mi jornada
         </h1>
-        {me.data && <MyRecord staffId={me.data.staffId} />}
+        {me.data && (
+          <>
+            <MyRecord staffId={me.data.staffId} />
+            <MyShifts />
+          </>
+        )}
       </main>
     </StaffShell>
   )

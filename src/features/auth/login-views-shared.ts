@@ -28,6 +28,8 @@ export type View =
   | 'forget'
   | 'forgot-pin'
   | 'email'
+  | 'second-factor'
+  | 'passkey'
   | 'magic'
   | 'sent'
   | 'reset'

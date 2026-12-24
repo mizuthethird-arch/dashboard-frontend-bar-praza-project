@@ -4,7 +4,7 @@ import { StaffShell } from '../StaffShell'
 import { useCompactLayout } from '../use-compact'
 import { useLiveResource } from '../use-live-resource'
 
-/** A sidebar section inside the dashboard frame: the caption, the page title and its blocks. */
+/** A sidebar section inside the dashboard frame: the tabs of its pages, the caption, the page title and its blocks. */
 export function SectionPage({
   route,
   needs,
@@ -15,7 +15,7 @@ export function SectionPage({
   children,
 }: {
   route: string
-  needs: string | readonly string[]
+  needs?: string | readonly string[]
   caption: string
   title: string
   /** The other pages of the section, over the title. */
