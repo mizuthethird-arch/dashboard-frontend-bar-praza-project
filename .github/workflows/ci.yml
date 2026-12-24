@@ -88,7 +88,7 @@ jobs:
           retention-days: 7
 
   # Pins today's sign-in behaviour against the real platform before identity moves: bp-platform
-  # starts its core profile (Caddy, the legacy API, Mailpit and this panel as a static build) with
+  # starts its core profile (Caddy, the core services, Mailpit and this panel as a static build) with
   # make up and make seed, and the specs under e2e/real drive https://bp.localhost with axe checks.
   e2e-platform:
     name: e2e-platform
@@ -136,15 +136,6 @@ jobs:
           done
         env:
           BP_READ_TOKEN: ${{ secrets.BP_READ_TOKEN }}
-
-      - name: Checkout the legacy backend at dev
-        uses: actions/checkout@v4
-        with:
-          repository: mizuthethird-arch/dasboard-backend-bar-praza-project
-          ref: dev
-          path: dasboard-backend-bar-praza-project
-          token: ${{ secrets.BACKEND_REPO_TOKEN }}
-          persist-credentials: false
 
       # Installed before the platform starts: the panel container mounts a root-owned
       # node_modules into this checkout.

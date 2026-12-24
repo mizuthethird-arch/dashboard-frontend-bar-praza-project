@@ -89,6 +89,10 @@ describe('the platform CI job', () => {
     expect(job.indexOf('pnpm install --frozen-lockfile')).toBeLessThan(job.indexOf('run: make up'))
   })
 
+  it('starts the platform without the old backend', () => {
+    expect(job).not.toMatch(/legacy|dasboard-backend/)
+  })
+
   it('serves the panel as a static build', () => {
     expect(job).toMatch(/PANEL_MODE: static/)
   })
