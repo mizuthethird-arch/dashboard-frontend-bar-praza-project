@@ -48,8 +48,8 @@ export function NewQrDialog({
           {title}
         </h2>
         <p className="[font:var(--text-body)]">
-          El código impreso actual deja de funcionar al momento. Tendrás que imprimir y pegar el
-          nuevo.
+          El código impreso actual deja de funcionar al momento. Un código perdido no se puede
+          volver a ver, así que se crea otro y se abre la impresión. Pega el nuevo en la mesa.
         </p>
         <div className="flex flex-wrap justify-end gap-3">
           <button

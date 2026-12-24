@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import type { ApiError } from '../../../shared/api/errors'
 import { TABLES_ROUTE } from '../../auth/routes'
 import { DashboardServices } from '../api/services'
@@ -19,17 +19,22 @@ const count = (total: number, one: string) => `${total} ${one}${total === 1 ? ''
 
 function dialogTitle(tables: SavedTable[]): string {
   return tables.length === 1
-    ? `¿Crear un QR nuevo para la mesa ${tables[0].label}?`
+    ? `¿Cambiar el QR de la mesa ${tables[0].label}?`
     : `¿Crear códigos nuevos para las ${tables.length} mesas?`
 }
 
-/** The zones with their tables, and the codes created since the page was opened. */
+/** The zones with their tables, and the codes created since the page was opened, printed once made. */
 function Floor({ zones }: { zones: Zone[] }) {
   const { saving, status, run, refuse } = useSave()
   const [asking, setAsking] = useState<SavedTable[]>([])
   const [codes, setCodes] = useState<TableQr[]>([])
+  const [sheetsMade, setSheetsMade] = useState(0)
   const tables = zones.flatMap((zone) => zone.tables)
   const active = tables.filter(inUse)
+
+  useEffect(() => {
+    if (sheetsMade > 0) window.print()
+  }, [sheetsMade])
 
   const createAll = async () => {
     setCodes([])
@@ -44,6 +49,7 @@ function Floor({ zones }: { zones: Zone[] }) {
         return
       }
     }
+    setSheetsMade((made) => made + 1)
   }
 
   const confirm = async () => {
@@ -81,11 +87,11 @@ function Floor({ zones }: { zones: Zone[] }) {
                 {inUse(table) ? (
                   <button
                     type="button"
-                    aria-label={`Crear QR de la mesa ${table.label}`}
+                    aria-label={`Cambiar e imprimir el QR de la mesa ${table.label}`}
                     onClick={() => setAsking([table])}
                     className={SECONDARY}
                   >
-                    Crear QR
+                    Cambiar e imprimir QR
                   </button>
                 ) : (
                   <span className="[font:var(--text-small)] text-ink-muted">Sin usar</span>
@@ -98,7 +104,7 @@ function Floor({ zones }: { zones: Zone[] }) {
       {asking.length > 0 && (
         <NewQrDialog
           title={dialogTitle(asking)}
-          confirm={asking.length === 1 ? 'Crear QR' : 'Crear códigos'}
+          confirm={asking.length === 1 ? 'Cambiar e imprimir' : 'Crear e imprimir'}
           busy={saving}
           onConfirm={() => void confirm()}
           onClose={() => setAsking([])}
