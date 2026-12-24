@@ -29,6 +29,14 @@ export type ReservationDay = {
   waiting: number
   items: Reservation[]
 }
+export type WeekItem = Pick<Reservation, 'id' | 'status' | 'name' | 'party_size' | 'starts_at'>
+export type WeekDay = {
+  date: string
+  count: number
+  pending: number
+  people: number
+  items: WeekItem[]
+}
 export type NewReservation = {
   name: string
   phone?: string
@@ -71,6 +79,16 @@ const isReservation = (row: unknown): row is Reservation =>
   texts(row, 'id', 'status', 'name', 'starts_at', 'zone', 'source', 'created_at') &&
   typeof row.party_size === 'number'
 
+const isWeekItem = (row: unknown): row is WeekItem =>
+  isRecord(row) &&
+  texts(row, 'id', 'status', 'name', 'starts_at') &&
+  typeof row.party_size === 'number'
+
+const isWeekDay = (row: unknown): row is WeekDay =>
+  hasList('items', isWeekItem)(row) &&
+  texts(row, 'date') &&
+  ['count', 'pending', 'people'].every((key) => typeof row[key] === 'number')
+
 const isEvent = (row: unknown): row is BarEvent =>
   isRecord(row) &&
   texts(row, 'id', 'title', 'category', 'starts_at') &&
@@ -89,6 +107,15 @@ export async function loadDay(date: string): Promise<ReservationDay> {
   if (!hasList('items', isReservation)(body)) throw new ApiError('contract')
   if (!TOTALS.every((key) => typeof body[key] === 'number')) throw new ApiError('contract')
   return body as ReservationDay
+}
+
+/** The seven days of the week a date is in, Monday first. */
+export async function loadWeek(date: string): Promise<WeekDay[]> {
+  const body = await callService(`/reservations/week?date=${date}`)
+  if (!hasList('days', isWeekDay)(body)) throw new ApiError('contract')
+  const days = body.days as WeekDay[]
+  if (days.length !== 7) throw new ApiError('contract')
+  return days
 }
 
 export const createReservation = (input: NewReservation, idempotencyKey: string) =>

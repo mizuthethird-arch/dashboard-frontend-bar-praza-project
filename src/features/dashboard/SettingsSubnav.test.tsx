@@ -4,7 +4,7 @@ import { cleanup, render as renderPlain, screen, within } from '@testing-library
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router'
 import { SettingsSubnav } from './SettingsSubnav'
-import { DEVICES_ROUTE, ROLES_ROUTE, TEAM_ROUTE } from '../auth/routes'
+import { DEVICES_ROUTE, FLAGS_ROUTE, ROLES_ROUTE, TEAM_ROUTE } from '../auth/routes'
 
 const render = (ui: ReactElement) => renderPlain(ui, { wrapper: MemoryRouter })
 
@@ -20,6 +20,7 @@ describe('the settings subnav', () => {
       ROLES_ROUTE,
     )
     expect(nav.getByRole('link', { name: 'Dispositivos' }).getAttribute('href')).toBe(DEVICES_ROUTE)
+    expect(nav.getByRole('link', { name: 'Funciones' }).getAttribute('href')).toBe(FLAGS_ROUTE)
   })
 
   it('lists the tabs in the order of the design', () => {
@@ -34,6 +35,7 @@ describe('the settings subnav', () => {
       'Dispositivos',
       'Claves API',
       'Integraciones',
+      'Funciones',
       'Seguridad y accesos',
       'Auditoría',
     ])

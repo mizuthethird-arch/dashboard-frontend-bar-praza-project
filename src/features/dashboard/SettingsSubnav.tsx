@@ -2,6 +2,7 @@ import {
   KEYS_ROUTE,
   AUDIT_ROUTE,
   DEVICES_ROUTE,
+  FLAGS_ROUTE,
   INTEGRATIONS_ROUTE,
   ROLES_ROUTE,
   SECURITY_ROUTE,
@@ -15,6 +16,7 @@ const LINKS = [
   { label: 'Dispositivos', href: DEVICES_ROUTE },
   { label: 'Claves API', href: KEYS_ROUTE },
   { label: 'Integraciones', href: INTEGRATIONS_ROUTE },
+  { label: 'Funciones', href: FLAGS_ROUTE },
   { label: 'Seguridad y accesos', href: SECURITY_ROUTE },
   { label: 'Auditoría', href: AUDIT_ROUTE },
 ] as const

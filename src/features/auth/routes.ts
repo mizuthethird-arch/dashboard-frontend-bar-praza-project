@@ -116,6 +116,9 @@ export const CHANNELS_ROUTE = '/canales'
 export const KEYS_ROUTE = '/ajustes/claves-api'
 export const INTEGRATIONS_ROUTE = '/ajustes/integraciones'
 
+// The features the owner turns on and off. Signed-in only.
+export const FLAGS_ROUTE = '/ajustes/funciones'
+
 // The ratings customers give after picking up. Signed-in only.
 export const REVIEWS_ROUTE = '/opiniones'
 
@@ -167,5 +170,6 @@ export const PROTECTED_ROUTES = [
   CHANNELS_ROUTE,
   KEYS_ROUTE,
   INTEGRATIONS_ROUTE,
+  FLAGS_ROUTE,
   REVIEWS_ROUTE,
 ] as const

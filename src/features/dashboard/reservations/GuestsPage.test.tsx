@@ -47,6 +47,29 @@ describe('who comes to an event', () => {
     expect(screen.getByRole('row', { name: 'Rubén 5 mié 23 dic · 11:00' })).toBeTruthy()
   })
 
+  it('links the file of the guests of the event chosen, when there are some', async () => {
+    const odd = { ...MATCH, id: 'e/4', title: 'Magosto', starts_at: '2026-12-27T20:00:00.000Z' }
+    stubPanelApi({
+      [EVENTS]: ok({ items: [MATCH, CONCERT, odd] }),
+      [guestsOf('e1')]: ok(GUESTS),
+      [guestsOf('e2')]: ok({ going: 0, items: [] }),
+      [guestsOf('e%2F4')]: ok(GUESTS),
+      [WAITLIST]: ok(NOBODY),
+    })
+    const user = openPage(<GuestsPage />)
+    await screen.findByText('Todavía no se ha apuntado nadie.')
+    expect(screen.queryByRole('link', { name: 'Descargar CSV' })).toBeNull()
+    for (const [id, encoded] of [
+      ['e1', 'e1'],
+      ['e/4', 'e%2F4'],
+    ]) {
+      await user.selectOptions(screen.getByLabelText('Evento'), id)
+      const link = await screen.findByRole('link', { name: 'Descargar CSV' })
+      expect(link.getAttribute('href')).toBe(`/api/v1/events/${encoded}/rsvps?format=csv`)
+      expect(link.hasAttribute('download')).toBe(true)
+    }
+  })
+
   it('says where to turn the sign-up on', async () => {
     stubPanelApi({ [EVENTS]: ok({ items: [] }), [WAITLIST]: ok(NOBODY) })
     openPage(<GuestsPage />)

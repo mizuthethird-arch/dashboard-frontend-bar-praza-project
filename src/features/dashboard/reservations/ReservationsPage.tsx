@@ -21,8 +21,12 @@ import {
   type ReservationDay,
 } from './reservations-api'
 import { ReservationTabs } from './ReservationTabs'
+import { WeekView } from './WeekView'
 
 const DAYS_SHOWN = 8
+const VIEWS = { list: 'Lista', week: 'Semana' } as const
+
+type View = keyof typeof VIEWS
 
 const dayOf = (event: BarEvent) => madridLocal(event.starts_at).slice(0, 10)
 
@@ -172,6 +176,24 @@ function Day({ day, onChanged }: { day: ReservationDay; onChanged: () => void })
   )
 }
 
+function ViewSwitch({ view, onChange }: { view: View; onChange: (view: View) => void }) {
+  return (
+    <div role="group" aria-label="Vista" className="flex border-2 border-ink">
+      {(['list', 'week'] as const).map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={option === view}
+          onClick={() => onChange(option)}
+          className={`min-h-11 px-4 [font:var(--text-body)] ${option === view ? 'bg-ink text-paper' : 'bg-paper text-ink'}`}
+        >
+          {VIEWS[option]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 const caption = (date: string, { data }: Resource<ReservationDay>) =>
   data ? `Reservas · ${shortDay(date)} · ${data.people} personas` : `Reservas · ${shortDay(date)}`
 
@@ -179,31 +201,48 @@ const caption = (date: string, { data }: Resource<ReservationDay>) =>
 export function ReservationsPage() {
   const [today] = useState(() => madridLocal(new Date()).slice(0, 10))
   const [date, setDate] = useState(today)
+  const [view, setView] = useState<View>('list')
   const [creating, setCreating] = useState(false)
   const resource = useResource(() => loadDay(date), date)
   return (
     <SectionPage
       route={RESERVATIONS_ROUTE}
       needs="reservations.manage"
-      caption={caption(date, resource)}
+      caption={view === 'week' ? 'Reservas · semana' : caption(date, resource)}
       title="Reservas"
       tabs={<ReservationTabs current={RESERVATIONS_ROUTE} />}
       action={
-        <button type="button" onClick={() => setCreating(true)} className={PRIMARY}>
-          Nueva reserva
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <ViewSwitch view={view} onChange={setView} />
+          <button type="button" onClick={() => setCreating(true)} className={PRIMARY}>
+            Nueva reserva
+          </button>
+        </div>
       }
     >
-      <Days today={today} date={date} onChange={setDate} />
-      <Loaded resource={resource} forbidden="No tienes permiso para ver las reservas.">
-        {(day) => <Day key={date} day={day} onChanged={resource.reload} />}
-      </Loaded>
+      {view === 'week' ? (
+        <WeekView
+          date={date}
+          onOpenDay={(day) => {
+            setDate(day)
+            setView('list')
+          }}
+        />
+      ) : (
+        <>
+          <Days today={today} date={date} onChange={setDate} />
+          <Loaded resource={resource} forbidden="No tienes permiso para ver las reservas.">
+            {(day) => <Day key={date} day={day} onChanged={resource.reload} />}
+          </Loaded>
+        </>
+      )}
       {creating && (
         <NewReservationDialog
           date={date}
           onSaved={(day) => {
             setCreating(false)
             setDate(day)
+            setView('list')
             resource.reload()
           }}
           onClose={() => setCreating(false)}

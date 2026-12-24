@@ -3,10 +3,13 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openPage } from '../../../test/content-page-harness'
 import { ok, refused, stubPanelApi } from '../../../test/panel-api'
-import { CONFIRMED, DAY, MATCH, RESERVATION } from '../../../test/reservations-api'
+import { CONFIRMED, DAY, MATCH, RESERVATION, WEEK, weekFrom } from '../../../test/reservations-api'
+import { mondayOf } from '../rota/week'
+import { loadWeek } from './reservations-api'
 import { ReservationsPage } from './ReservationsPage'
 
 const LIST = 'GET /api/v1/reservations'
+const WEEK_LIST = 'GET /api/v1/reservations/week'
 const CREATE = 'POST /api/v1/reservations/manual'
 const EVENTS = 'GET /api/v1/events'
 const PATCH_1 = 'PATCH /api/v1/reservations/r1'
@@ -26,7 +29,8 @@ afterEach(() => {
 
 function open(routes = {}) {
   const api = stubPanelApi({ [LIST]: ok(DAY), [EVENTS]: ok({ items: [MATCH] }), ...routes })
-  return { ...api, user: openPage(<ReservationsPage />) }
+  const mondays = () => api.queries(WEEK_LIST).map((query) => mondayOf(query.replace('date=', '')))
+  return { ...api, mondays, user: openPage(<ReservationsPage />) }
 }
 
 describe('the reservations of a day', () => {
@@ -132,6 +136,127 @@ describe('the reservations of a day', () => {
     openPage(<ReservationsPage />, ['orders.view'])
     expect(await screen.findByText(/acceso|permiso/i)).toBeTruthy()
     expect(sent(CREATE)).toEqual([])
+  })
+})
+
+describe('the reservations of a week', () => {
+  const pressed = (name: string) => button(name).getAttribute('aria-pressed')
+  const daySection = (name: string) => screen.findByRole('region', { name })
+
+  async function openWeek(routes = {}) {
+    const api = open({ [WEEK_LIST]: ok(WEEK), ...routes })
+    await row(/Carmen/)
+    await api.user.click(button('Semana'))
+    return api
+  }
+
+  it('starts with the list of the day', async () => {
+    const { queries } = open()
+    await row(/Carmen/)
+    expect(screen.getByRole('group', { name: 'Vista' })).toBeTruthy()
+    expect(pressed('Lista')).toBe('true')
+    expect(pressed('Semana')).toBe('false')
+    expect(queries(WEEK_LIST)).toEqual([])
+  })
+
+  it('shows the seven days with their totals and reservations', async () => {
+    const { queries } = await openWeek()
+    const thursday = await daySection('jue 24 dic')
+    expect(pressed('Lista')).toBe('false')
+    expect(pressed('Semana')).toBe('true')
+    expect(queries(WEEK_LIST)).toEqual(['date=2026-12-24'])
+    expect(screen.getByText('lun 21 dic a dom 27 dic')).toBeTruthy()
+    expect(within(thursday).getByText('3 reservas · 13 personas')).toBeTruthy()
+    expect(thursday.textContent).toMatch(
+      /13:00.*Iago.*4.*Sentados.*13:30.*Uxía.*3.*Cancelada.*14:00.*Brais.*2.*No vino.*20:30.*Peña Celeste.*8.*Pendiente.*21:00.*Carmen V\..*1.*Confirmada/,
+    )
+    expect(within(await daySection('vie 25 dic')).getByText('1 reserva · 1 persona')).toBeTruthy()
+    for (const day of ['lun 21 dic', 'mar 22 dic', 'mié 23 dic', 'sáb 26 dic', 'dom 27 dic']) {
+      expect(within(await daySection(day)).getByText('0 reservas · 0 personas')).toBeTruthy()
+    }
+    expect(screen.queryByText('Sin reservas esta semana')).toBeNull()
+  })
+
+  it('goes to the weeks before and after', async () => {
+    const { user, routes, mondays } = await openWeek()
+    await daySection('jue 24 dic')
+    routes[WEEK_LIST] = ok(weekFrom('2026-12-28'))
+    await user.click(button('Semana siguiente'))
+    expect(await screen.findByText('Sin reservas esta semana')).toBeTruthy()
+    expect(screen.getByText('lun 28 dic a dom 3 ene')).toBeTruthy()
+    routes[WEEK_LIST] = ok(WEEK)
+    await user.click(button('Semana anterior'))
+    expect(await daySection('jue 24 dic')).toBeTruthy()
+    routes[WEEK_LIST] = ok(weekFrom('2026-12-14'))
+    await user.click(button('Semana anterior'))
+    expect(await screen.findByText('Sin reservas esta semana')).toBeTruthy()
+    expect(screen.getByText('lun 14 dic a dom 20 dic')).toBeTruthy()
+    expect(mondays()).toEqual(['2026-12-21', '2026-12-28', '2026-12-21', '2026-12-14'])
+  })
+
+  it('opens the list on a day of the week', async () => {
+    const { user, queries } = await openWeek()
+    await daySection('vie 25 dic')
+    await user.click(button('Ver vie 25 dic'))
+    expect(await row(/Carmen/)).toBeTruthy()
+    expect(pressed('Lista')).toBe('true')
+    expect(pressed('vie 25 dic')).toBe('true')
+    expect(queries(LIST).at(-1)).toBe('date=2026-12-25')
+    expect(screen.queryByRole('button', { name: 'Semana siguiente' })).toBeNull()
+  })
+
+  it('opens the week of the day chosen, and goes back to the list', async () => {
+    const { user, mondays } = open({
+      [WEEK_LIST]: ok(weekFrom('2027-01-04')),
+    })
+    await row(/Carmen/)
+    fireEvent.change(screen.getByLabelText('Otro día'), { target: { value: '2027-01-10' } })
+    await user.click(button('Semana'))
+    expect(await screen.findByText('lun 4 ene a dom 10 ene')).toBeTruthy()
+    expect(mondays()).toEqual(['2027-01-04'])
+    await user.click(button('Lista'))
+    expect(await row(/Carmen/)).toBeTruthy()
+  })
+
+  it('shows that it is loading', async () => {
+    const { user } = open()
+    await row(/Carmen/)
+    vi.stubGlobal('fetch', () => new Promise(() => {}))
+    await user.click(button('Semana'))
+    expect(await screen.findByRole('status', { name: 'Cargando' })).toBeTruthy()
+  })
+
+  it('loads again after a failure', async () => {
+    const { user, routes } = await openWeek({ [WEEK_LIST]: refused(500, 'internal') })
+    const retry = await screen.findByRole('button', { name: 'Reintentar' })
+    routes[WEEK_LIST] = ok(WEEK)
+    await user.click(retry)
+    expect(await daySection('jue 24 dic')).toBeTruthy()
+  })
+
+  const [monday, ...rest] = WEEK.days
+  const broken = { id: 'r1', status: 'pending', name: 'Otero', party_size: '8', starts_at: '' }
+  it.each([
+    ['there are no days', { ...WEEK, days: undefined }],
+    ['a day is missing', { ...WEEK, days: rest }],
+    ['there is a day too many', { ...WEEK, days: [...WEEK.days, monday] }],
+    ['a total is missing', { ...WEEK, days: [{ ...monday, people: undefined }, ...rest] }],
+    ['a reservation is broken', { ...WEEK, days: [{ ...monday, items: [broken] }, ...rest] }],
+  ])('offers to load again when %s', async (_name, body) => {
+    await openWeek({ [WEEK_LIST]: ok(body) })
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy()
+    await expect(loadWeek('2026-12-24')).rejects.toMatchObject({ kind: 'contract' })
+  })
+
+  it('says when it is not allowed, with no retry', async () => {
+    await openWeek({ [WEEK_LIST]: refused(403, 'forbidden') })
+    expect(await screen.findByText('No tienes permiso para ver las reservas.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
+
+  it('goes to sign-in when the session is over', async () => {
+    await openWeek({ [WEEK_LIST]: refused(401, 'unauthorized') })
+    expect(await screen.findByText('Login page')).toBeTruthy()
   })
 })
 
