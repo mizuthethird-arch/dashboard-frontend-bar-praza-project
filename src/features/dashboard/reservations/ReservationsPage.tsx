@@ -91,7 +91,11 @@ function Rows({
           <tr key={item.id}>
             <td className={`${CELL} font-bold tabular-nums`}>{timeOf(item.starts_at)}</td>
             <td className={CELL}>
-              <button type="button" onClick={() => onOpen(item)} className="min-h-11 text-left font-bold underline">
+              <button
+                type="button"
+                onClick={() => onOpen(item)}
+                className="min-h-11 text-left font-bold underline"
+              >
                 {item.name}
               </button>
             </td>
