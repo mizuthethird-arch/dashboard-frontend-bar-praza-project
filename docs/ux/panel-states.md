@@ -247,11 +247,11 @@ Reglas: el botón de reintentar repite la misma operación con la misma clave de
 
 ## Claves API e Integraciones
 
-| Estado           | es                                                                                      | gl                                                                                    |
-| ---------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Sin claves       | Sin claves API. Crea una para que tu gestoría o una integración lea los pedidos.        | Sen claves API. Crea unha para que a túa xestoría ou unha integración lea os pedidos. |
-| Clave creada     | Es la única vez que verás este secreto. Si lo pierdes, revoca la clave y crea otra.     | É a única vez que verás este segredo. Se o perdes, revoga a clave e crea outra.       |
-| Google con fallo | Google no lo ha aceptado todavía. Se reintenta solo; si urge, cambia el horario a mano. | Google aínda non o aceptou. Reinténtase só; se corre présa, cambia o horario a man.   |
+| Estado           | es                                                                                                                | gl                                                                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Sin claves       | Sin claves API. Crea una para que tu gestoría o una integración lea los pedidos.                                  | Sen claves API. Crea unha para que a túa xestoría ou unha integración lea os pedidos.                        |
+| Clave creada     | Es la única vez que verás este secreto. Si lo pierdes, revoca la clave y crea otra.                               | É a única vez que verás este segredo. Se o perdes, revoga a clave e crea outra.                              |
+| Google con fallo | Sincronización pendiente. Google no lo ha aceptado todavía. Se reintenta solo; si urge, cambia el horario a mano. | Sincronización pendente. Google aínda non o aceptou. Reinténtase só; se corre présa, cambia o horario a man. |
 
 ## Confirmaciones
 

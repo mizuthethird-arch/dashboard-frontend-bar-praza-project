@@ -55,7 +55,7 @@ describe('IntegrationsPage', () => {
 
   it.each([
     [google('synced', '2026-12-20T10:00:00.000Z'), /mismo horario que la web\. Último envío/],
-    [google('pending'), /se envía a Google en menos de un minuto\.$/],
+    [google('pending'), /^Sincronización pendiente\. El horario se envía/],
     [google('pending', null, 'timeout'), /cambia el horario en Google a mano/],
   ])('says how the hours are in Google', async (answer, words) => {
     stubChannelsApi({ [GOOGLE]: answer })
