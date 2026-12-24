@@ -272,6 +272,18 @@ Reglas: el botón de reintentar repite la misma operación con la misma clave de
 | Vacío      | Aún no hay valoraciones. Tras recoger, el cliente recibe la pregunta «¿Qué tal todo?». | Aínda non hai valoracións. Tras recoller, o cliente recibe a pregunta «Que tal todo?». |
 | Sin acceso | No tienes permiso para ver las valoraciones.                                           | Non tes permiso para ver as valoracións.                                               |
 
+## Funciones y tareas
+
+| Estado           | es                                     | gl                                   |
+| ---------------- | -------------------------------------- | ------------------------------------ |
+| Título           | Funciones y tareas                     | Funcións e tarefas                   |
+| Sin tareas       | No hay tareas programadas.             | Non hai tarefas programadas.         |
+| Nunca se ejecutó | Sin ejecutar                           | Sen executar                         |
+| Falló            | Falló                                  | Fallou                               |
+| Cierre en marcha | El cierre ya está en marcha.           | O peche xa está en marcha.           |
+| Cierre hecho     | Cierre del {fecha} hecho.              | Peche do {fecha} feito.              |
+| Sin acceso       | No tienes permiso para ver las tareas. | Non tes permiso para ver as tarefas. |
+
 ## Claves API e Integraciones
 
 | Estado           | es                                                                                                                | gl                                                                                                           |

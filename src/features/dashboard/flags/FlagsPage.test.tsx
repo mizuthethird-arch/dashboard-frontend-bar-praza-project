@@ -7,9 +7,11 @@ import { loadFlags } from './flags-api'
 import { FlagsPage } from './FlagsPage'
 
 const LIST = 'GET /api/v1/feature-flags'
+const JOBS = 'GET /api/v1/jobs'
 const PATCH_SMS = 'PATCH /api/v1/feature-flags/channels.sms'
 const SMS = { key: 'channels.sms', enabled: false }
 const MARGINS = { key: 'procurement.margins', enabled: true }
+const DAY = { name: 'close-business-day', runs_at: '06:00', status: null, last_run_at: null }
 const SAVED = 'Guardado. Puede tardar un minuto en notarse.'
 const TITLES = [
   ['intel.forecast', 'Previsión de demanda'],
@@ -35,7 +37,11 @@ afterEach(() => {
 })
 
 function open(routes = {}) {
-  const api = stubPanelApi({ [LIST]: ok({ items: [SMS, MARGINS] }), ...routes })
+  const api = stubPanelApi({
+    [LIST]: ok({ items: [SMS, MARGINS] }),
+    [JOBS]: ok({ items: [DAY] }),
+    ...routes,
+  })
   return { ...api, user: openPage(<FlagsPage />) }
 }
 
@@ -58,15 +64,15 @@ describe('the list of features', () => {
     open()
     expect(await isOn('SMS')).toBe(false)
     expect(await isOn('Márgenes')).toBe(true)
-    expect(screen.getByRole('heading', { level: 1, name: 'Funciones' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Funciones y tareas' })).toBeTruthy()
     expect(screen.getByText('Ajustes · activar funciones por fases')).toBeTruthy()
     expect(screen.getByText('Clave: channels.sms')).toBeTruthy()
     expect(screen.getByText('Clave: procurement.margins')).toBeTruthy()
     expect(screen.getAllByText('Activado')).toHaveLength(1)
     expect(screen.getAllByText('Desactivado')).toHaveLength(1)
-    expect(screen.getByRole('link', { name: 'Funciones' }).getAttribute('aria-current')).toBe(
-      'page',
-    )
+    expect(
+      screen.getByRole('link', { name: 'Funciones y tareas' }).getAttribute('aria-current'),
+    ).toBe('page')
   })
 
   it('names every feature in Spanish, and an unknown one by its key', async () => {
@@ -119,6 +125,35 @@ describe('the list of features', () => {
   it('goes to sign-in when the session is over', async () => {
     open({ [LIST]: refused(401, 'unauthorized') })
     expect(await screen.findByText('Login page')).toBeTruthy()
+  })
+})
+
+describe('the features and the tasks, side by side', () => {
+  it('shows both', async () => {
+    open()
+    expect(await flag('SMS')).toBeTruthy()
+    expect(await screen.findByText('Cierre del día')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Tareas programadas' })).toBeTruthy()
+  })
+
+  it.each([
+    ['fail', refused(500, 'internal')],
+    ['are not allowed', refused(403, 'forbidden')],
+  ])('keeps the features working when the tasks %s', async (_name, answer) => {
+    const { user } = open({ [JOBS]: answer, [PATCH_SMS]: ok({ ...SMS, enabled: true }) })
+    await user.click(await flag('SMS'))
+    expect(await screen.findByText(SAVED)).toBeTruthy()
+    expect(await isOn('SMS')).toBe(true)
+    expect(screen.queryByText('Cierre del día')).toBeNull()
+  })
+
+  it.each([
+    ['fail', refused(500, 'internal')],
+    ['are not allowed', refused(403, 'forbidden')],
+  ])('keeps the tasks when the features %s', async (_name, answer) => {
+    open({ [LIST]: answer })
+    expect(await screen.findByText('Cierre del día')).toBeTruthy()
+    expect(screen.queryByRole('switch')).toBeNull()
   })
 })
 

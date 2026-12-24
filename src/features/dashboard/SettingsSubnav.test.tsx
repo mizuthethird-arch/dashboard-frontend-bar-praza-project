@@ -20,7 +20,9 @@ describe('the settings subnav', () => {
       ROLES_ROUTE,
     )
     expect(nav.getByRole('link', { name: 'Dispositivos' }).getAttribute('href')).toBe(DEVICES_ROUTE)
-    expect(nav.getByRole('link', { name: 'Funciones' }).getAttribute('href')).toBe(FLAGS_ROUTE)
+    expect(nav.getByRole('link', { name: 'Funciones y tareas' }).getAttribute('href')).toBe(
+      FLAGS_ROUTE,
+    )
   })
 
   it('lists the tabs in the order of the design', () => {
@@ -35,7 +37,7 @@ describe('the settings subnav', () => {
       'Dispositivos',
       'Claves API',
       'Integraciones',
-      'Funciones',
+      'Funciones y tareas',
       'Seguridad y accesos',
       'Auditoría',
     ])
