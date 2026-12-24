@@ -139,16 +139,25 @@ export function ConsolePage() {
   const [now, setNow] = useState(() => new Date())
   const [chime] = useState(createChime)
   const wasOffline = useRef(false)
+  const moving = useRef(new Set<string>())
 
   const reloadAll = () => {
     board.reload()
     tickets.reload()
   }
 
+  const loadPause = useEffectEvent(() => {
+    api.venueStatus().then(
+      (status) => setPause({ paused: status.paused, until: status.pause?.until ?? null }),
+      () => {},
+    )
+  })
+
   const offline = useOfflineMoves(online, reloadAll)
 
   const onEvent = useEffectEvent((event: StreamEvent) => {
     if (RELOAD_ON.includes(event.type)) reloadAll()
+    if (event.type === 'resync') loadPause()
     if (event.type === 'order.items_sent' && sounds('order.created')) chime.play()
     if (event.type === 'order.created' && sounds('order.created') && soundCue(event.data))
       chime.play()
@@ -179,7 +188,10 @@ export function ConsolePage() {
 
   const onStatus = useEffectEvent((isOnline: boolean) => {
     setOfflineSince((since) => (isOnline ? null : (since ?? new Date())))
-    if (isOnline && wasOffline.current) reloadAll()
+    if (isOnline && wasOffline.current) {
+      reloadAll()
+      loadPause()
+    }
     wasOffline.current = !isOnline
   })
 
@@ -202,18 +214,9 @@ export function ConsolePage() {
 
   useEffect(() => {
     if (!canView) return
-    let live = true
-    api.venueStatus().then(
-      (status) => {
-        if (live) setPause({ paused: status.paused, until: status.pause?.until ?? null })
-      },
-      () => {},
-    )
+    loadPause()
     const minutes = setInterval(reloadEveryMinute, MINUTE_MS)
-    return () => {
-      live = false
-      clearInterval(minutes)
-    }
+    return () => clearInterval(minutes)
   }, [canView, api])
 
   useEffect(() => {
@@ -221,7 +224,15 @@ export function ConsolePage() {
     return () => clearInterval(clock)
   }, [])
 
+  /** Moves an order once: a tap on an order whose last move has no answer yet does nothing. */
   async function move(card: ConsoleCard) {
+    if (moving.current.has(card.id)) return
+    moving.current.add(card.id)
+    await sendMove(card)
+    moving.current.delete(card.id)
+  }
+
+  async function sendMove(card: ConsoleCard) {
     const before = board.data
     if (!before) return
     const { to } = nextMove(card.status)
