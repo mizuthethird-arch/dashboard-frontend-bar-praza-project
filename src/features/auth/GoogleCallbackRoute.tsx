@@ -14,7 +14,7 @@ import { googleSettings } from './google-config'
 import { goToGoogle } from './google-sign-in'
 import { GoogleCancelled, GoogleFailed, GoogleNoAccess, GoogleReturning } from './GoogleScreens'
 import { homeFor } from './magic-route'
-import { LOGIN_ROUTE } from './routes'
+import { LOGIN_ROUTE, SECOND_FACTOR_ROUTE } from './routes'
 import { goSignedIn } from './sign-in-transition'
 
 const FAILURE_COPY: Record<
@@ -48,6 +48,9 @@ export function GoogleCallbackRoute() {
     started.current = true
     const settle = (outcome: GoogleOutcome) => {
       if (!outcome.ok) {
+        if (outcome.kind === 'second-factor') {
+          return navigate(SECOND_FACTOR_ROUTE, { replace: true })
+        }
         setFailure(outcome.kind)
         return
       }

@@ -8,7 +8,7 @@ import { REVOKED_NOTICE } from './PinScreen'
 import { googleSettings } from './google-config'
 import { goToGoogle } from './google-sign-in'
 import { NO_ACCESS_MESSAGE } from './magic-link'
-import { DASHBOARD_ROUTE } from './routes'
+import { DASHBOARD_ROUTE, SECOND_FACTOR_ROUTE } from './routes'
 import type { loginEntry } from './session'
 import { useSignInElsewhere } from './useSignInElsewhere'
 
@@ -55,6 +55,7 @@ export function LoginRoute() {
         announceAuthEvent('login')
         goTo(home)
       }}
+      onSecondStep={(home) => navigate(SECOND_FACTOR_ROUTE, { replace: true, state: { home } })}
       notice={
         arrival.noAccess
           ? NO_ACCESS_MESSAGE

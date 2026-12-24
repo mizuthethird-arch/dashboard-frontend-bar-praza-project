@@ -1,23 +1,21 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { canUsePasskeys } from '../../auth/passkey'
 import { whenText } from '../bar/audit-format'
 import { Block } from '../blocks'
-import { INPUT, LABEL, PRIMARY, SECONDARY, useSave } from '../hours/parts'
+import { PRIMARY, SECONDARY, useSave } from '../hours/parts'
 import { CELL, Table } from '../Table'
 import { TeamDialog } from '../team/TeamDialog'
+import { PasskeyForm } from './PasskeyForm'
+import { RecoveryCodes } from './RecoveryCodes'
 import { addPasskey, removePasskey, type Passkey } from './security-api'
 
-function AddDialog({ onAdded, onClose }: { onAdded: () => void; onClose: () => void }) {
-  const [label, setLabel] = useState('')
-  const { saving, status, run, refuse } = useSave()
-  const add = (event: FormEvent) => {
-    event.preventDefault()
-    if (!label.trim()) return refuse('Escribe un nombre para reconocer la llave.')
-    void run(async () => {
-      await addPasskey(label.trim())
-      onAdded()
-    })
-  }
+function AddDialog({
+  onAdded,
+  onClose,
+}: {
+  onAdded: (codes: string[]) => void
+  onClose: () => void
+}) {
   return (
     <TeamDialog label="Añadir llave de acceso" onClose={onClose}>
       <h2 className="[font:var(--text-heading)]">Añadir llave de acceso</h2>
@@ -25,28 +23,10 @@ function AddDialog({ onAdded, onClose }: { onAdded: () => void; onClose: () => v
         La próxima vez entrarás sin contraseña en este dispositivo. Tu huella no sale nunca del
         móvil.
       </p>
-      <form onSubmit={add} noValidate className="flex flex-col gap-4">
-        <label className={LABEL}>
-          Nombre de la llave
-          <input
-            value={label}
-            maxLength={60}
-            placeholder="Mi móvil"
-            onChange={(event) => setLabel(event.target.value)}
-            className={INPUT}
-          />
-        </label>
-        {saving && <p role="status">Sigue las instrucciones de tu navegador…</p>}
-        {status}
-        <div className="flex flex-wrap justify-end gap-3">
-          <button type="button" onClick={onClose} className={SECONDARY}>
-            Cancelar
-          </button>
-          <button type="submit" disabled={saving} className={PRIMARY}>
-            Crear llave
-          </button>
-        </div>
-      </form>
+      <PasskeyForm
+        onCreate={async (label) => onAdded(await addPasskey(label))}
+        onCancel={onClose}
+      />
     </TeamDialog>
   )
 }
@@ -60,6 +40,7 @@ export function PasskeysCard({
   onChanged: () => void
 }) {
   const [adding, setAdding] = useState(false)
+  const [codes, setCodes] = useState<string[]>([])
   const [removing, setRemoving] = useState<Passkey | null>(null)
   const { saving, status, run } = useSave()
 
@@ -107,11 +88,21 @@ export function PasskeysCard({
       )}
       {adding && (
         <AddDialog
-          onAdded={() => {
+          onAdded={(next) => {
             setAdding(false)
-            onChanged()
+            if (next.length > 0) setCodes(next)
+            else onChanged()
           }}
           onClose={() => setAdding(false)}
+        />
+      )}
+      {codes.length > 0 && (
+        <RecoveryCodes
+          codes={codes}
+          onSaved={() => {
+            setCodes([])
+            onChanged()
+          }}
         />
       )}
       {removing && (

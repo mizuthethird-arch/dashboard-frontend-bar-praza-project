@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { SecondFactor } from './api'
-import { PRIMARY_BUTTON, TEXT_ACTION } from './controls'
+import { PRIMARY_BUTTON, QUIET_BUTTON, TEXT_ACTION } from './controls'
 import { CodeBoxes } from './LinkSent'
 import { FIELD, type HeadingRef } from './login-views-shared'
 import { ArrowLeftIcon } from './LoginIcons'
@@ -15,12 +15,17 @@ export function SecondFactorView({
   pending,
   onSubmit,
   onBack,
+  hasApp = true,
+  onPasskey,
 }: {
   headingRef: HeadingRef
   retry: boolean
   pending: boolean
   onSubmit: (factor: SecondFactor) => void
   onBack: () => void
+  hasApp?: boolean
+  /** Given when the account has a passkey. */
+  onPasskey?: () => void
 }) {
   const [recovering, setRecovering] = useState(false)
   const [recoveryCode, setRecoveryCode] = useState('')
@@ -48,7 +53,9 @@ export function SecondFactorView({
         <p className="[font:var(--text-body)] text-ink-muted">
           {recovering
             ? 'Escribe uno de los 10 códigos que guardaste. Cada código sirve una sola vez.'
-            : 'Abre tu app de autenticación y escribe el código de 6 dígitos de Bar Praza.'}
+            : hasApp
+              ? 'Abre tu app de autenticación y escribe el código de 6 dígitos de Bar Praza.'
+              : 'Confirma con la huella, la cara o el PIN de este dispositivo.'}
         </p>
       </div>
       {recovering ? (
@@ -77,19 +84,37 @@ export function SecondFactorView({
           </p>
         </form>
       ) : (
-        <CodeBoxes
-          onSubmit={(code) => onSubmit({ code })}
-          pending={pending}
-          retry={retry}
-          submitLabel="Verificar"
-        />
+        <>
+          {hasApp && (
+            <CodeBoxes
+              onSubmit={(code) => onSubmit({ code })}
+              pending={pending}
+              retry={retry}
+              submitLabel="Verificar"
+            />
+          )}
+          {onPasskey && (
+            <button
+              type="button"
+              onClick={onPasskey}
+              disabled={pending}
+              className={hasApp ? QUIET_BUTTON : PRIMARY_BUTTON}
+            >
+              Usar llave de acceso
+            </button>
+          )}
+        </>
       )}
       <button
         type="button"
         onClick={() => setRecovering(!recovering)}
         className={`${TEXT_ACTION} self-center text-naranja-text underline`}
       >
-        {recovering ? 'Usar el código de la app' : 'Usar un código de recuperación'}
+        {!recovering
+          ? 'Usar un código de recuperación'
+          : hasApp
+            ? 'Usar el código de la app'
+            : 'Volver a la llave de acceso'}
       </button>
     </>
   )

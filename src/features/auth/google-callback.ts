@@ -1,5 +1,5 @@
 import { API_BASE, attempt } from '../../shared/api/http'
-import { toSession, type StaffSession } from './api'
+import { asksSecondStep, toSession, type StaffSession } from './api'
 import { isRecord } from './device'
 import { GOOGLE_ATTEMPT_KEY, type GoogleAttempt } from './google-sign-in'
 
@@ -16,7 +16,8 @@ export type CallbackParams = {
 }
 
 export type GoogleFailure = 'cancelled' | 'failed' | 'no-access' | 'rate-limited' | 'unavailable'
-export type GoogleOutcome = { ok: true; session: StaffSession } | { ok: false; kind: GoogleFailure }
+export type GoogleOutcome =
+  { ok: true; session: StaffSession } | { ok: false; kind: GoogleFailure | 'second-factor' }
 
 /** The code and state the provider sent back. They leave the address before anything else runs. */
 export function takeCallbackParams(): CallbackParams {
@@ -71,7 +72,9 @@ async function answerOf(response: Response): Promise<GoogleOutcome> {
     const session = toSession(await response.json().catch(() => undefined))
     return session ? { ok: true, session } : { ok: false, kind: 'unavailable' }
   }
-  if (response.status === 403) return { ok: false, kind: 'no-access' }
+  if (response.status === 403) {
+    return { ok: false, kind: (await asksSecondStep(response)) ? 'second-factor' : 'no-access' }
+  }
   if (response.status === 429) return { ok: false, kind: 'rate-limited' }
   if (response.status === 404 || response.status >= 500) return { ok: false, kind: 'unavailable' }
   return { ok: false, kind: 'failed' }

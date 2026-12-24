@@ -2,7 +2,7 @@
 // on POST, the CSRF header. The link's token and the typed code are never stored: they live in
 // the request body and in the page's memory until the answer comes back.
 import { attempt, errorDetail } from '../../shared/api/http'
-import { UNAVAILABLE_MESSAGE, toSession, type StaffSession } from './api'
+import { UNAVAILABLE_MESSAGE, asksSecondStep, toSession, type StaffSession } from './api'
 
 export const MAGIC_LINK_REQUEST = '/magic-link'
 export const MAGIC_LINK_VERIFY = '/magic-link/verify'
@@ -28,7 +28,7 @@ export type MagicRequestOutcome = { ok: true } | { ok: false; kind: RequestKind 
 
 // A link: a refused token is invalid or expired; a code: a wrong one counts attempts down.
 export type LinkVerifyKind =
-  'invalid' | 'expired' | 'no-access' | 'rate-limited' | 'server' | 'network'
+  'invalid' | 'expired' | 'no-access' | 'second-factor' | 'rate-limited' | 'server' | 'network'
 export type MagicVerifyOutcome =
   { ok: true; session: StaffSession } | { ok: false; kind: LinkVerifyKind }
 
@@ -64,6 +64,11 @@ async function sessionFrom(response: Response): Promise<StaffSession | undefined
   }
 }
 
+async function forbidden(response: Response) {
+  const kind = (await asksSecondStep(response)) ? 'second-factor' : 'no-access'
+  return { ok: false, kind } as const
+}
+
 // Exchanges a link's token for the session.
 export async function verifyMagicLink(token: string): Promise<MagicVerifyOutcome> {
   const response = await attempt(MAGIC_LINK_VERIFY, {
@@ -74,7 +79,7 @@ export async function verifyMagicLink(token: string): Promise<MagicVerifyOutcome
   if (response === 'network' || response === 'timeout') return { ok: false, kind: 'network' }
   if (response.status === 400) return { ok: false, kind: 'invalid' }
   if (response.status === 410) return { ok: false, kind: 'expired' }
-  if (response.status === 403) return { ok: false, kind: 'no-access' }
+  if (response.status === 403) return forbidden(response)
   if (response.status === 429) return { ok: false, kind: 'rate-limited' }
   if (response.status !== 200) return { ok: false, kind: 'server' }
   const session = await sessionFrom(response)
@@ -96,7 +101,7 @@ export async function verifyMagicCode(email: string, code: string): Promise<Magi
     return { ok: false, kind: 'invalid-code', attemptsLeft }
   }
   if (response.status === 410) return { ok: false, kind: 'expired' }
-  if (response.status === 403) return { ok: false, kind: 'no-access' }
+  if (response.status === 403) return forbidden(response)
   if (response.status === 429) return { ok: false, kind: 'rate-limited' }
   if (response.status !== 200) return { ok: false, kind: 'server' }
   const session = await sessionFrom(response)

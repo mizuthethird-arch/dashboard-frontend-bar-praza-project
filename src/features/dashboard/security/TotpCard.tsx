@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Block } from '../blocks'
 import { INPUT, LABEL, PRIMARY, SECONDARY, useSave } from '../hours/parts'
-import { QrCode } from '../QrCode'
 import { TeamDialog } from '../team/TeamDialog'
 import { RecoveryCodes } from './RecoveryCodes'
 import {
@@ -13,73 +12,10 @@ import {
   type Factor,
   type Protection,
 } from './security-api'
+import { TotpSetup } from './TotpSetup'
 
 const CODE = /^\d{6}$/
 const RECOVERY_MIN = 9
-const NEEDS_CODE = 'Escribe las 6 cifras del código.'
-
-const inFours = (secret: string) => secret.replace(/(.{4})(?=.)/g, '$1 ')
-
-function Enrol({
-  enrolment,
-  onCodes,
-}: {
-  enrolment: Enrolment
-  onCodes: (codes: string[]) => void
-}) {
-  const [code, setCode] = useState('')
-  const { saving, status, run, refuse } = useSave()
-  const copying = useSave()
-
-  const confirm = (event: FormEvent) => {
-    event.preventDefault()
-    if (!CODE.test(code.trim())) return refuse(NEEDS_CODE)
-    void run(async () => onCodes(await confirmTotp(code.trim())))
-  }
-
-  return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <section className="flex flex-col gap-3">
-        <h3 className="[font:var(--text-subheading)]">Paso 1 · Escanea el código</h3>
-        <p>Con Google Authenticator, 1Password o similar.</p>
-        <QrCode url={enrolment.otpauth_url} label="Código QR para tu app de autenticación" />
-        <p className="[font:var(--text-small)]">¿No puedes escanear? Escribe esta clave:</p>
-        <code className="[overflow-wrap:anywhere]">{inFours(enrolment.secret)}</code>
-        <button
-          type="button"
-          onClick={() =>
-            void copying.run(
-              () => navigator.clipboard.writeText(enrolment.secret),
-              'Clave copiada.',
-            )
-          }
-          className={`${SECONDARY} self-start`}
-        >
-          Copiar clave
-        </button>
-        {copying.status}
-      </section>
-      <form onSubmit={confirm} noValidate className="flex flex-col gap-3">
-        <h3 className="[font:var(--text-subheading)]">Paso 2 · Escribe el código de la app</h3>
-        <label className={LABEL}>
-          Código de 6 cifras
-          <input
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-            className={INPUT}
-          />
-        </label>
-        {status}
-        <button type="submit" disabled={saving} className={`${PRIMARY} self-start`}>
-          Activar verificación
-        </button>
-      </form>
-    </div>
-  )
-}
 
 /** Asks for a code of the app, or a recovery code when the phone is lost, before a change. */
 function FactorDialog({
@@ -165,7 +101,9 @@ export function TotpCard({
       {codes ? (
         <RecoveryCodes codes={codes} onSaved={finish} />
       ) : enrolment ? (
-        <Enrol enrolment={enrolment} onCodes={showCodes} />
+        <div className="grid gap-6 lg:grid-cols-2">
+          <TotpSetup enrolment={enrolment} onConfirm={confirmTotp} onCodes={showCodes} />
+        </div>
       ) : protection.totp_enabled ? (
         <>
           <p>Te pedimos un código de la app al entrar con contraseña.</p>

@@ -30,6 +30,8 @@ export type LoginOptions = {
     factor?: SecondFactor,
   ) => Promise<AuthOutcome>
   onSignedIn?: (home?: string) => void
+  // An owner still owes the second step, which has its own page.
+  onSecondStep?: (home?: string) => void
   // Starts the Google sign-in. False when it cannot start, which shows the failure message.
   googleSignIn?: () => Promise<boolean>
   // Where the page opens when it has no remembered device to offer: the email form, or the reset request.
@@ -45,6 +47,7 @@ export type LoginOptions = {
 export function useLoginMachine({
   authenticate,
   onSignedIn,
+  onSecondStep,
   googleSignIn,
   notice,
   pinDevice,
@@ -153,6 +156,9 @@ export function useLoginMachine({
           ? 'Código incorrecto. Te queda 1 intento.'
           : `Código incorrecto. Te quedan ${left} intentos.`,
       )
+    }
+    if (outcome.kind === 'second-factor') {
+      return onSecondStep?.(pinIntent.current ? PIN_NEW_ROUTE : homeFor())
     }
     if (outcome.kind === 'expired') return setCodeState('expired')
     if (outcome.kind === 'no-access') return setCodeState('no-access')
@@ -264,6 +270,9 @@ export function useLoginMachine({
     if (outcome.ok) {
       setToast(null)
       changeView('lock')
+    } else if (outcome.secondStep) {
+      onSecondStep?.()
+      return { ok: true }
     } else if (outcome.needsSecondFactor) {
       credentials.current = { email, password, rememberDevice }
       setToast(null)
@@ -290,6 +299,7 @@ export function useLoginMachine({
       setToast(null)
       return changeView('lock')
     }
+    if (outcome.secondStep) return onSecondStep?.()
     setFactorKey((key) => key + 1)
     showToast(outcome.message)
   }
