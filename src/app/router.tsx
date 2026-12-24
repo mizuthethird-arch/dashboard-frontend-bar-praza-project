@@ -6,6 +6,7 @@ import { InviteRoute } from '../features/auth/InviteRoute'
 import { PairRoute } from '../features/auth/PairRoute'
 import { DisplayPage } from '../features/display/DisplayPage'
 import { SharedListPage } from '../features/shared-list/SharedListPage'
+import { SecondFactorRoute } from '../features/auth/SecondFactorRoute'
 import { GoogleCallbackRoute } from '../features/auth/GoogleCallbackRoute'
 import { googleCallbackLoader } from '../features/auth/google-callback'
 import { magicLinkLoader } from '../features/auth/magic-route'
@@ -59,6 +60,7 @@ import {
   GUESTS_ROUTE,
   ROTA_ROUTE,
   TIPS_ROUTE,
+  SECOND_FACTOR_ROUTE,
   SECURITY_ROUTE,
   ALERTS_ROUTE,
   PRINTERS_ROUTE,
@@ -197,6 +199,7 @@ export const routes: RouteObject[] = [
     HydrateFallback: () => null,
   },
   // Google sends the visitor back here. The loader takes the code and state out of the address.
+  { path: SECOND_FACTOR_ROUTE, element: <SecondFactorRoute /> },
   {
     path: GOOGLE_CALLBACK_ROUTE,
     element: <GoogleCallbackRoute />,

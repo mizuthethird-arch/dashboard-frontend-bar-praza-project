@@ -1,4 +1,5 @@
 import { ApiError } from '../../../shared/api/errors'
+import { AUTH_PATH } from '../../../shared/api/http'
 import { isRecord } from '../../auth/device'
 import { ask, bodyOf, explain } from '../api/ask'
 import { texts } from '../hours/hours-api'
@@ -20,6 +21,8 @@ export type Enrolment = { secret: string; otpauth_url: string }
 
 const MFA = '/api/v1/me/mfa'
 const PASSKEYS = '/api/v1/me/passkeys'
+/** The same set-up during the sign-in of an owner, before there is a session. */
+const SIGN_IN = `${AUTH_PATH}/second-factor`
 const REFUSALS = {
   invalid_code: 'El código no es válido. Comprueba la hora de tu móvil.',
   pin_session_not_allowed: 'Has entrado con PIN. Entra con tu correo para cambiar la seguridad.',
@@ -27,6 +30,8 @@ const REFUSALS = {
   not_enrolled: 'Empieza otra vez: el código QR ya no sirve.',
   invalid_passkey: 'No pudimos guardar esta llave. Inténtalo de nuevo.',
   passkey_taken: 'Esta llave ya está guardada.',
+  last_factor:
+    'Tu cuenta necesita un segundo paso. Añade otro antes de quitar el último que te queda.',
   not_found: 'Esa llave ya no existe. Vuelve a cargar la página.',
 }
 
@@ -72,6 +77,11 @@ export const startTotp = () => change(`${MFA}/totp`, isEnrolment)
 export const confirmTotp = async (code: string) =>
   (await change(`${MFA}/totp/confirm`, isCodes, { code })).recovery_codes
 
+export const startTotpAtSignIn = () => change(`${SIGN_IN}/totp`, isEnrolment)
+
+export const confirmTotpAtSignIn = async (code: string) =>
+  (await change(`${SIGN_IN}/totp/confirm`, isCodes, { code })).recovery_codes
+
 export const disableTotp = (factor: Factor) => change(`${MFA}/totp/disable`, isEmpty, factor)
 
 /** Ten new recovery codes. The old ones stop working. */
@@ -81,9 +91,9 @@ export const renewCodes = async (factor: Factor) =>
 export const removePasskey = (id: string) =>
   change(`${PASSKEYS}/${encodeURIComponent(id)}`, isEmpty, undefined, 'DELETE')
 
-/** Asks this device for a new passkey and saves it under a name. */
-export async function addPasskey(label: string): Promise<void> {
-  const options = await change(`${PASSKEYS}/options`, isRecord)
+/** Asks this device for a new passkey. */
+async function createPasskey(path: string): Promise<object> {
+  const options = await change(`${path}/options`, isRecord)
   const credential = await navigator.credentials
     .create({
       publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(
@@ -99,8 +109,17 @@ export async function addPasskey(label: string): Promise<void> {
       )
     })
   if (!credential) throw new ApiError('contract')
-  await change(PASSKEYS, isPasskey, {
-    label,
-    response: (credential as PublicKeyCredential).toJSON(),
-  })
+  return (credential as PublicKeyCredential).toJSON()
+}
+
+/** Saves a new passkey of this device. The first factor of an account brings its recovery codes. */
+export async function addPasskey(label: string): Promise<string[]> {
+  const response = await createPasskey(PASSKEYS)
+  const saved = await change(PASSKEYS, isPasskey, { label, response })
+  return isCodes(saved) ? saved.recovery_codes : []
+}
+
+export async function addPasskeyAtSignIn(label: string): Promise<string[]> {
+  const response = await createPasskey(`${SIGN_IN}/passkey`)
+  return (await change(`${SIGN_IN}/passkey`, isCodes, { label, response })).recovery_codes
 }

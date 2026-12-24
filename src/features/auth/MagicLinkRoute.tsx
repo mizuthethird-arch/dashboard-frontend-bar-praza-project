@@ -14,7 +14,7 @@ import {
   type MagicVerifyOutcome,
 } from './magic-link'
 import { readSession } from './session'
-import { LOGIN_ROUTE } from './routes'
+import { LOGIN_ROUTE, SECOND_FACTOR_ROUTE } from './routes'
 
 const IOS_BROWSER_MESSAGE =
   'Sesión iniciada en el navegador. Si usas la app instalada, introduce el código del email.'
@@ -64,6 +64,9 @@ export function MagicLinkRoute() {
           const session = await readSession()
           if (session) return goHome()
           return setShown('unavailable')
+        }
+        if (outcome.kind === 'second-factor') {
+          return navigate(SECOND_FACTOR_ROUTE, { replace: true })
         }
         if (outcome.kind === 'invalid') return setShown('invalid')
         if (outcome.kind === 'expired') return setShown('expired')

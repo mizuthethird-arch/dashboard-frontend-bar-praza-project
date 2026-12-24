@@ -25,6 +25,9 @@ export const RESET_ROUTE = '/auth/reset'
 // The address a staff invitation link opens: the token is in its fragment, as for a reset link.
 export const INVITE_ROUTE = '/auth/invite'
 
+// The second step of an owner's sign-in, after the password, a mail link or Google. Public: not signed in yet.
+export const SECOND_FACTOR_ROUTE = '/auth/second-factor'
+
 // The address Google sends the visitor back to, with the code and state in its query. Public: not signed in yet.
 export const GOOGLE_CALLBACK_ROUTE = '/auth/google/callback'
 

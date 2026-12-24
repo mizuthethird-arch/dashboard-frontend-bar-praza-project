@@ -1,13 +1,7 @@
 import { PRIMARY_BUTTON, QUIET_BUTTON, TEXT_ACTION } from './controls'
 import type { HeadingRef } from './login-views-shared'
 import { ArrowLeftIcon } from './LoginIcons'
-import type { PasskeyState } from './passkey'
-
-const FAILURES: Record<Exclude<PasskeyState, 'waiting'>, string> = {
-  cancelled: 'Has cancelado o el tiempo se ha agotado.',
-  refused: 'Esta llave no abre ninguna cuenta del equipo. Entra con tu correo.',
-  unavailable: 'No pudimos conectar con el servidor. Inténtalo de nuevo en unos minutos.',
-}
+import { PASSKEY_FAILURES, type PasskeyState } from './passkey'
 
 /** The sign-in with a passkey: it waits for the device, or says why it did not end and what to do next. */
 export function PasskeyView({
@@ -41,7 +35,7 @@ export function PasskeyView({
         <p role="status" className="[font:var(--text-body)] text-ink-muted">
           {waiting
             ? 'Confirma con la huella, la cara o el PIN de este dispositivo. Esperando a tu dispositivo…'
-            : FAILURES[state]}
+            : PASSKEY_FAILURES[state]}
         </p>
       </div>
       {!waiting && (

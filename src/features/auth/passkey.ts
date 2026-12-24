@@ -4,6 +4,12 @@ const PASSKEY_PATH = `${API_BASE}/auth/passkey`
 
 export type PasskeyState = 'waiting' | 'cancelled' | 'refused' | 'unavailable'
 
+export const PASSKEY_FAILURES: Record<Exclude<PasskeyState, 'waiting'>, string> = {
+  cancelled: 'Has cancelado o el tiempo se ha agotado.',
+  refused: 'Esta llave no abre ninguna cuenta del equipo. Entra con tu correo.',
+  unavailable: 'No pudimos conectar con el servidor. Inténtalo de nuevo en unos minutos.',
+}
+
 /** Whether this browser can create and use passkeys. */
 export const canUsePasskeys = () =>
   typeof window.PublicKeyCredential?.parseRequestOptionsFromJSON === 'function'

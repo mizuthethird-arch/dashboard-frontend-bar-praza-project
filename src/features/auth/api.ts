@@ -18,17 +18,27 @@ export const REJECTED_MESSAGE = 'No pudimos iniciar sesión. Revisa tus datos e 
 export const UNAVAILABLE_MESSAGE =
   'No pudimos conectar con el servidor. Inténtalo de nuevo en unos minutos.'
 
+const SECOND_STEP_CODE = 'second_factor_required'
+
 // invalidInput: the refusal is about what the visitor typed, so the fields are outlined.
 // needsSecondFactor: the password is right and the account asks for a code too.
+// secondStep: an owner goes on to the page of the second step.
 type Refusal = {
   ok: false
   message: string
   invalidInput?: boolean
   needsSecondFactor?: boolean
+  secondStep?: boolean
 }
 export type SecondFactor = { code: string } | { recovery_code: string }
 export type AuthOutcome = { ok: true } | Refusal
 export type LoginResult = { ok: true; session: StaffSession } | Refusal
+
+/** Whether a refusal sends an owner to the second step. */
+export async function asksSecondStep(response: Response): Promise<boolean> {
+  const answer: unknown = await response.json().catch(() => undefined)
+  return errorDetail(answer, 'code') === SECOND_STEP_CODE
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -54,6 +64,7 @@ export function toSession(body: unknown): StaffSession | undefined {
 
 function refusal(status: number, code: unknown): LoginResult {
   if (code === 'mfa_required') return { ok: false, message: '', needsSecondFactor: true }
+  if (code === SECOND_STEP_CODE) return { ok: false, message: '', secondStep: true }
   if (code === 'invalid_code') return { ok: false, message: INVALID_CODE_MESSAGE }
   if (status === 429) return { ok: false, message: RATE_LIMIT_MESSAGE }
   if (status >= 500) return { ok: false, message: UNAVAILABLE_MESSAGE }
