@@ -107,6 +107,15 @@ describe('the devices page', () => {
     expect(headers).toEqual(['Nombre', 'Uso', 'Estado', 'Última señal', 'Acción'])
   })
 
+  it('labels the cells of its table for the phone cards', async () => {
+    stubDevices(() => listOf([device()]))
+    renderPage()
+    await screen.findByText('Tablet barra')
+    const table = screen.getByRole('table')
+    expect(table.hasAttribute('data-phone-cards')).toBe(true)
+    expect(table.style.getPropertyValue('--h1')).toBe('"Nombre"')
+  })
+
   it('lists each device with its use, its state and its last signal', async () => {
     stubDevices(() =>
       listOf([

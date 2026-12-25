@@ -253,6 +253,94 @@ html[data-sign-in]::view-transition-new(root) {
     var(--lock-open-delay) both;
 }
 
+/* A table marked with data-phone-cards: on the phone each row is a card, and each value
+   carries its heading at its left. The first value is the title of the card. */
+[data-phone-cards] {
+  position: relative;
+}
+
+@media screen and (max-width: 767px) {
+  [data-phone-cards],
+  [data-phone-cards] :is(tbody, tr, td, tbody th) {
+    display: block;
+  }
+
+  [data-phone-cards] {
+    min-width: 0;
+  }
+
+  [data-phone-cards] thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  [data-phone-cards] tr {
+    border-bottom: var(--line-ui) solid var(--ink);
+    padding: 0.75rem;
+  }
+
+  [data-phone-cards] tr:last-child {
+    border-bottom: 0;
+  }
+
+  [data-phone-cards] tbody :is(td, th) {
+    position: relative;
+    min-height: 2rem;
+    border: 0;
+    padding: 0.25rem 0 0.25rem 7.5rem;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  [data-phone-cards] tbody :is(td, th):is(:first-child, [colspan]) {
+    padding-left: 0;
+  }
+
+  [data-phone-cards] tbody :is(td, th):not(:first-child)::before {
+    position: absolute;
+    top: 0.375rem;
+    left: 0;
+    width: 7rem;
+    color: var(--ink-muted);
+    font: var(--text-caption);
+    letter-spacing: var(--caption-tracking);
+    text-transform: uppercase;
+  }
+
+  [data-phone-cards] tbody :is(td, th):nth-child(2)::before {
+    content: var(--h2, '');
+  }
+
+  [data-phone-cards] tbody :is(td, th):nth-child(3)::before {
+    content: var(--h3, '');
+  }
+
+  [data-phone-cards] tbody :is(td, th):nth-child(4)::before {
+    content: var(--h4, '');
+  }
+
+  [data-phone-cards] tbody :is(td, th):nth-child(5)::before {
+    content: var(--h5, '');
+  }
+
+  [data-phone-cards] tbody :is(td, th):nth-child(6)::before {
+    content: var(--h6, '');
+  }
+
+  [data-phone-cards] tbody :is(td, th):nth-child(7)::before {
+    content: var(--h7, '');
+  }
+
+  [data-phone-cards] tbody :is(td, th):nth-child(8)::before {
+    content: var(--h8, '');
+  }
+
+  [data-phone-cards] tbody :is(td, th):nth-child(9)::before {
+    content: var(--h9, '');
+  }
+}
+
 /* Printing the QR sheet leaves only its codes on the paper, over as many pages as they need. */
 @media print {
   body:has([data-qr-sheet]) *:not(:has([data-qr-sheet]), [data-qr-sheet], [data-qr-sheet] *) {

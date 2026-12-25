@@ -3,6 +3,9 @@ import { INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
 import { lastWeek, thisMonth, type Period } from './business-date'
 import { requestExport, type ExportKind } from './export-api'
 import { periodText } from './period'
+import { phoneCards } from '../phone-cards'
+
+const HEADINGS = ['Exportación', 'Formato', 'Periodo', 'Estado'] as const
 
 const HEAD =
   'border-b-2 border-ink bg-paper-deep p-3 text-left [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase'
@@ -162,10 +165,13 @@ export function ExportCard({ today }: { today: string }) {
       </form>
       {jobs.length > 0 && (
         <div className="overflow-x-auto border-2 border-ink">
-          <table className="w-full border-collapse [font:var(--text-small)]">
+          <table
+            {...phoneCards(HEADINGS)}
+            className="w-full border-collapse [font:var(--text-small)]"
+          >
             <thead>
               <tr>
-                {['Exportación', 'Formato', 'Periodo', 'Estado'].map((heading) => (
+                {HEADINGS.map((heading) => (
                   <th key={heading} scope="col" className={HEAD}>
                     {heading}
                   </th>

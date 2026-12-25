@@ -11,6 +11,9 @@ import { useLiveResource } from '../use-live-resource'
 import { useResource } from '../use-resource'
 import { OrderDetail } from './OrderDetail'
 import { listPath, loadOrders, type OrderItem, type Period } from './orders-api'
+import { phoneCards } from '../phone-cards'
+
+const HEADINGS = ['Nº', 'Cliente', 'Recogida', 'Artículos', 'Total', 'Estado'] as const
 
 const CELL = 'border-b border-ink p-3 text-left align-middle'
 const HEAD =
@@ -30,10 +33,13 @@ function OrderTable({ items, onOpen }: { items: OrderItem[]; onOpen: (id: string
       tabIndex={0}
       className="overflow-x-auto border-2 border-ink"
     >
-      <table className="w-full min-w-[44rem] border-collapse [font:var(--text-small)]">
+      <table
+        {...phoneCards(HEADINGS)}
+        className="w-full min-w-[44rem] border-collapse [font:var(--text-small)]"
+      >
         <thead>
           <tr>
-            {['Nº', 'Cliente', 'Recogida', 'Artículos', 'Total', 'Estado'].map((heading) => (
+            {HEADINGS.map((heading) => (
               <th key={heading} scope="col" className={HEAD}>
                 {heading}
               </th>

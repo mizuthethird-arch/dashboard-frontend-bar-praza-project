@@ -88,6 +88,15 @@ describe('the record of the month', () => {
     ])
   })
 
+  it('labels the cells of its table for the phone cards', async () => {
+    stubTimeclockApi([OPEN])
+    open()
+    await rows()
+    const table = screen.getByRole('table', { name: 'Registro de jornada' })
+    expect(table.hasAttribute('data-phone-cards')).toBe(true)
+    expect(table.style.getPropertyValue('--h1')).toBe('"Persona"')
+  })
+
   it('shows an open entry with the time it has run', async () => {
     stubTimeclockApi([OPEN])
     open()

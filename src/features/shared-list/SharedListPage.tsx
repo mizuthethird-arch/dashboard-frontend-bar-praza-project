@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { CAPTION, CELL, HEAD } from '../dashboard/stock/parts'
 import { quantityText } from '../dashboard/stock/quantity'
 import { loadSharedList, type SharedLine } from '../dashboard/stock/shopping-api'
+import { phoneCards } from '../dashboard/phone-cards'
+
+const HEADINGS = ['Artículo', 'Comprar', 'Proveedor', 'Estado'] as const
 
 type View =
   | { kind: 'loading' }
@@ -71,10 +74,13 @@ export function SharedListPage() {
           tabIndex={0}
           className="overflow-x-auto border-2 border-ink"
         >
-          <table className="w-full border-collapse [font:var(--text-small)]">
+          <table
+            {...phoneCards(HEADINGS)}
+            className="w-full border-collapse [font:var(--text-small)]"
+          >
             <thead>
               <tr>
-                {['Artículo', 'Comprar', 'Proveedor', 'Estado'].map((heading) => (
+                {HEADINGS.map((heading) => (
                   <th key={heading} scope="col" className={HEAD}>
                     {heading}
                   </th>

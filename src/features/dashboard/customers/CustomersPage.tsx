@@ -18,6 +18,9 @@ import {
   type Customer,
   type CustomerKind,
 } from './customers-api'
+import { phoneCards } from '../phone-cards'
+
+const HEADINGS = ['Nombre', 'Tipo', 'Teléfono', 'Pedidos', 'Último pedido'] as const
 
 const CELL = 'border-b border-ink p-3 text-left align-middle'
 const HEAD =
@@ -36,10 +39,13 @@ function CustomerTable({ items, onOpen }: { items: Customer[]; onOpen: (id: stri
       tabIndex={0}
       className="overflow-x-auto border-2 border-ink"
     >
-      <table className="w-full min-w-[40rem] border-collapse [font:var(--text-small)]">
+      <table
+        {...phoneCards(HEADINGS)}
+        className="w-full min-w-[40rem] border-collapse [font:var(--text-small)]"
+      >
         <thead>
           <tr>
-            {['Nombre', 'Tipo', 'Teléfono', 'Pedidos', 'Último pedido'].map((heading) => (
+            {HEADINGS.map((heading) => (
               <th key={heading} scope="col" className={HEAD}>
                 {heading}
               </th>

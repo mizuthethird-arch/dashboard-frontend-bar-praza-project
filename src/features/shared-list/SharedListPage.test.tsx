@@ -50,6 +50,15 @@ describe('SharedListPage', () => {
     expect(fetcher).toHaveBeenCalledWith(SHARED, expect.objectContaining({ cache: 'no-store' }))
   })
 
+  it('labels the cells of its table for the phone cards', async () => {
+    stub(json({ lines: LINES }))
+    open()
+    await screen.findByText('Pulpo cocido')
+    const table = screen.getByRole('table')
+    expect(table.hasAttribute('data-phone-cards')).toBe(true)
+    expect(table.style.getPropertyValue('--h1')).toBe('"Artículo"')
+  })
+
   it('says when the list is empty', async () => {
     stub(json({ lines: [] }))
     open()

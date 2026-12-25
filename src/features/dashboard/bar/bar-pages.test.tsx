@@ -260,6 +260,15 @@ describe('Auditoría', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('labels the cells of its table for the phone cards', async () => {
+    stubBarApi(team)
+    open(<AuditPage />)
+    await screen.findByRole('cell', { name: 'Carmen' })
+    const table = screen.getByRole('table')
+    expect(table.hasAttribute('data-phone-cards')).toBe(true)
+    expect(table.style.getPropertyValue('--h1')).toBe('"Hora"')
+  })
+
   it('filters by person and by date', async () => {
     const other = { ...AUDIT_ENTRY, actor_id: 'someone', request_id: 'request-2' }
     stubBarApi({

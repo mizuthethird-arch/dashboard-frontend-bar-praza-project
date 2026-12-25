@@ -163,6 +163,13 @@ describe('CatalogPage', () => {
     expect(switches.map((box) => box.getAttribute('aria-checked'))).toEqual(['true', 'true'])
   })
 
+  it('labels the cells of its table for the phone cards', async () => {
+    await renderPage()
+    const table = screen.getByRole('table')
+    expect(table.hasAttribute('data-phone-cards')).toBe(true)
+    expect(table.style.getPropertyValue('--h1')).toBe('"Plato"')
+  })
+
   it('shows the dishes of another category when it is picked', async () => {
     await renderPage()
     openCategory('Postres')

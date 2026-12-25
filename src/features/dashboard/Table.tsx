@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { phoneCards } from './phone-cards'
 
 export const CELL = 'border-b border-ink p-3 text-left align-middle'
 const HEAD =
@@ -21,7 +22,11 @@ export function Table({
       tabIndex={0}
       className="relative shrink-0 overflow-x-auto border-2 border-ink"
     >
-      <table aria-label={label} className="w-full border-collapse [font:var(--text-small)]">
+      <table
+        {...phoneCards(headings)}
+        aria-label={label}
+        className="w-full border-collapse [font:var(--text-small)]"
+      >
         <thead>
           <tr>
             {headings.map((heading, index) => (

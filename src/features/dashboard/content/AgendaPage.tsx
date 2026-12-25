@@ -21,6 +21,9 @@ import {
 } from './content-api'
 import { EventForm } from './EventForm'
 import { whenLabel } from './format'
+import { phoneCards } from '../phone-cards'
+
+const HEADINGS = ['Evento', 'Cuándo', 'Portada', 'Estado'] as const
 
 const DONE: Record<EventStatus, string> = {
   draft: 'Borrador guardado.',
@@ -146,7 +149,10 @@ function Agenda({ initial }: { initial: AgendaEvent[] }) {
         <p>No hay eventos con estos filtros.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-left [font:var(--text-small)]">
+          <table
+            {...phoneCards(HEADINGS)}
+            className="w-full min-w-[36rem] text-left [font:var(--text-small)]"
+          >
             <thead>
               <tr className="border-b-2 border-ink">
                 <th className="py-2">Evento</th>

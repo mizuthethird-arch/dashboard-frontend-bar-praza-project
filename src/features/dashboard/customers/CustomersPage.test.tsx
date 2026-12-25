@@ -28,6 +28,15 @@ describe('CustomersPage', () => {
     expect(table().getByText('23')).toBeTruthy()
   })
 
+  it('labels the cells of its table for the phone cards', async () => {
+    stubCustomersApi()
+    openPage(<CustomersPage />)
+    await screen.findByText('Lucía')
+    const table = screen.getByRole('table')
+    expect(table.hasAttribute('data-phone-cards')).toBe(true)
+    expect(table.style.getPropertyValue('--h1')).toBe('"Nombre"')
+  })
+
   it('filters by kind and searches by name', async () => {
     const fetcher = stubCustomersApi({
       '/api/v1/customers?kind=guest': json({ items: [], next_cursor: null }),

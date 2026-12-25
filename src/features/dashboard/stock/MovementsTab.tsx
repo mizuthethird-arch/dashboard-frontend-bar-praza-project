@@ -8,6 +8,7 @@ import { loadMovements, type MovementKind, type StockMovement } from './movement
 import { CELL, FORBIDDEN, HEAD } from './parts'
 import { quantityText } from './quantity'
 import type { StockItem } from './stock-api'
+import { phoneCards } from '../phone-cards'
 
 const HEADINGS = ['Hora', 'Artículo', 'Tipo', 'Cantidad', 'Queda', 'Motivo / origen', 'Quién']
 
@@ -149,7 +150,10 @@ export function MovementsTab({
                 tabIndex={0}
                 className="w-full overflow-x-auto border-2 border-ink"
               >
-                <table className="w-full min-w-[48rem] border-collapse [font:var(--text-small)]">
+                <table
+                  {...phoneCards(HEADINGS)}
+                  className="w-full min-w-[48rem] border-collapse [font:var(--text-small)]"
+                >
                   <thead>
                     <tr>
                       {HEADINGS.map((heading) => (

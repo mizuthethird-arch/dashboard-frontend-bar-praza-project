@@ -40,6 +40,15 @@ describe('OrdersPage list', () => {
     expect(table().getByText('Sin hora')).toBeTruthy()
   })
 
+  it('labels the cells of its table for the phone cards', async () => {
+    stubOrdersApi()
+    openPage(<OrdersPage />)
+    await screen.findByText('Uxía')
+    const table = screen.getByRole('table')
+    expect(table.hasAttribute('data-phone-cards')).toBe(true)
+    expect(table.style.getPropertyValue('--h1')).toBe('"Nº"')
+  })
+
   it('searches by number or name and filters by date', async () => {
     const fetcher = stubOrdersApi({
       [`GET ${LIST_URL}&q=45`]: json({ data: [], next_cursor: null }),
