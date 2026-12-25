@@ -29,9 +29,7 @@ function JobRow({ job }: { job: Job }) {
     <tr>
       <td className={CELL}>{nameOf(job)}</td>
       <td className={`${CELL} tabular-nums`}>{job.runs_at}</td>
-      <td className={`${CELL} whitespace-nowrap`}>
-        {job.last_run_at ? whenText(job.last_run_at) : '—'}
-      </td>
+      <td className={CELL}>{job.last_run_at ? whenText(job.last_run_at) : '—'}</td>
       <td className={CELL}>
         <Tag tone={tone}>{words}</Tag>
       </td>
@@ -55,7 +53,7 @@ function Jobs({ jobs, onClosed }: { jobs: Job[]; onClosed: () => void }) {
   if (jobs.length === 0) return <p>No hay tareas programadas.</p>
   return (
     <>
-      <DataTable headings={['Tarea', 'Cuándo', 'Última', 'Estado']}>
+      <DataTable fits headings={['Tarea', 'Cuándo', 'Última', 'Estado']}>
         {jobs.map((job) => (
           <JobRow key={job.name} job={job} />
         ))}

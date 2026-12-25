@@ -8,7 +8,7 @@ export function DataTable({
   children,
 }: {
   headings: string[]
-  /** For a short table inside a dialog: it takes the width there is instead of scrolling. */
+  /** For a short table in a dialog or half a page: it takes the width there is instead of scrolling. */
   fits?: boolean
   children: ReactNode
 }) {
