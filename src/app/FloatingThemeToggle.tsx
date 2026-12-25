@@ -1,31 +1,32 @@
 import { useSyncExternalStore } from 'react'
 import type { DataRouter } from 'react-router'
-import { DISPLAY_ROUTE, LOGIN_ROUTE } from '../features/auth/routes'
+import {
+  CONSOLE_ROUTE,
+  GOOGLE_CALLBACK_ROUTE,
+  KITCHEN_ROUTE,
+  MAGIC_LINK_ROUTE,
+  SHARED_LIST_ROUTE,
+  SWITCH_ROUTE,
+} from '../features/auth/routes'
 import { ThemeToggle } from '../features/theme/ThemeToggle'
 
-const SIDEBAR_PAGES = [
-  '/dashboard',
-  '/ajustes',
-  '/contenido',
-  '/clientes',
-  '/compras',
-  '/informes',
-  '/inteligencia',
-  '/stock',
+const PAGES: string[] = [
+  CONSOLE_ROUTE,
+  KITCHEN_ROUTE,
+  SWITCH_ROUTE,
+  SHARED_LIST_ROUTE,
+  MAGIC_LINK_ROUTE,
+  GOOGLE_CALLBACK_ROUTE,
 ]
 
-function hasSidebar(path: string): boolean {
-  return SIDEBAR_PAGES.some((page) => path === page || path.startsWith(`${page}/`))
-}
-
-// The login page and the pages with a sidebar carry their own toggle, and nobody touches the TV board; every other view gets this one.
+/** The theme button of the pages without a sidebar or a sign-in panel to hold it. */
 export function FloatingThemeToggle({
   router,
 }: {
   router: Pick<DataRouter, 'state' | 'subscribe'>
 }) {
   const path = useSyncExternalStore(router.subscribe, () => router.state.location.pathname)
-  if (path.endsWith(LOGIN_ROUTE) || path === DISPLAY_ROUTE || hasSidebar(path)) return null
+  if (!PAGES.includes(path)) return null
 
   return (
     <div className="fixed right-4 bottom-4 z-[var(--z-raised)] flex">

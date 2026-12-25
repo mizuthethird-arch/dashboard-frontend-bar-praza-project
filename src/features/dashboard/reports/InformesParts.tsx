@@ -304,7 +304,12 @@ export function CompareCard({
   const appBefore = sum(report.previousDays, (day) => day.app)
   return (
     <Block id="comparar" title="Comparar con el periodo anterior">
-      <div className="overflow-x-auto border-2 border-ink">
+      <div
+        role="region"
+        aria-label="Comparar periodos"
+        tabIndex={0}
+        className="overflow-x-auto border-2 border-ink"
+      >
         <table
           aria-label="Comparar periodos"
           className="w-full min-w-[32rem] border-collapse [font:var(--text-small)]"

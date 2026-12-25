@@ -97,4 +97,12 @@ describe('TallyPage', () => {
     openPage(<TallyPage />)
     expect(await screen.findByText('Login page')).toBeTruthy()
   })
+
+  it('has the section tabs before its heading', async () => {
+    stubReportsApi()
+    openPage(<TallyPage />)
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Cierre y exportaciones' })
+    const tabs = screen.getByRole('navigation', { name: 'Informes' })
+    expect(tabs.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
 })

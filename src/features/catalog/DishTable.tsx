@@ -138,7 +138,7 @@ export function DishTable({
               <tr key={dish.id} className={dish.is_available ? '' : 'bg-naranja/25'}>
                 <td className={CELL}>
                   <div className="flex items-center gap-2.5">
-                    <DishThumb photo={dish.photo} name={dish.name} className="h-[42px] w-14" />
+                    <DishThumb photo={dish.photo} className="h-[42px] w-14" />
                     <div className="flex flex-col items-start gap-1">
                       <button
                         type="button"

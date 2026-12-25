@@ -102,4 +102,14 @@ describe('SharedListPage', () => {
     retry.click()
     expect(await screen.findByText('Pulpo cocido')).toBeTruthy()
   })
+
+  it('has the paper, the font and the ink of the design on the full height', async () => {
+    stub(json({ lines: LINES }))
+    open()
+    await screen.findByText('Pulpo cocido')
+    const classes = [...screen.getByRole('main').classList]
+    expect(classes).toEqual(
+      expect.arrayContaining(['min-h-dvh', 'bg-paper', 'font-body', 'text-ink']),
+    )
+  })
 })

@@ -4,6 +4,7 @@ import { ThemeToggle } from '../theme/ThemeToggle'
 import { DASHBOARD_ROUTE } from '../auth/routes'
 import { NavIcon } from './nav-icons'
 import { roleLabel, visibleNav, type NavItem } from './nav'
+import { useCurrentInView } from './use-current-in-view'
 import type { Me } from './api/contracts'
 
 const SECTIONS = ['Hoy', 'Carta y almacén', 'El bar', 'Contenido'] as const
@@ -57,6 +58,7 @@ export function Sidebar({
   onRetryMe?: () => void
   onLogout: () => void
 }) {
+  const nav = useCurrentInView(current)
   const items = visibleNav(me?.permissions ?? [])
   const main = items.filter((item) => item.group === 'main')
   const bar = items.filter((item) => item.group === 'bar')
@@ -84,6 +86,7 @@ export function Sidebar({
       )}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [--scrollbar-thumb:var(--on-band)] [--scrollbar-track:var(--band)]">
         <nav
+          ref={nav}
           aria-label="Principal"
           className="mt-[var(--sidebar-space)] flex flex-col gap-[var(--sidebar-gap)]"
         >

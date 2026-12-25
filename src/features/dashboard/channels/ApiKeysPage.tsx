@@ -199,8 +199,8 @@ export function ApiKeysPage() {
       needs="integrations.manage"
       caption="Personal · acceso para integraciones"
       title="Claves API"
+      tabs={<SettingsSubnav current={KEYS_ROUTE} />}
     >
-      <SettingsSubnav current={KEYS_ROUTE} />
       <Card
         id="claves"
         title="Claves"

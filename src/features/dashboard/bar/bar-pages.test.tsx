@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { AUDIT_ENTRY, json, OWNER_ID, PROFILE, SETTINGS, stubBarApi } from '../../../test/bar-api'
+import { removeScrollIntoView, stubScrollIntoView } from '../../../test/scroll-into-view'
 import { LOGIN_ROUTE } from '../../auth/routes'
 import { createDashboardApi } from '../api/client'
 import { DashboardServices } from '../api/services'
@@ -14,6 +15,7 @@ import { BarOrdersPage } from './BarOrdersPage'
 
 afterEach(() => {
   cleanup()
+  removeScrollIntoView()
   vi.unstubAllGlobals()
 })
 
@@ -62,6 +64,16 @@ describe('Datos del bar', () => {
     expect(screen.getByRole('status', { name: 'Cargando' })).toBeDefined()
     expect(((await screen.findByLabelText('Ciudad')) as HTMLInputElement).value).toBe('Lugo')
     expect(screen.queryByRole('link', { name: 'Cómo llegar' })).toBeNull()
+  })
+
+  it('has its tabs in one sideways row, with the current one in view', async () => {
+    const { scroll } = stubScrollIntoView()
+    stubBarApi()
+    open(<BarDataPage />)
+    const nav = await screen.findByRole('navigation', { name: 'Ajustes del bar' })
+    expect(nav.classList.contains('overflow-x-auto')).toBe(true)
+    expect(nav.classList.contains('flex-wrap')).toBe(false)
+    expect(scroll.mock.contexts).toContain(within(nav).getByRole('link', { current: 'page' }))
   })
 
   it('asks for the PIN and then saves only what changed', async () => {

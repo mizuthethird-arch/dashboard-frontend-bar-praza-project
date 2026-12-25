@@ -377,9 +377,9 @@ describe('CatalogPage', () => {
       ),
     })
     await renderPage()
-    expect(screen.getByRole('img', { name: 'Pulpo á feira' }).getAttribute('src')).toBe(
-      '/media/a-thumb.webp',
-    )
+    const photo = document.querySelector('img[src="/media/a-thumb.webp"]')
+    expect(photo?.getAttribute('alt')).toBe('')
+    expect(screen.queryByRole('img', { name: 'Pulpo á feira' })).toBeNull()
     expect(screen.getAllByTestId('photo-placeholder').length).toBeGreaterThan(0)
   })
 

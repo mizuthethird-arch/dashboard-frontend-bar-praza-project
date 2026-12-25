@@ -49,8 +49,8 @@ export function IntegrationsPage() {
       needs="integrations.manage"
       caption="Ajustes · cada servicio externo y su modo"
       title="Integraciones"
+      tabs={<SettingsSubnav current={INTEGRATIONS_ROUTE} />}
     >
-      <SettingsSubnav current={INTEGRATIONS_ROUTE} />
       <GoogleHoursCard />
       <Card
         id="servicios"

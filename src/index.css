@@ -9,6 +9,13 @@ button:not(:disabled) {
   cursor: pointer;
 }
 
+/* Checkboxes and radios take the ink of the page, not the blue of the browser. */
+@layer base {
+  input:is([type='checkbox'], [type='radio']) {
+    accent-color: var(--ink);
+  }
+}
+
 /* Scrollbars: a square ink bar on a sunken paper rail, framed by a ruled line, with no
    rounded corners, as the design system draws its blocks. Chromium and Safari take the
    pseudo-elements; where those are not supported (Firefox) the standard colours apply. */

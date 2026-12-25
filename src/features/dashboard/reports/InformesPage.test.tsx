@@ -116,6 +116,13 @@ describe('InformesPage', () => {
     expect(cancelled.getByText('+2')).toBeTruthy()
   })
 
+  it('lets the keyboard scroll the comparison', async () => {
+    await openReport()
+    const box = screen.getByRole('region', { name: 'Comparar periodos' })
+    expect(box.tabIndex).toBe(0)
+    expect(within(box).getByRole('table')).toBeTruthy()
+  })
+
   it('shows no change in cancelled orders when they are the same', async () => {
     await openReport({
       [`/api/v1/reports/summary?${CURRENT}`]: json({ ...SUMMARY, cancelled: 4 }),

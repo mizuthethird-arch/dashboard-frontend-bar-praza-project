@@ -109,7 +109,7 @@ export function StaffShell({
             aria-expanded={menuOpen}
             aria-controls="menu-principal"
             onClick={menuOpen ? closeMenu : () => setMenuOpenOn(pathname)}
-            className="border-[length:var(--line-hair)] border-on-band px-3 py-2 [font:var(--text-price)] text-on-band"
+            className="min-h-12 border-[length:var(--line-hair)] border-on-band px-4 py-2 [font:var(--text-price)] text-on-band"
           >
             Menú
           </button>
@@ -142,7 +142,7 @@ export function StaffShell({
                 ref={closeButton}
                 type="button"
                 onClick={closeMenu}
-                className="border-[length:var(--line-hair)] border-on-band px-3 py-2 [font:var(--text-price)] text-on-band"
+                className="min-h-12 border-[length:var(--line-hair)] border-on-band px-4 py-2 [font:var(--text-price)] text-on-band"
               >
                 Cerrar menú
               </button>
