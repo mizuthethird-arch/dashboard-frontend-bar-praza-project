@@ -75,7 +75,10 @@ export function SharedListPage() {
             tabIndex={0}
             className="overflow-x-auto border-2 border-ink"
           >
-            <table {...phoneCards(HEADINGS)} className="w-full border-collapse [font:var(--text-small)]">
+            <table
+              {...phoneCards(HEADINGS)}
+              className="w-full border-collapse [font:var(--text-small)]"
+            >
               <thead>
                 <tr>
                   {HEADINGS.map((heading) => (
