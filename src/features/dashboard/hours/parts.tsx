@@ -9,7 +9,7 @@ import { useResource, type Resource } from '../use-resource'
 export const INPUT =
   'min-h-11 w-full min-w-0 border-2 border-ink bg-paper px-3 text-ink [font:var(--text-body)] disabled:opacity-60'
 export const LABEL = 'flex min-w-0 flex-col gap-1 [font:var(--text-small)]'
-export const CHECK = 'flex min-h-11 items-center gap-2 [font:var(--text-small)]'
+export const CHECK = 'flex min-h-11 items-center gap-2 [&_input]:size-5 [font:var(--text-small)]'
 export const PRIMARY = `${ACTION} border-[length:var(--line-hair)] border-ink bg-naranja text-on-naranja shadow-block disabled:opacity-40`
 export const SECONDARY = `${ACTION} border-[length:var(--line-hair)] border-ink bg-paper text-ink disabled:opacity-40`
 

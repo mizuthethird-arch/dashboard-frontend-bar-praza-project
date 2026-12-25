@@ -5,6 +5,8 @@ const PHONE = { width: 390, height: 844 }
 const PERMISSIONS = ['orders.view', 'console.status']
 const MIN_TOUCH = 44
 const MAX_CONSOLE_HEADER = 200
+const MIN_ANNOUNCEMENT_TEXT = 190
+const MIN_CHECKBOX = 20
 const BOARD = { preparing: ['42', '43', '44', '45'], ready: ['39', '141'] }
 const STATIONS = {
   stations: [
@@ -116,4 +118,34 @@ test('the console header is short and keeps its controls', async ({ page }) => {
   await expectTouchable(header.getByRole('button', { name: /^(Sonido activo|Activar sonido)$/ }))
   await expectTouchable(themeButton(header))
   expect((await boxOf(header)).height).toBeLessThanOrEqual(MAX_CONSOLE_HEADER)
+})
+
+test('an announcement keeps room for its text on a phone', async ({ page }) => {
+  const announcement = {
+    id: 'announcement-1',
+    text_es: 'Hoy partido del Celta en la tele',
+    text_gl: 'Hoxe partido do Celta na tele',
+    active: true,
+    ends_at: null,
+    updated_by: 'Ana Ruiz',
+    updated_at: '2026-12-25T10:00:00.000Z',
+  }
+  await openPage(page, '/contenido/anuncios', ['content.manage'], {
+    '**/api/v1/content/announcements': { items: [announcement] },
+    '**/api/v1/content/announcements?archived=true': { items: [] },
+  })
+
+  const text = page.getByRole('paragraph').filter({ hasText: announcement.text_es })
+  await expect(text).toBeVisible()
+  expect((await boxOf(text)).width).toBeGreaterThanOrEqual(MIN_ANNOUNCEMENT_TEXT)
+
+  const archive = page.getByRole('button', { name: `Archivar: ${announcement.text_es}` })
+  await expectTouchable(archive)
+  const button = await boxOf(archive)
+  expect(button.x).toBeGreaterThanOrEqual(0)
+  expect(button.x + button.width).toBeLessThanOrEqual(PHONE.width)
+
+  const checkbox = await boxOf(page.getByRole('checkbox', { name: 'Mostrar ya en la web' }))
+  expect(checkbox.width).toBeGreaterThanOrEqual(MIN_CHECKBOX)
+  expect(checkbox.height).toBeGreaterThanOrEqual(MIN_CHECKBOX)
 })

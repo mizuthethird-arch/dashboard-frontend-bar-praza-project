@@ -119,7 +119,7 @@ function Row({
 
   return (
     <li className="flex flex-col gap-2 border-2 border-ink bg-paper p-4">
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3 max-md:flex-wrap">
         <button
           type="button"
           role="switch"
@@ -129,7 +129,7 @@ function Row({
           onClick={toggle}
           className={SWITCH}
         />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 max-md:basis-3/5">
           <p className="[font:var(--text-subheading)]">{item.text_es}</p>
           <p className="[font:var(--text-small)]" lang="gl">
             {item.text_gl}
@@ -142,7 +142,7 @@ function Row({
           type="button"
           aria-label={`Archivar: ${item.text_es}`}
           onClick={() => setConfirming(true)}
-          className={SECONDARY}
+          className={`${SECONDARY} ml-auto`}
         >
           Archivar
         </button>
