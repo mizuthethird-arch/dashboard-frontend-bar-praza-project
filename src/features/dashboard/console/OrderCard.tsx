@@ -18,12 +18,14 @@ const BUTTONS = {
  */
 export function OrderCard({
   card,
+  moving,
   canMove,
   canCharge,
   onMove,
   onCharge,
 }: {
   card: ConsoleCard
+  moving: boolean
   canMove: boolean
   canCharge: boolean
   onMove: (card: ConsoleCard) => void
@@ -87,6 +89,7 @@ export function OrderCard({
         <button
           type="button"
           aria-label={`${move.label} ${number}`}
+          disabled={moving}
           onClick={(click) => click.detail < 2 && onMove(card)}
           className={`min-h-14 w-full border-[length:var(--line-ui)] px-4 [font:var(--text-subheading)] disabled:opacity-40 ${BUTTONS[card.status]}`}
         >

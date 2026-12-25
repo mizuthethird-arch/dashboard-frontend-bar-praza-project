@@ -952,6 +952,8 @@ describe('the pause after a dropped connection', () => {
 })
 
 describe('quick taps on the console', () => {
+  const isDisabled = (name: string) =>
+    (screen.getByRole('button', { name }) as HTMLButtonElement).disabled
   const TWO_NEW = { ...EMPTY, new: [card(), card({ id: 'o45', number: '45' })] }
   const START_44 = 'Empezar a preparar #44'
   const START_45 = 'Empezar a preparar #45'
@@ -969,9 +971,13 @@ describe('quick taps on the console', () => {
     await settle()
     expect(movesOf('o44')).toEqual([{ to: 'preparing' }])
     expect(within(column('Preparando')).getByText('#44')).toBeTruthy()
+    expect(isDisabled('Marcar listo #44')).toBe(true)
+    expect(isDisabled('Marcar listo #42')).toBe(false)
+    expect(isDisabled('Entregado #41')).toBe(false)
 
     first.release()
     await settle()
+    expect(isDisabled('Marcar listo #44')).toBe(false)
     await user.click(screen.getByRole('button', { name: 'Marcar listo #44' }))
 
     await waitFor(() => expect(movesOf('o44')).toEqual([{ to: 'preparing' }, { to: 'ready' }]))
@@ -993,6 +999,7 @@ describe('quick taps on the console', () => {
     await user.click(await screen.findByRole('button', { name: START_44 }))
     await screen.findByText(words)
     await settle()
+    expect(isDisabled(START_44)).toBe(false)
 
     await user.click(screen.getByRole('button', { name: START_44 }))
 

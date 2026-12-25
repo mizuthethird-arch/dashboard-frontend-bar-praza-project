@@ -139,7 +139,7 @@ export function ConsolePage() {
   const [now, setNow] = useState(() => new Date())
   const [chime] = useState(createChime)
   const wasOffline = useRef(false)
-  const moving = useRef(new Set<string>())
+  const [movingIds, setMovingIds] = useState<string[]>([])
 
   const reloadAll = () => {
     board.reload()
@@ -224,12 +224,11 @@ export function ConsolePage() {
     return () => clearInterval(clock)
   }, [])
 
-  /** Moves an order once: a tap on an order whose last move has no answer yet does nothing. */
+  /** Moves an order. Its button stays disabled until the answer, so a double tap sends one move. */
   async function move(card: ConsoleCard) {
-    if (moving.current.has(card.id)) return
-    moving.current.add(card.id)
+    setMovingIds((ids) => [...ids, card.id])
     await sendMove(card)
-    moving.current.delete(card.id)
+    setMovingIds((ids) => ids.filter((id) => id !== card.id))
   }
 
   async function sendMove(card: ConsoleCard) {
@@ -417,6 +416,7 @@ export function ConsolePage() {
             )}
             <ConsoleBoard
               board={shown}
+              movingIds={movingIds}
               canMove={canMove}
               canCharge={canCharge}
               onMove={(card) => void move(card)}
