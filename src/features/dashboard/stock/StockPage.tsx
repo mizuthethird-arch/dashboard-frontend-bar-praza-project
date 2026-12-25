@@ -30,7 +30,7 @@ const NEEDS = ['stock.adjust', 'stock.manage']
 
 const TAG: Record<LevelTone, string> = {
   low: 'bg-naranja text-on-naranja border-ink',
-  tight: 'bg-paper-deep text-naranja-text border-naranja-text',
+  tight: 'bg-paper-deep text-ink border-naranja-text',
   ok: 'bg-olive text-paper border-ink',
   off: 'bg-paper-deep text-ink-muted border-ink-muted',
 }

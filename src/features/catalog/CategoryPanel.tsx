@@ -73,14 +73,14 @@ export function CategoryPanel({
               type="button"
               aria-pressed={category.slug === selected}
               onClick={() => onSelect(category.slug)}
-              className="mr-auto min-h-9 text-left [font:var(--text-price)]"
+              className="mr-auto min-h-9 text-left max-md:min-h-11 [font:var(--text-price)]"
             >
               {category.name}
             </button>
             <span className={`${NOTE_TEXT} tabular-nums`}>{category.count}</span>
             <SoonButton
               label={`Editar categoría ${category.name}`}
-              className={`${BUTTON_SMALL} size-9 !px-0`}
+              className={`${BUTTON_SMALL} size-9 max-md:size-11 !px-0`}
             >
               <PencilIcon size={18} />
             </SoonButton>

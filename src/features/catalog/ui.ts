@@ -7,7 +7,7 @@ const BUTTON_BASE = `inline-flex items-center justify-center gap-2 border-[lengt
 export const BUTTON = `${BUTTON_BASE} text-ink min-h-[var(--control-min-height)] px-5 [font:var(--text-price)] enabled:hover:bg-ink enabled:hover:text-paper`
 
 /** The small outlined button, for rows inside a card. */
-export const BUTTON_SMALL = `${BUTTON_BASE} text-ink min-h-9 px-3 [font:var(--text-small)] enabled:hover:bg-ink enabled:hover:text-paper`
+export const BUTTON_SMALL = `${BUTTON_BASE} text-ink min-h-9 max-md:min-h-11 px-3 [font:var(--text-small)] enabled:hover:bg-ink enabled:hover:text-paper`
 
 /** The orange block button: the one main action of a screen. */
 export const BUTTON_PRIMARY = `${BUTTON_BASE} min-h-[var(--control-min-height)] bg-action px-5 text-action-text shadow-block [font:var(--text-price)] transition-transform active:translate-[4px] active:shadow-none enabled:hover:border-action-invert-text enabled:hover:bg-action-invert enabled:hover:text-action-invert-text enabled:hover:shadow-action-invert`
