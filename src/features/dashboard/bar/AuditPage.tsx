@@ -10,6 +10,9 @@ import { useResource } from '../use-resource'
 import { actionLabel, detailOf, sideOf, whenText } from './audit-format'
 import { BarFrame } from './BarFrame'
 import { loadAudit, type AuditEntry } from './venue'
+import { phoneCards } from '../phone-cards'
+
+const HEADINGS = ['Hora', 'Persona', 'Acción', 'Detalle'] as const
 
 const CELL = 'border-b border-ink p-3 text-left align-middle'
 const HEAD =
@@ -86,10 +89,10 @@ function Changes({
       tabIndex={0}
       className="shrink-0 overflow-x-auto border-2 border-ink"
     >
-      <table className="w-full border-collapse [font:var(--text-small)]">
+      <table {...phoneCards(HEADINGS)} className="w-full border-collapse [font:var(--text-small)]">
         <thead>
           <tr>
-            {['Hora', 'Persona', 'Acción', 'Detalle'].map((heading) => (
+            {HEADINGS.map((heading) => (
               <th key={heading} scope="col" className={HEAD}>
                 {heading}
               </th>

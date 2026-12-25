@@ -59,6 +59,15 @@ describe('the team page', () => {
     expect(headers).toEqual(['Persona', 'Rol', 'Último acceso', 'PIN', 'Estado', 'Acciones'])
   })
 
+  it('labels the cells of its table for the phone cards', async () => {
+    stubTeamApi({ staff: [ANTIA] })
+    renderTeam()
+    await screen.findByText('Antía Varela')
+    const table = screen.getByRole('table')
+    expect(table.hasAttribute('data-phone-cards')).toBe(true)
+    expect(table.style.getPropertyValue('--h1')).toBe('"Persona"')
+  })
+
   it('shows a hostile name as plain text, with no markup made from it', async () => {
     const hostile = { ...NOA, display_name: '<img src="x" onerror="alert(1)">' }
     stubTeamApi({ staff: [hostile] })

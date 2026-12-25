@@ -67,6 +67,17 @@ describe('InformesPage', () => {
     expect(days.getByText('Mejor día: dom 15, 50 pedidos.')).toBeTruthy()
   })
 
+  it.each([
+    ['App', 'bg-naranja'],
+    ['Barra y mesa', 'bg-ink'],
+  ])('marks %s in the legend with a square of its colour', async (label, colour) => {
+    await openReport()
+    const days = card('Pedidos por día')
+    const square = days.getByText(label).querySelector('i[aria-hidden="true"]')
+    expect(square?.classList.contains(colour)).toBe(true)
+    expect(days.queryByText(/■/)).toBeNull()
+  })
+
   it('splits the orders by channel in percent', async () => {
     await openReport()
     const channels = card('Por canal')
@@ -103,6 +114,13 @@ describe('InformesPage', () => {
     expect(app.getByText('+100 %')).toBeTruthy()
     const cancelled = within(table.getByRole('row', { name: /Cancelados/ }))
     expect(cancelled.getByText('+2')).toBeTruthy()
+  })
+
+  it('lets the keyboard scroll the comparison', async () => {
+    await openReport()
+    const box = screen.getByRole('region', { name: 'Comparar periodos' })
+    expect(box.tabIndex).toBe(0)
+    expect(within(box).getByRole('table')).toBeTruthy()
   })
 
   it('shows no change in cancelled orders when they are the same', async () => {

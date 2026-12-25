@@ -2,11 +2,14 @@ import { useContext } from 'react'
 import { Link } from 'react-router'
 import { DashboardServices } from './api/services'
 import { canOpen } from './nav'
+import { TAB_ROW } from './TabLinks'
+import { useCurrentInView } from './use-current-in-view'
 import { useResource } from './use-resource'
 
 export type PageTab = { href: string; label: string }
 
-const TAB = 'inline-flex min-h-11 items-center border-2 px-4 font-semibold'
+const TAB =
+  'inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-2 px-4 font-semibold'
 
 /** The pages of one section that the visitor may open, as a row of links. */
 export function PageTabs({
@@ -18,10 +21,11 @@ export function PageTabs({
   tabs: PageTab[]
   current: string
 }) {
+  const nav = useCurrentInView(current)
   const { api } = useContext(DashboardServices)
   const held = useResource(() => api.me()).data?.permissions ?? []
   return (
-    <nav aria-label={label} className="flex flex-wrap border-b-2 border-ink">
+    <nav ref={nav} aria-label={label} className={TAB_ROW}>
       {tabs
         .filter((tab) => canOpen(tab.href, held))
         .map((tab) => (

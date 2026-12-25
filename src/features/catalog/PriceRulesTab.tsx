@@ -51,6 +51,7 @@ import {
   SWITCH,
 } from './ui'
 import { useNow } from './use-now'
+import { phoneCards } from '../dashboard/phone-cards'
 
 const LOAD_FAILED = 'No se pudieron cargar los precios por horario.'
 const SAVE_FAILED = 'No se pudo guardar la regla. Inténtalo de nuevo.'
@@ -184,7 +185,7 @@ export function PriceRulesTab({ categories }: { categories: CartaCategory[] }) {
       {rules?.length === 0 && <p className={NOTE_TEXT}>Aún no hay precios por horario.</p>}
       {rules !== null && rules.length > 0 && (
         <div className="overflow-x-auto border-[length:var(--line-ui)] border-ink">
-          <table className="w-full border-collapse">
+          <table {...phoneCards(COLUMNS)} className="w-full border-collapse">
             <thead>
               <tr>
                 {COLUMNS.map((title) => (

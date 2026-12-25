@@ -108,13 +108,15 @@ export function MagicLinkRoute() {
       <h1 tabIndex={-1} className="text-center [font:var(--text-heading)] outline-none">
         {message.title}
       </h1>
-      <button
-        type="button"
-        className={PRIMARY_BUTTON}
-        onClick={() => navigate(LOGIN_ROUTE, { replace: true })}
-      >
-        {message.action}
-      </button>
+      <div className="w-full max-w-[var(--form-max-width)]">
+        <button
+          type="button"
+          className={PRIMARY_BUTTON}
+          onClick={() => navigate(LOGIN_ROUTE, { replace: true })}
+        >
+          {message.action}
+        </button>
+      </div>
     </main>
   )
 }

@@ -59,4 +59,4 @@ export const BANNER =
 
 /** The on and off switch of a dish. The knob moves with aria-checked. */
 export const SWITCH =
-  'relative h-[30px] w-[52px] flex-none rounded-pill border-[length:var(--line-ui)] border-ink bg-paper-deep aria-checked:bg-olive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink after:absolute after:top-0.5 after:left-0.5 after:size-[22px] after:rounded-pill after:bg-ink after:transition-transform aria-checked:after:translate-x-[22px] aria-checked:after:bg-paper'
+  'relative h-[30px] w-[52px] flex-none before:absolute before:-inset-2 before:content-[""] rounded-pill border-[length:var(--line-ui)] border-ink bg-paper-deep aria-checked:bg-olive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink after:absolute after:top-0.5 after:left-0.5 after:size-[22px] after:rounded-pill after:bg-ink after:transition-transform aria-checked:after:translate-x-[22px] aria-checked:after:bg-paper'

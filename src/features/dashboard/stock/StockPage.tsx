@@ -5,6 +5,7 @@ import { DashboardServices } from '../api/services'
 import { Block, BlockFailure, Skeleton } from '../blocks'
 import { INPUT, LABEL, PRIMARY, SECONDARY } from '../hours/parts'
 import { StaffShell } from '../StaffShell'
+import { TAB_ROW } from '../TabLinks'
 import { useCompactLayout } from '../use-compact'
 import { useLiveResource } from '../use-live-resource'
 import { useResource } from '../use-resource'
@@ -87,7 +88,7 @@ function InventoryTable({
                 type="button"
                 aria-label={`Editar ${item.name}`}
                 onClick={() => onEdit(item)}
-                className="min-h-11 text-left font-bold text-naranja-text underline underline-offset-3"
+                className="min-h-11 text-left font-bold underline underline-offset-3"
               >
                 {item.name}
               </button>
@@ -162,7 +163,7 @@ export function StockPage() {
       role="tab"
       aria-selected={tab === key}
       onClick={() => setTab(key)}
-      className={`inline-flex min-h-11 items-center border-2 border-b-0 px-4 [font:var(--text-price)] ${tab === key ? '-mb-0.5 border-ink bg-paper-deep text-ink' : 'border-transparent text-ink-muted'}`}
+      className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-2 border-b-0 px-4 [font:var(--text-price)] ${tab === key ? '-mb-0.5 border-ink bg-paper-deep text-ink' : 'border-transparent text-ink-muted'}`}
     >
       {label}
     </button>
@@ -198,11 +199,7 @@ export function StockPage() {
             </button>
           )}
         </div>
-        <div
-          role="tablist"
-          aria-label="Secciones de stock"
-          className="flex flex-wrap border-b-2 border-ink"
-        >
+        <div role="tablist" aria-label="Secciones de stock" className={TAB_ROW}>
           {tabButton('inventory', 'Inventario')}
           {tabButton('movements', 'Movimientos')}
           {tabButton('count', 'Recuento')}

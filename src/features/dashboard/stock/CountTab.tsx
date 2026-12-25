@@ -16,6 +16,9 @@ import {
 import { whenText } from './movement-text'
 import { CAPTION, CELL, FORBIDDEN, HEAD } from './parts'
 import { quantityText, toAmount, toMilli, UNIT_LABELS } from './quantity'
+import { phoneCards } from '../phone-cards'
+
+const HEADINGS = ['Artículo', 'Esperado', 'Contado', 'Diferencia'] as const
 
 type Filter = 'all' | 'diff' | 'uncounted'
 
@@ -259,10 +262,13 @@ export function CountTab({ onClosed }: { onClosed: () => void }) {
           tabIndex={0}
           className="overflow-x-auto border-2 border-ink"
         >
-          <table className="w-full min-w-[36rem] border-collapse [font:var(--text-small)]">
+          <table
+            {...phoneCards(HEADINGS)}
+            className="w-full min-w-[36rem] border-collapse [font:var(--text-small)]"
+          >
             <thead>
               <tr>
-                {['Artículo', 'Esperado', 'Contado', 'Diferencia'].map((heading) => (
+                {HEADINGS.map((heading) => (
                   <th key={heading} scope="col" className={HEAD}>
                     {heading}
                   </th>

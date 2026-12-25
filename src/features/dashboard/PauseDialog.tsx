@@ -75,7 +75,7 @@ export function PauseDialog({
         <button
           type="button"
           onClick={exit}
-          className="[font:var(--text-price)] underline underline-offset-2"
+          className="min-h-11 [font:var(--text-price)] underline underline-offset-2"
         >
           Cancelar
         </button>

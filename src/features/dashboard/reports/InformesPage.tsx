@@ -49,6 +49,7 @@ export function InformesPage() {
   return (
     <StaffShell current={REPORTS_ROUTE} me={me} compact={compact} needs="reports.view">
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pt-6 pb-10 md:px-8 md:pt-8">
+        <ReportsTabs current={REPORTS_ROUTE} />
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-2">
             <p
@@ -82,7 +83,6 @@ export function InformesPage() {
             </Link>
           </div>
         </div>
-        <ReportsTabs current={REPORTS_ROUTE} />
         {choice === 'custom' && (
           <form onSubmit={apply} className="flex flex-wrap items-end gap-3">
             <label className={LABEL}>

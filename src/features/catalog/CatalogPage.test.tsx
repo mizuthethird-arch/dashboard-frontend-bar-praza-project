@@ -163,6 +163,13 @@ describe('CatalogPage', () => {
     expect(switches.map((box) => box.getAttribute('aria-checked'))).toEqual(['true', 'true'])
   })
 
+  it('labels the cells of its table for the phone cards', async () => {
+    await renderPage()
+    const table = screen.getByRole('table')
+    expect(table.hasAttribute('data-phone-cards')).toBe(true)
+    expect(table.style.getPropertyValue('--h1')).toBe('"Plato"')
+  })
+
   it('shows the dishes of another category when it is picked', async () => {
     await renderPage()
     openCategory('Postres')
@@ -370,9 +377,9 @@ describe('CatalogPage', () => {
       ),
     })
     await renderPage()
-    expect(screen.getByRole('img', { name: 'Pulpo á feira' }).getAttribute('src')).toBe(
-      '/media/a-thumb.webp',
-    )
+    const photo = document.querySelector('img[src="/media/a-thumb.webp"]')
+    expect(photo?.getAttribute('alt')).toBe('')
+    expect(screen.queryByRole('img', { name: 'Pulpo á feira' })).toBeNull()
     expect(screen.getAllByTestId('photo-placeholder').length).toBeGreaterThan(0)
   })
 

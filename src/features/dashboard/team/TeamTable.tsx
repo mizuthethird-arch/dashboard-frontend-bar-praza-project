@@ -4,6 +4,7 @@ import type { Member } from './team'
 import { initialsOf, lastAccessText, pinLabel, statusLabel } from './team-format'
 import type { TeamListing } from './use-team'
 import { TeamTag } from './TeamTag'
+import { phoneCards } from '../phone-cards'
 
 const COLUMNS = ['Persona', 'Rol', 'Último acceso', 'PIN', 'Estado'] as const
 
@@ -32,7 +33,7 @@ export function TeamTable({
 
   return (
     <div className="overflow-x-auto border-[length:var(--line-hair)] border-ink bg-paper">
-      <table className="w-full text-left [font:var(--text-body)]">
+      <table {...phoneCards(COLUMNS)} className="w-full text-left [font:var(--text-body)]">
         <thead>
           <tr className="border-b-2 border-ink bg-paper-deep">
             {COLUMNS.map((column) => (
@@ -88,7 +89,9 @@ function MemberRow({
           </span>
           <span className="flex min-w-0 flex-col">
             <span className="[font:var(--text-price)]">{member.name}</span>
-            <span className="[font:var(--text-small)] text-ink-muted">{member.email}</span>
+            <span className="[font:var(--text-small)] break-all text-ink-muted">
+              {member.email}
+            </span>
           </span>
         </span>
       </th>
@@ -109,7 +112,7 @@ function MemberRow({
           <button
             type="button"
             onClick={() => onOpen(member)}
-            className={`${ACTION} border-[length:var(--line-hair)] border-ink bg-paper px-4 py-2 shadow-block`}
+            className={`${ACTION} border-[length:var(--line-hair)] border-ink bg-paper px-4 py-2 whitespace-nowrap shadow-block`}
           >
             Ver ficha
           </button>

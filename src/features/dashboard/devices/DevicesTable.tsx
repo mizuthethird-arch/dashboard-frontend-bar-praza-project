@@ -2,6 +2,7 @@ import { Block, BlockFailure, Skeleton } from '../blocks'
 import { deviceName, kindLabel, lastSignalText } from './device-format'
 import type { Device } from './devices'
 import type { Listing } from './use-devices'
+import { phoneCards } from '../phone-cards'
 
 const COLUMNS = ['Nombre', 'Uso', 'Estado', 'Última señal', 'Acción'] as const
 
@@ -35,7 +36,7 @@ export function DevicesTable({
       )}
       {listing.status === 'ready' && listing.devices.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full text-left [font:var(--text-body)]">
+          <table {...phoneCards(COLUMNS)} className="w-full text-left [font:var(--text-body)]">
             <thead>
               <tr>
                 {COLUMNS.map((column) => (

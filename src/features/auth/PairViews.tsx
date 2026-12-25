@@ -5,6 +5,7 @@ import { noticeText, type PairNotice } from './pair-messages'
 import { PAIR_CODE_LENGTH } from './pair'
 import { PinKeypad } from './pin-keys'
 import { SpinnerIcon } from './SpinnerIcon'
+import { ThemeToggle } from '../theme/ThemeToggle'
 import { LOGIN_ROUTE } from './routes'
 
 // The tablet frame as drawn: the band with the wordmark on the left, the screen's panel on the right.
@@ -12,9 +13,12 @@ function PairFrame({ side, children }: { side: ReactNode; children: ReactNode })
   return (
     <main className="flex min-h-dvh flex-col bg-paper font-body text-ink md:flex-row">
       <aside className="flex flex-col justify-between gap-8 bg-band p-8 text-on-band md:w-[30rem] md:p-11">
-        <p className="text-naranja [font:var(--text-display-m)]">
-          PRAZA <small className="[font:var(--text-caption)]">BAR</small>
-        </p>
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-naranja [font:var(--text-display-m)]">
+            PRAZA <small className="[font:var(--text-caption)]">BAR</small>
+          </p>
+          <ThemeToggle />
+        </div>
         {side}
       </aside>
       <section className="flex flex-1 items-center justify-center p-8">

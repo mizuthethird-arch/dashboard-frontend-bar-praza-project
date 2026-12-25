@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { HEAD } from './parts'
+import { phoneCards } from '../phone-cards'
 
 /** A table that scrolls sideways inside its frame, named by its first heading. */
 export function DataTable({
@@ -20,6 +21,7 @@ export function DataTable({
       className="overflow-x-auto border-2 border-ink"
     >
       <table
+        {...(fits ? {} : phoneCards(headings))}
         className={`w-full border-collapse [font:var(--text-small)] ${fits ? '[&_:is(td,th)]:px-2 sm:[&_:is(td,th)]:px-3' : 'min-w-[40rem]'}`}
       >
         <thead>

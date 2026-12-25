@@ -155,6 +155,15 @@
   --scrollbar-size: 14px; /* width of a vertical scrollbar, height of a horizontal one */
   --scrollbar-thumb: var(--ink); /* the draggable bar, square like every block of the system */
   --scrollbar-track: var(--paper-deep); /* the sunken rail behind it */
+  /* The labels of a table drawn as cards on the phone. Each table sets its own. */
+  --h2: '';
+  --h3: '';
+  --h4: '';
+  --h5: '';
+  --h6: '';
+  --h7: '';
+  --h8: '';
+  --h9: '';
   --z-raised: 10; /* a hint over its card */
   --z-dialog: 20; /* the pause dialog, over the page */
   --z-menu: 30; /* the phone menu, over the page and the dialog */

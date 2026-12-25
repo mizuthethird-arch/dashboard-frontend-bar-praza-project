@@ -1,6 +1,7 @@
 import { BlockFailure, Skeleton } from '../blocks'
 import { cellOf, groupsOf, type Cell, type Drafts } from './role-matrix'
 import type { Permission, RoleEntry } from './roles'
+import { groupLabel, permissionLabel } from './roles-format'
 import type { RolesListing } from './use-roles'
 
 const HEAD =
@@ -106,20 +107,20 @@ function GroupRows({
           colSpan={span}
           className="bg-paper-deep px-3 py-2 [font:var(--text-caption)] tracking-[var(--caption-tracking)] text-ink-muted uppercase"
         >
-          {name}
+          {groupLabel(name)}
         </td>
       </tr>
       {permissions.map((permission) => (
         <tr key={permission.key} className="border-b border-ink">
-          <th scope="row" className="py-3 pr-3 text-left">
-            <span className="block [font:var(--text-price)]">{permission.label}</span>
+          <th scope="row" className="px-3 py-3 text-left">
+            <span className="block [font:var(--text-price)]">{permissionLabel(permission)}</span>
             <span className="block [font:var(--text-small)] text-ink-muted">{permission.key}</span>
           </th>
           {roles.map((role) => (
             <CellView
               key={role.id}
               cell={cellOf(role, permission, drafts)}
-              label={`${permission.label} · ${role.name}`}
+              label={`${permissionLabel(permission)} · ${role.name}`}
               disabled={disabled}
               onChange={() => onToggle(role, permission.key)}
             />

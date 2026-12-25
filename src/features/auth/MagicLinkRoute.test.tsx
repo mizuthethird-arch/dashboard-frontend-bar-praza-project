@@ -191,6 +191,14 @@ describe('MagicLinkRoute', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(LOGIN_ROUTE))
   })
 
+  it('keeps the button of a failed link as narrow as the sign-in form', async () => {
+    answer(json(400))
+    openLink('#token=abc123')
+
+    const button = await screen.findByRole('button', { name: 'Volver al inicio de sesión' })
+    expect(button.parentElement?.classList.contains('max-w-[var(--form-max-width)]')).toBe(true)
+  })
+
   it('shows the no-access state for a 403', async () => {
     answer(json(403))
     openLink('#token=abc123')

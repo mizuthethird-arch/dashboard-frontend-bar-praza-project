@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../../../shared/api/errors'
-import { dirtyText, failureText, summaryText } from './roles-format'
+import { dirtyText, failureText, groupLabel, permissionLabel, summaryText } from './roles-format'
 import type { Failed } from './roles'
 
 describe('the summary line of the page', () => {
@@ -43,5 +43,61 @@ describe('the words for a failed save', () => {
     const failure: Failed = { ok: false, error: new ApiError('forbidden') }
 
     expect(failureText(failure)).toBe('No tienes permiso para esta acción.')
+  })
+})
+
+describe('the words for the permissions', () => {
+  it.each([
+    ['orders.view', 'Ver pedidos y consola'],
+    ['orders.take', 'Tomar pedidos (barra, mesa, teléfono)'],
+    ['console.status', 'Cambiar el estado en la consola'],
+    ['products.soldout', 'Marcar agotado'],
+    ['orders.cancel', 'Cancelar pedidos'],
+    ['orders.pause', 'Pausar los pedidos online'],
+    ['payments.collect', 'Cobrar (efectivo o datáfono) y dividir cuentas'],
+    ['payments.comp', 'Invitaciones y descuentos'],
+    ['payments.refund', 'Devoluciones'],
+    ['shifts.manage', 'Abrir y cerrar turno, recuento de caja'],
+    ['catalog.manage', 'Carta, platos, precios y alérgenos'],
+    ['stock.adjust', 'Movimientos y recuentos de stock'],
+    ['stock.manage', 'Artículos, proveedores y recetas'],
+    ['hours.manage', 'Horario, reglas de pedido y cierres'],
+    ['reports.view', 'Informes y exportaciones'],
+    ['customers.view', 'Lista de clientes'],
+    ['customers.privacy', 'Solicitudes de datos (RGPD)'],
+    ['content.manage', 'Agenda, páginas, preguntas y fotos'],
+    ['staff.manage', 'Equipo, roles y PIN'],
+    ['devices.manage', 'Vincular y desconectar dispositivos'],
+    ['settings.manage', 'Datos del bar, modo demostración y alertas'],
+    ['audit.view', 'Auditoría'],
+    ['integrations.manage', 'Integraciones, claves API y webhooks'],
+    ['timeclock.self', 'Fichar entrada y salida'],
+    ['schedule.manage', 'Cuadrante y propinas'],
+    ['reservations.manage', 'Reservas y asistentes'],
+    ['growth.manage', 'Sellos, promos y tarjetas regalo'],
+    ['procurement.manage', 'Pedidos a proveedores y facturas'],
+    ['fiscal.manage', 'Facturas, informes Z y contabilidad'],
+    ['hardware.manage', 'Impresoras y estaciones'],
+  ])('names %s in Spanish', (key, text) => {
+    expect(permissionLabel({ key, label: 'API text' })).toBe(text)
+  })
+
+  it.each(['mystery.manage', 'constructor'])('keeps the API text of the unknown %s', (key) => {
+    expect(permissionLabel({ key, label: 'API text' })).toBe('API text')
+  })
+
+  it.each([
+    ['Orders', 'Pedidos'],
+    ['Payments', 'Cobros'],
+    ['Management', 'Gestión'],
+    ['Customers', 'Clientes'],
+    ['Content', 'Contenido'],
+    ['Admin', 'Administración'],
+    ['Staff (ext)', 'Personal'],
+    ['Growth (ext)', 'Crecimiento'],
+    ['Mystery', 'Mystery'],
+    ['constructor', 'constructor'],
+  ])('names the group %s', (name, text) => {
+    expect(groupLabel(name)).toBe(text)
   })
 })
