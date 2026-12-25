@@ -12,6 +12,8 @@ vi.mock('./bundles-api', () => ({
   saveBundle: vi.fn(),
 }))
 
+const NO_TEXTS = { name: null, description: null, courses: [null] }
+const NO_TRANSLATIONS = { gl: NO_TEXTS, en: NO_TEXTS, pt: NO_TEXTS }
 const MENU = {
   id: 'b1',
   name: 'Menú del día',
@@ -21,6 +23,9 @@ const MENU = {
   days: [1, 2, 3, 4, 5],
   starts_at: '13:00',
   ends_at: '16:00',
+  starts_on: null,
+  ends_on: null,
+  translations: NO_TRANSLATIONS,
   courses: [
     {
       name: 'Primero',
@@ -39,6 +44,9 @@ const INPUT = {
   days: [1, 2, 3, 4, 5],
   starts_at: '13:00',
   ends_at: '16:00',
+  starts_on: null,
+  ends_on: null,
+  translations: NO_TRANSLATIONS,
   courses: [
     {
       name: 'Primero',
@@ -48,6 +56,20 @@ const INPUT = {
       ],
     },
   ],
+}
+
+const translationsOf = (courses: (string | null)[]) => {
+  const texts = { name: null, description: null, courses }
+  return { gl: texts, en: texts, pt: texts }
+}
+const DATED = {
+  starts_on: '2026-12-24',
+  ends_on: '2026-12-31',
+  translations: {
+    gl: { name: 'Menú do día', description: 'Con pan e café', courses: ['Primeiro'] },
+    en: { name: 'Set menu', description: null, courses: ['Starter'] },
+    pt: { name: null, description: null, courses: [null] },
+  },
 }
 
 const FAILED = 'No se pudo guardar el menú. Inténtalo de nuevo.'
@@ -111,6 +133,7 @@ describe('BundlesTab', () => {
         days: [6, 7],
         starts_at: '12:30',
         ends_at: '15:30',
+        translations: translationsOf([null, null]),
         courses: [
           ...INPUT.courses,
           { name: 'Principal', options: [{ variant_id: 'v3', price_delta_cents: 0 }] },
@@ -223,6 +246,9 @@ describe('BundlesTab', () => {
           days: [1],
           starts_at: '20:00',
           ends_at: '22:00',
+          starts_on: null,
+          ends_on: null,
+          translations: NO_TRANSLATIONS,
           courses: [{ name: 'Tapa', options: [{ variant_id: 'v1', price_delta_cents: 0 }] }],
         },
         null,
@@ -278,6 +304,151 @@ describe('BundlesTab', () => {
         'b1',
       ),
     )
+  })
+
+  it.each([
+    ['2026-12-24', '2026-12-31', ' · 24/12/2026 – 31/12/2026'],
+    ['2026-12-24', null, ' · desde 24/12/2026'],
+    [null, '2026-12-31', ' · hasta 31/12/2026'],
+    [null, null, ''],
+  ])('lists a menu from %s to %s', async (starts_on, ends_on, dates) => {
+    vi.mocked(loadBundles).mockResolvedValue([{ ...MENU, starts_on, ends_on }])
+    render(<BundlesTab />)
+    expect(await screen.findByText(`Lun–Vie · 13:00–16:00${dates}`)).toBeTruthy()
+  })
+
+  it('opens and saves the dates, and an empty one is no limit', async () => {
+    vi.mocked(loadBundles).mockResolvedValue([{ ...MENU, ...DATED }])
+    await openMenu()
+    expect((screen.getByLabelText('Primer día') as HTMLInputElement).type).toBe('date')
+    expect((screen.getByLabelText('Último día') as HTMLInputElement).type).toBe('date')
+    expect(valueOf('Primer día')).toBe('2026-12-24')
+    expect(valueOf('Último día')).toBe('2026-12-31')
+    fill('Primer día', '2026-12-26')
+    fill('Último día', '')
+    press('Guardar menú')
+    await waitFor(() =>
+      expect(saveBundle).toHaveBeenCalledWith(
+        { ...INPUT, ...DATED, starts_on: '2026-12-26', ends_on: null },
+        'b1',
+      ),
+    )
+  })
+
+  it('does not send a last day before the first', async () => {
+    await openMenu()
+    fill('Primer día', '2026-12-24')
+    fill('Último día', '2026-12-23')
+    press('Guardar menú')
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'El último día no puede ser anterior al primero.',
+    )
+    expect(saveBundle).not.toHaveBeenCalled()
+  })
+
+  it('has the translations in a closed disclosure', async () => {
+    await openMenu()
+    const details = screen.getByText('Traducciones').closest('details') as HTMLDetailsElement
+    expect(details.open).toBe(false)
+    expect(within(details).getByLabelText('Nombre en galego')).toBeTruthy()
+  })
+
+  it.each([
+    ['galego', 'gl'],
+    ['inglés', 'en'],
+    ['portugués', 'pt'],
+  ] as const)('saves the texts in %s and leaves the other languages empty', async (name, code) => {
+    await openMenu()
+    fill(`Nombre en ${name}`, ' Nome ')
+    fill(`Descripción en ${name}`, 'Texto')
+    fill(`Plato 1 en ${name}`, 'Prato')
+    press('Guardar menú')
+    const texts = { name: 'Nome', description: 'Texto', courses: ['Prato'] }
+    await waitFor(() =>
+      expect(saveBundle).toHaveBeenCalledWith(
+        { ...INPUT, translations: { ...NO_TRANSLATIONS, [code]: texts } },
+        'b1',
+      ),
+    )
+  })
+
+  it('opens the saved translations, and an emptied one is sent as null', async () => {
+    vi.mocked(loadBundles).mockResolvedValue([{ ...MENU, ...DATED }])
+    await openMenu()
+    expect(valueOf('Nombre en galego')).toBe('Menú do día')
+    expect(valueOf('Descripción en galego')).toBe('Con pan e café')
+    expect(valueOf('Plato 1 en inglés')).toBe('Starter')
+    expect(valueOf('Nombre en portugués')).toBe('')
+    fill('Nombre en galego', ' ')
+    press('Guardar menú')
+    const { gl, en, pt } = DATED.translations
+    await waitFor(() =>
+      expect(saveBundle).toHaveBeenCalledWith(
+        { ...INPUT, ...DATED, translations: { gl: { ...gl, name: null }, en, pt } },
+        'b1',
+      ),
+    )
+  })
+
+  it('keeps the dates and the translations when a menu is turned off', async () => {
+    vi.mocked(loadBundles).mockResolvedValue([{ ...MENU, ...DATED }])
+    render(<BundlesTab />)
+    await screen.findByRole('button', { name: 'Editar Menú del día' })
+    fireEvent.click(activeSwitch())
+    await waitFor(() =>
+      expect(saveBundle).toHaveBeenCalledWith({ ...INPUT, ...DATED, is_active: false }, 'b1'),
+    )
+  })
+
+  it('removes the translated names of a removed course, and the others keep theirs', async () => {
+    const second = {
+      name: 'Segundo',
+      options: [{ id: 'o3', variant_id: 'v3', name: 'Raxo', price_delta_cents: 0 }],
+    }
+    vi.mocked(loadBundles).mockResolvedValue([
+      {
+        ...MENU,
+        courses: [...MENU.courses, second],
+        translations: {
+          ...translationsOf([null, null]),
+          gl: { name: null, description: null, courses: ['Primeiro', 'Principal'] },
+        },
+      },
+    ])
+    await openMenu()
+    press('Quitar el plato 1')
+    expect(valueOf('Plato 1 en galego')).toBe('Principal')
+    expect(screen.queryByLabelText('Plato 2 en galego')).toBeNull()
+    press('Guardar menú')
+    await waitFor(() =>
+      expect(saveBundle).toHaveBeenCalledWith(
+        {
+          ...INPUT,
+          courses: [{ name: 'Segundo', options: [{ variant_id: 'v3', price_delta_cents: 0 }] }],
+          translations: {
+            ...NO_TRANSLATIONS,
+            gl: { name: null, description: null, courses: ['Principal'] },
+          },
+        },
+        'b1',
+      ),
+    )
+  })
+
+  it('has an empty translated name for a new course', async () => {
+    vi.mocked(loadBundles).mockResolvedValue([{ ...MENU, ...DATED }])
+    await openMenu()
+    press('Añadir plato')
+    expect(valueOf('Plato 1 en galego')).toBe('Primeiro')
+    expect(valueOf('Plato 2 en galego')).toBe('')
+  })
+
+  it('limits the translated texts like the Spanish ones', async () => {
+    await openMenu()
+    const limitOf = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).maxLength
+    expect(limitOf('Nombre en galego')).toBe(80)
+    expect(limitOf('Descripción en galego')).toBe(500)
+    expect(limitOf('Plato 1 en galego')).toBe(40)
   })
 
   it('stops at 8 courses', async () => {

@@ -29,6 +29,7 @@ import { InstallHint } from './InstallHint'
 import { OfflineBanner, OfflinePanel } from './offline/OfflinePanel'
 import { useOfflineMoves } from './offline/use-offline-moves'
 import { PushToggle } from './PushToggle'
+import { TableCalls } from './TableCalls'
 import { TicketsBoard } from './TicketsBoard'
 import {
   kitchenTickets,
@@ -39,6 +40,7 @@ import {
   orderNumber,
   printerWarning,
   soldOutChange,
+  tableCall,
   venuePause,
   type Pause,
 } from './console-board'
@@ -131,6 +133,7 @@ export function ConsolePage() {
   const [soldOut, setSoldOut] = useState<string[]>([])
   const [notice, setNotice] = useState('')
   const [printerFault, setPrinterFault] = useState('')
+  const [calls, setCalls] = useState<string[]>([])
   const [charging, setCharging] = useState<{ id: string; number: string } | null>(null)
   const [serving, setServing] = useState(false)
   const [lateIds, setLateIds] = useState<ReadonlySet<string>>(new Set())
@@ -177,6 +180,11 @@ export function ConsolePage() {
     if (event.type === 'print.failed') {
       const warning = printerWarning(event.data)
       if (warning) setPrinterFault(warning)
+    }
+    const call = event.type === 'table.called' ? tableCall(event.data) : undefined
+    if (call !== undefined) {
+      setCalls((current) => [...new Set([...current, call.text])])
+      if (soundOn) chime.play()
     }
     if (event.type === 'menu.availability')
       setSoldOut((current) => soldOutChange(current, event.data))
@@ -354,6 +362,10 @@ export function ConsolePage() {
           onRetry={() => void offline.send()}
         />
       )}
+      <TableCalls
+        calls={calls}
+        onAttended={(call) => setCalls((current) => current.filter((other) => other !== call))}
+      />
       {printerFault && (
         <div
           role="alert"

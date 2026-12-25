@@ -12,6 +12,13 @@ const INPUT = {
   days: [1, 2, 3, 4, 5],
   starts_at: '13:00',
   ends_at: '16:00',
+  starts_on: '2026-12-24',
+  ends_on: null,
+  translations: {
+    gl: { name: 'Menú do día', description: null, courses: ['Primeiro'] },
+    en: { name: null, description: null, courses: [null] },
+    pt: { name: null, description: null, courses: [null] },
+  },
   courses: [{ name: 'Primero', options: [{ variant_id: 'v1', price_delta_cents: 0 }] }],
 }
 const BUNDLE = {

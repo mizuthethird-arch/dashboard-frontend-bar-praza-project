@@ -289,7 +289,9 @@ describe('the live events', () => {
 
 describe('signing out', () => {
   it('sends the sign-out once, however often the button is pressed', async () => {
-    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }))
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(
+      async () => new Response(null, { status: 204 }),
+    )
     vi.stubGlobal('fetch', fetchMock)
     renderPage(harness().services)
     await screen.findByText('Ana Ruiz')
@@ -298,7 +300,9 @@ describe('signing out', () => {
     fireEvent.click(button)
     fireEvent.click(button)
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    await screen.findByText(/404/)
+    const signOuts = fetchMock.mock.calls.filter(([url]) => url.endsWith('/staff/auth/logout'))
+    expect(signOuts).toHaveLength(1)
   })
 })
 

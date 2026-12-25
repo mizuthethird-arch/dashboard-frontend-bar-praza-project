@@ -1046,3 +1046,95 @@ describe('quick taps on the console', () => {
     expect(within(column('Preparando')).getByText('#45')).toBeTruthy()
   })
 })
+
+describe('the calls of the tables', () => {
+  const callFrom = (label: unknown, kind: string) =>
+    act(() =>
+      stream.onEvent({
+        type: 'table.called',
+        data: { table_id: `t-${String(label)}`, table_label: label, kind },
+      }),
+    )
+  const attended = (text: string) => screen.queryByRole('button', { name: `Atendido: ${text}` })
+  const WAITER = 'Mesa 4: llama al camarero'
+  const BILL = 'Mesa 4: pide la cuenta'
+
+  async function openEmpty() {
+    stubApi({ 'GET /api/v1/console/orders': json(EMPTY) })
+    const { user } = openConsole()
+    await screen.findByText('No hay pedidos ahora mismo.')
+    return user
+  }
+
+  it('shows each call as an alert until it is attended', async () => {
+    const user = await openEmpty()
+
+    callFrom('4', 'waiter')
+    callFrom('4', 'bill')
+    callFrom('7', 'bill')
+
+    expect(screen.getByText(WAITER).closest('[role="alert"]')).toBeTruthy()
+    expect(attended(WAITER)?.textContent).toBe('Atendido')
+    await user.click(attended(BILL)!)
+    expect(screen.queryByText(BILL)).toBeNull()
+    expect(screen.getByText(WAITER)).toBeTruthy()
+
+    await user.click(attended(WAITER)!)
+    await user.click(attended('Mesa 7: pide la cuenta')!)
+    expect(screen.queryByRole('button', { name: /^Atendido/ })).toBeNull()
+  })
+
+  it('shows the same call twice as one line, and again once it was attended', async () => {
+    const user = await openEmpty()
+
+    callFrom('4', 'bill')
+    callFrom('4', 'bill')
+    expect(screen.getAllByText(BILL)).toHaveLength(1)
+
+    await user.click(attended(BILL)!)
+    callFrom('4', 'bill')
+    expect(screen.getAllByText(BILL)).toHaveLength(1)
+  })
+
+  it('does not reload the board', async () => {
+    await openEmpty()
+    const before = boardCalls()
+
+    callFrom('4', 'waiter')
+    await settle()
+
+    expect(boardCalls()).toBe(before)
+  })
+
+  it('sounds only while the sound is on', async () => {
+    const user = await openEmpty()
+
+    callFrom('4', 'waiter')
+    expect(FakeAudio.plays).toBe(0)
+
+    await user.click(screen.getByRole('button', { name: 'Activar sonido' }))
+    callFrom('7', 'waiter')
+    expect(FakeAudio.plays).toBeGreaterThan(0)
+  })
+
+  it('ignores data it cannot read, without a sound', async () => {
+    const user = await openEmpty()
+    await user.click(screen.getByRole('button', { name: 'Activar sonido' }))
+
+    callFrom(4, 'waiter')
+    callFrom('4', 'manager')
+    act(() => stream.onEvent({ type: 'table.called' }))
+
+    expect(screen.queryByRole('button', { name: /^Atendido/ })).toBeNull()
+    expect(FakeAudio.plays).toBe(0)
+  })
+
+  it('shows markup in a label as text', async () => {
+    await openEmpty()
+
+    callFrom('<img src=x>', 'bill')
+
+    expect(screen.getByText('Mesa <img src=x>: pide la cuenta')).toBeTruthy()
+    expect(document.querySelector('img[src="x"]')).toBeNull()
+  })
+})

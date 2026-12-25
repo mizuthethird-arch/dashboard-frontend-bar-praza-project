@@ -108,3 +108,18 @@ export const inKitchen = (line: TicketLine) => line.sent_at !== null && line.voi
 /** The tickets with dishes in the kitchen, oldest first. */
 export const kitchenTickets = (tickets: Ticket[]) =>
   tickets.filter((ticket) => ticket.lines.some(inKitchen)).reverse()
+
+const CALLS: Record<string, string> = {
+  waiter: 'llama al camarero',
+  bill: 'pide la cuenta',
+}
+
+/** What a table wants, such as "Mesa 4: pide la cuenta". Undefined for data that cannot be read. */
+export function tableCall(data: unknown): { text: string } | undefined {
+  if (typeof data !== 'object' || data === null) return undefined
+  const { table_label: label, kind } = data as { table_label?: unknown; kind?: unknown }
+  if (typeof label !== 'string' || typeof kind !== 'string' || !Object.hasOwn(CALLS, kind))
+    return undefined
+  const table = /^mesa\b/i.test(label) ? label : `Mesa ${label}`
+  return { text: `${table}: ${CALLS[kind]}` }
+}

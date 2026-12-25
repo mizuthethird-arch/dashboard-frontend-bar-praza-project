@@ -1,13 +1,24 @@
 import { describe, expect, it } from 'vitest'
+import type { Bundle } from './bundles-api'
 import {
+  bundleFormOf,
   bundleProblem,
   dayChoicesFor,
   daysText,
+  emptyBundle,
+  emptyCourse,
   toBundleInput,
   type BundleForm,
 } from './bundle-form'
 
+const course = (name: string, ...options: { variantId: string; price: string }[]) => ({
+  ...emptyCourse(),
+  name,
+  options,
+})
+
 const form = (extra: Partial<BundleForm> = {}): BundleForm => ({
+  ...emptyBundle(),
   name: 'Menú del día',
   price: '13,50',
   days: [1, 2, 3, 4, 5],
@@ -16,23 +27,15 @@ const form = (extra: Partial<BundleForm> = {}): BundleForm => ({
   isActive: true,
   description: '',
   courses: [
-    {
-      name: 'Primero',
-      options: [
-        { variantId: 'v1', price: '' },
-        { variantId: 'v2', price: '1,50' },
-      ],
-    },
-    { name: 'Segundo', options: [{ variantId: 'v1', price: '0' }] },
+    course('Primero', { variantId: 'v1', price: '' }, { variantId: 'v2', price: '1,50' }),
+    course('Segundo', { variantId: 'v1', price: '0' }),
   ],
   ...extra,
 })
 
-const course = (name: string, ...options: { variantId: string; price: string }[]) => ({
-  name,
-  options,
-})
 const CALDO = { variantId: 'v1', price: '' }
+
+const NO_TEXTS = { name: null, description: null, courses: [null, null] }
 
 const PRICE = 'El precio es un importe en euros mayor que 0, como 13,50.'
 const HOURS = 'La hora de fin tiene que ser posterior a la de inicio.'
@@ -82,6 +85,60 @@ describe('bundleProblem', () => {
   })
 })
 
+describe('the dates of the form', () => {
+  it.each([
+    ['none', '', ''],
+    ['only the first', '2026-12-24', ''],
+    ['only the last', '', '2026-12-31'],
+    ['the same day', '2026-12-24', '2026-12-24'],
+    ['one day after another', '2026-12-31', '2027-01-01'],
+  ])('accepts %s', (_name, startsOn, endsOn) => {
+    expect(bundleProblem(form({ startsOn, endsOn }))).toBeNull()
+  })
+
+  it('refuses a last day before the first', () => {
+    expect(bundleProblem(form({ startsOn: '2026-12-24', endsOn: '2026-12-23' }))).toBe(
+      'El último día no puede ser anterior al primero.',
+    )
+  })
+
+  it('sends an empty date as null', () => {
+    expect(toBundleInput(form({ startsOn: '2026-12-24', endsOn: '' }))).toMatchObject({
+      starts_on: '2026-12-24',
+      ends_on: null,
+    })
+  })
+})
+
+describe('a saved menu in the form', () => {
+  const saved: Bundle = {
+    id: 'b1',
+    name: 'Menú del día',
+    description: null,
+    price_cents: 1350,
+    is_active: true,
+    days: [1],
+    starts_at: '13:00',
+    ends_at: '16:00',
+    starts_on: '2026-12-24',
+    ends_on: '2026-12-31',
+    translations: {
+      gl: { name: 'Menú do día', description: 'Con pan', courses: ['Primeiro', null] },
+      en: { name: null, description: null, courses: [null, 'Main'] },
+      pt: { name: null, description: null, courses: [null, null] },
+    },
+    courses: ['Primero', 'Segundo'].map((name) => ({
+      name,
+      options: [{ id: `o-${name}`, variant_id: 'v1', name: 'Caldo', price_delta_cents: 0 }],
+    })),
+  }
+
+  it('is sent back with the same dates and translations', () => {
+    const { starts_on, ends_on, translations } = saved
+    expect(toBundleInput(bundleFormOf(saved))).toMatchObject({ starts_on, ends_on, translations })
+  })
+})
+
 describe('toBundleInput', () => {
   it('sends trimmed texts, whole cents and null for no description', () => {
     expect(toBundleInput(form({ id: 'b1', name: ' Menú del día ' }))).toEqual({
@@ -92,6 +149,9 @@ describe('toBundleInput', () => {
       days: [1, 2, 3, 4, 5],
       starts_at: '13:00',
       ends_at: '16:00',
+      starts_on: null,
+      ends_on: null,
+      translations: { gl: NO_TEXTS, en: NO_TEXTS, pt: NO_TEXTS },
       courses: [
         {
           name: 'Primero',

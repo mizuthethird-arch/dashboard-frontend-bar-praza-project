@@ -18,6 +18,21 @@ const sent = (fetcher: Fetcher, method: string) =>
 const set = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
+const ARCHIVED = '/api/v1/content/announcements?archived=true'
+const OLD = {
+  ...QUIET,
+  id: '9b3d0000-0000-4000-8000-000000000004',
+  text_es: 'Aviso antiguo',
+  text_gl: 'Aviso vello',
+  archived_at: '2026-12-12T10:00:00.000Z',
+}
+const card = () => within(screen.getByRole('region', { name: 'Anuncios de la web' }))
+const asked = (fetcher: Fetcher) => fetcher.mock.calls.filter(([url]) => url === ARCHIVED).length
+const archive = async (user: ReturnType<typeof openPage>) => {
+  await user.click(screen.getByRole('button', { name: `Archivar: ${NOTICE.text_es}` }))
+  await user.click(screen.getByRole('button', { name: 'Archivar anuncio' }))
+}
+
 describe('AnnouncementsPage', () => {
   it('lists every announcement with both texts, its end and whether it shows on the web', async () => {
     stubContentApi()
@@ -94,18 +109,92 @@ describe('AnnouncementsPage', () => {
     expect(sent(fetcher, 'POST')[0]?.body).toMatchObject({ active: false, ends_at: null })
   })
 
-  it('asks before deleting, and deletes', async () => {
+  it('asks before archiving, and archives', async () => {
     const fetcher = stubContentApi()
     const user = openPage(<AnnouncementsPage />)
-    await user.click(await screen.findByRole('button', { name: `Eliminar: ${NOTICE.text_es}` }))
-    const dialog = screen.getByRole('alertdialog', { name: `¿Eliminar «${NOTICE.text_es}»?` })
+    await user.click(await screen.findByRole('button', { name: `Archivar: ${NOTICE.text_es}` }))
+    const dialog = screen.getByRole('alertdialog', { name: `¿Archivar «${NOTICE.text_es}»?` })
+    expect(
+      within(dialog).getByText('Deja de verse en la web. El anuncio se guarda en archivados.'),
+    ).toBeTruthy()
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
     expect(screen.queryByRole('alertdialog')).toBeNull()
-    await user.click(screen.getByRole('button', { name: `Eliminar: ${NOTICE.text_es}` }))
-    await user.click(screen.getByRole('button', { name: 'Eliminar anuncio' }))
-    expect(await screen.findByText('Anuncio eliminado.')).toBeTruthy()
-    expect(sent(fetcher, 'DELETE')[0]?.url).toBe(`/api/v1/announcements/${NOTICE.id}`)
+    expect(sent(fetcher, 'DELETE')).toEqual([])
+    await archive(user)
+    expect(await screen.findByText('Anuncio archivado.')).toBeTruthy()
+    expect(sent(fetcher, 'DELETE')).toEqual([
+      { url: `/api/v1/announcements/${NOTICE.id}`, body: undefined },
+    ])
     expect(screen.queryByText(NOTICE.text_es)).toBeNull()
+    expect(screen.getByText(QUIET.text_es)).toBeTruthy()
+  })
+
+  it('keeps the announcement when archiving fails', async () => {
+    stubContentApi({ [`DELETE /api/v1/announcements/${NOTICE.id}`]: json({}, 500) })
+    const user = openPage(<AnnouncementsPage />)
+    await screen.findByText(NOTICE.text_es)
+    await archive(user)
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(
+      screen.getByRole('switch', { name: `Visible en la web: ${NOTICE.text_es}` }),
+    ).toBeTruthy()
+    expect(screen.queryByText('Anuncio archivado.')).toBeNull()
+  })
+
+  it('shows the archived ones to read only, and hides them', async () => {
+    const fetcher = stubContentApi({ [`GET ${ARCHIVED}`]: json({ items: [OLD] }) })
+    const user = openPage(<AnnouncementsPage />)
+    await screen.findByText(NOTICE.text_es)
+    expect(asked(fetcher)).toBe(0)
+    await user.click(card().getByRole('button', { name: 'Ver archivados' }))
+    expect(await card().findByText(OLD.text_es)).toBeTruthy()
+    expect(card().getByText(/Archivado el sáb 12 dic · 11:00/)).toBeTruthy()
+    expect(card().queryByRole('switch', { name: new RegExp(OLD.text_es) })).toBeNull()
+    expect(card().queryByRole('button', { name: new RegExp(OLD.text_es) })).toBeNull()
+    await user.click(card().getByRole('button', { name: 'Ocultar archivados' }))
+    expect(card().queryByText(OLD.text_es)).toBeNull()
+    expect(card().getByRole('button', { name: 'Ver archivados' })).toBeTruthy()
+  })
+
+  it('says when nothing is archived', async () => {
+    stubContentApi({ [`GET ${ARCHIVED}`]: json({ items: [] }) })
+    const user = openPage(<AnnouncementsPage />)
+    await screen.findByText(NOTICE.text_es)
+    await user.click(card().getByRole('button', { name: 'Ver archivados' }))
+    expect(await card().findByText('No hay nada archivado.')).toBeTruthy()
+  })
+
+  it.each([
+    ['the request fails', json({}, 500)],
+    ['the answer does not follow the contract', json({ items: [{ id: 1 }] })],
+  ])('says so when %s, and keeps the announcements', async (_name, answer) => {
+    stubContentApi({ [`GET ${ARCHIVED}`]: answer })
+    const user = openPage(<AnnouncementsPage />)
+    await screen.findByText(NOTICE.text_es)
+    await user.click(card().getByRole('button', { name: 'Ver archivados' }))
+    expect((await card().findByRole('alert')).textContent).toBe(
+      'No se pudieron cargar los archivados.',
+    )
+    expect(screen.getByText(NOTICE.text_es)).toBeTruthy()
+  })
+
+  it('loads an open archived list again when an announcement is archived', async () => {
+    let items: object[] = []
+    const fetcher = stubContentApi({
+      [`GET ${ARCHIVED}`]: () => json({ items })(),
+      [`DELETE /api/v1/announcements/${NOTICE.id}`]: () => {
+        items = [{ ...NOTICE, active: false, archived_at: '2026-12-12T10:00:00.000Z' }]
+        return new Response(null, { status: 204 })
+      },
+    })
+    const user = openPage(<AnnouncementsPage />)
+    await screen.findByText(NOTICE.text_es)
+    await user.click(card().getByRole('button', { name: 'Ver archivados' }))
+    await card().findByText('No hay nada archivado.')
+    await archive(user)
+    expect(await card().findByText(/Archivado el sáb 12 dic · 11:00/)).toBeTruthy()
+    expect(card().getByText(NOTICE.text_es)).toBeTruthy()
+    expect(asked(fetcher)).toBe(2)
   })
 
   it('shows an empty state when there are none', async () => {

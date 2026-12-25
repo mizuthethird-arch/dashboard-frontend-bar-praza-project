@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { euro } from '../dashboard/format'
+import { BundleTranslations } from './BundleTranslations'
 import {
   bundleFormOf,
   bundleProblem,
@@ -35,8 +36,17 @@ const LOAD_FAILED = 'No se pudieron cargar los menús.'
 const SAVE_FAILED = 'No se pudo guardar el menú. Inténtalo de nuevo.'
 const CELL = 'border-b border-ink-muted p-3 text-left align-middle [font:var(--text-small)]'
 
+const dateText = (date: string) => date.split('-').reverse().join('/')
+
+/** The first and the last day of a menu in short. Empty when it has none. */
+function datesText({ starts_on: from, ends_on: to }: Bundle): string {
+  if (from && to) return ` · ${dateText(from)} – ${dateText(to)}`
+  if (from) return ` · desde ${dateText(from)}`
+  return to ? ` · hasta ${dateText(to)}` : ''
+}
+
 const whenText = (bundle: Bundle) =>
-  `${daysText(bundle.days)} · ${bundle.starts_at}–${bundle.ends_at}`
+  `${daysText(bundle.days)} · ${bundle.starts_at}–${bundle.ends_at}${datesText(bundle)}`
 
 /** The dishes on the menu, plus the saved ones that are no longer on it. */
 function withSaved(choices: Choice[], bundles: Bundle[]): Choice[] {
@@ -325,6 +335,24 @@ export function BundlesTab() {
                   onChange={(event) => set({ endsAt: event.target.value })}
                 />
               </label>
+              <label className={FIELD}>
+                Primer día
+                <input
+                  type="date"
+                  className={INPUT}
+                  value={form.startsOn}
+                  onChange={(event) => set({ startsOn: event.target.value })}
+                />
+              </label>
+              <label className={FIELD}>
+                Último día
+                <input
+                  type="date"
+                  className={INPUT}
+                  value={form.endsOn}
+                  onChange={(event) => set({ endsOn: event.target.value })}
+                />
+              </label>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h4 className={CARD_TITLE}>Platos del menú</h4>
@@ -352,6 +380,7 @@ export function BundlesTab() {
                 />
               ))}
             </ul>
+            <BundleTranslations form={form} onChange={set} />
             <p className={NOTE_TEXT}>Se cobra el precio del menú más los suplementos elegidos.</p>
             <button
               type="button"

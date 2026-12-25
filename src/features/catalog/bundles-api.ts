@@ -2,6 +2,15 @@ import { isRecord } from '../auth/device'
 import { callCatalog, listOf } from './catalog-call'
 import { isModifier } from './modifier-groups'
 
+export type BundleLocale = 'gl' | 'en' | 'pt'
+
+/** The texts of a combo in one language. The courses go in the order of the combo and null shows in Spanish. */
+export type BundleTexts = {
+  name: string | null
+  description: string | null
+  courses: (string | null)[]
+}
+
 export type BundleInput = {
   name: string
   description: string | null
@@ -11,6 +20,10 @@ export type BundleInput = {
   days: number[]
   starts_at: string
   ends_at: string
+  /** The first and the last day on sale, YYYY-MM-DD. Null is no limit. */
+  starts_on: string | null
+  ends_on: string | null
+  translations: Record<BundleLocale, BundleTexts>
   courses: { name: string; options: { variant_id: string; price_delta_cents: number }[] }[]
 }
 
