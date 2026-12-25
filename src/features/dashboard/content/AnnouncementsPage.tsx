@@ -6,10 +6,12 @@ import { Card, CHECK, INPUT, LABEL, PRIMARY, SECONDARY, useSave } from '../hours
 import { StaffShell } from '../StaffShell'
 import { useCompactLayout } from '../use-compact'
 import { useLiveResource } from '../use-live-resource'
+import { Archived } from './Archived'
 import {
+  archiveAnnouncement,
   createAnnouncement,
-  deleteAnnouncement,
   loadAnnouncements,
+  loadArchivedAnnouncements,
   switchAnnouncement,
   type Announcement,
 } from './content-api'
@@ -100,11 +102,11 @@ function NewAnnouncement({ onCreate }: { onCreate: (created: Announcement) => vo
 function Row({
   item,
   onChange,
-  onDelete,
+  onArchive,
 }: {
   item: Announcement
   onChange: (changed: Announcement) => void
-  onDelete: () => Promise<void>
+  onArchive: () => Promise<void>
 }) {
   const [confirming, setConfirming] = useState(false)
   const { saving, status, run } = useSave()
@@ -138,23 +140,23 @@ function Row({
         </div>
         <button
           type="button"
-          aria-label={`Eliminar: ${item.text_es}`}
+          aria-label={`Archivar: ${item.text_es}`}
           onClick={() => setConfirming(true)}
           className={SECONDARY}
         >
-          Eliminar
+          Archivar
         </button>
       </div>
       {status}
       {confirming && (
         <div
           role="alertdialog"
-          aria-label={`¿Eliminar «${item.text_es}»?`}
+          aria-label={`¿Archivar «${item.text_es}»?`}
           className="flex flex-col gap-3 border-2 border-ink bg-paper p-4"
         >
-          <p className="[font:var(--text-subheading)]">¿Eliminar «{item.text_es}»?</p>
+          <p className="[font:var(--text-subheading)]">¿Archivar «{item.text_es}»?</p>
           <p className="[font:var(--text-small)]">
-            Deja de verse en la web en español y en galego.
+            Deja de verse en la web. El anuncio se guarda en archivados.
           </p>
           <div className="flex flex-wrap gap-3">
             <button type="button" onClick={() => setConfirming(false)} className={SECONDARY}>
@@ -163,10 +165,10 @@ function Row({
             <button
               type="button"
               disabled={saving}
-              onClick={() => void run(onDelete)}
+              onClick={() => void run(onArchive)}
               className={PRIMARY}
             >
-              Eliminar anuncio
+              Archivar anuncio
             </button>
           </div>
         </div>
@@ -178,13 +180,15 @@ function Row({
 function Announcements({ initial }: { initial: Announcement[] }) {
   const [items, setItems] = useState(initial)
   const [notice, setNotice] = useState('')
+  const [archivedCount, setArchivedCount] = useState(0)
 
   const replace = (changed: Announcement) =>
     setItems(items.map((item) => (item.id === changed.id ? changed : item)))
-  const remove = async (id: string) => {
-    await deleteAnnouncement(id)
+  const archive = async (id: string) => {
+    await archiveAnnouncement(id)
     setItems(items.filter((item) => item.id !== id))
-    setNotice('Anuncio eliminado.')
+    setNotice('Anuncio archivado.')
+    setArchivedCount(archivedCount + 1)
   }
 
   return (
@@ -207,10 +211,15 @@ function Announcements({ initial }: { initial: Announcement[] }) {
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((item) => (
-            <Row key={item.id} item={item} onChange={replace} onDelete={() => remove(item.id)} />
+            <Row key={item.id} item={item} onChange={replace} onArchive={() => archive(item.id)} />
           ))}
         </ul>
       )}
+      <Archived
+        load={loadArchivedAnnouncements}
+        textOf={(item) => item.text_es}
+        version={archivedCount}
+      />
     </div>
   )
 }

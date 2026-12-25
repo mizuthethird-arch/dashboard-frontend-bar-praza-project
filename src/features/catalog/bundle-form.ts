@@ -1,10 +1,27 @@
-import type { Bundle, BundleInput } from './bundles-api'
+import type { Bundle, BundleInput, BundleLocale } from './bundles-api'
 import { formatEuros, parseEuros, parseSupplement } from './dish-form'
 
 export const MAX_COURSES = 8
 export const MAX_COURSE_OPTIONS = 20
 
-export type CourseForm = { name: string; options: { variantId: string; price: string }[] }
+/** The languages a combo is translated to, as they are named in the labels. */
+export const BUNDLE_LANGUAGES: { locale: BundleLocale; title: string; name: string }[] = [
+  { locale: 'gl', title: 'Galego', name: 'galego' },
+  { locale: 'en', title: 'Inglés', name: 'inglés' },
+  { locale: 'pt', title: 'Portugués', name: 'portugués' },
+]
+
+const perLanguage = <T>(valueOf: (locale: BundleLocale) => T): Record<BundleLocale, T> => ({
+  gl: valueOf('gl'),
+  en: valueOf('en'),
+  pt: valueOf('pt'),
+})
+
+export type CourseForm = {
+  name: string
+  names: Record<BundleLocale, string>
+  options: { variantId: string; price: string }[]
+}
 
 /** A combo as it is typed. */
 export type BundleForm = {
@@ -14,8 +31,11 @@ export type BundleForm = {
   days: number[]
   startsAt: string
   endsAt: string
+  startsOn: string
+  endsOn: string
   isActive: boolean
   description: string
+  texts: Record<BundleLocale, { name: string; description: string }>
   courses: CourseForm[]
 }
 
@@ -56,7 +76,11 @@ export const dayChoicesFor = (days: number[]) =>
     ? DAY_CHOICES
     : [...DAY_CHOICES, { label: daysText(days), days: [...days].sort() }]
 
-export const emptyCourse = (): CourseForm => ({ name: '', options: [{ variantId: '', price: '' }] })
+export const emptyCourse = (): CourseForm => ({
+  name: '',
+  names: perLanguage(() => ''),
+  options: [{ variantId: '', price: '' }],
+})
 
 export const emptyBundle = (): BundleForm => ({
   name: '',
@@ -64,8 +88,11 @@ export const emptyBundle = (): BundleForm => ({
   days: WORKDAYS,
   startsAt: '13:00',
   endsAt: '16:00',
+  startsOn: '',
+  endsOn: '',
   isActive: true,
   description: '',
+  texts: perLanguage(() => ({ name: '', description: '' })),
   courses: [],
 })
 
@@ -76,10 +103,17 @@ export const bundleFormOf = (bundle: Bundle): BundleForm => ({
   days: bundle.days,
   startsAt: bundle.starts_at,
   endsAt: bundle.ends_at,
+  startsOn: bundle.starts_on ?? '',
+  endsOn: bundle.ends_on ?? '',
   isActive: bundle.is_active,
   description: bundle.description ?? '',
-  courses: bundle.courses.map((course) => ({
+  texts: perLanguage((locale) => ({
+    name: bundle.translations[locale].name ?? '',
+    description: bundle.translations[locale].description ?? '',
+  })),
+  courses: bundle.courses.map((course, index) => ({
     name: course.name,
+    names: perLanguage((locale) => bundle.translations[locale].courses[index] ?? ''),
     options: course.options.map((option) => ({
       variantId: option.variant_id,
       price: formatEuros(option.price_delta_cents),
@@ -95,6 +129,8 @@ export function bundleProblem(form: BundleForm): string | null {
   if (!parseEuros(form.price)) return 'El precio es un importe en euros mayor que 0, como 13,50.'
   if (form.startsAt === '' || form.endsAt <= form.startsAt)
     return 'La hora de fin tiene que ser posterior a la de inicio.'
+  if (form.startsOn !== '' && form.endsOn !== '' && form.endsOn < form.startsOn)
+    return 'El último día no puede ser anterior al primero.'
   if (form.courses.length === 0) return 'Añade al menos un plato al menú.'
   if (form.courses.some((course) => course.name.trim() === '' || course.options.length === 0))
     return 'Cada plato del menú necesita un nombre y al menos una opción.'
@@ -108,14 +144,23 @@ export function bundleProblem(form: BundleForm): string | null {
   return null
 }
 
+const textOrNull = (text: string) => text.trim() || null
+
 export const toBundleInput = (form: BundleForm): BundleInput => ({
   name: form.name.trim(),
-  description: form.description.trim() === '' ? null : form.description.trim(),
+  description: textOrNull(form.description),
   price_cents: parseEuros(form.price) ?? 0,
   is_active: form.isActive,
   days: form.days,
   starts_at: form.startsAt,
   ends_at: form.endsAt,
+  starts_on: form.startsOn || null,
+  ends_on: form.endsOn || null,
+  translations: perLanguage((locale) => ({
+    name: textOrNull(form.texts[locale].name),
+    description: textOrNull(form.texts[locale].description),
+    courses: form.courses.map((course) => textOrNull(course.names[locale])),
+  })),
   courses: form.courses.map((course) => ({
     name: course.name.trim(),
     options: course.options.map((option) => ({

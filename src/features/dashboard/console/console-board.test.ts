@@ -9,6 +9,7 @@ import {
   pickupText,
   printerWarning,
   soldOutChange,
+  tableCall,
   venuePause,
 } from './console-board'
 
@@ -179,5 +180,32 @@ describe('printerWarning', () => {
 
   it.each([[undefined], [null], ['paper_out'], [{}], [{ error: 3 }]])('ignores %j', (data) => {
     expect(printerWarning(data)).toBeUndefined()
+  })
+})
+
+describe('tableCall', () => {
+  it.each([
+    ['4', 'waiter', 'Mesa 4: llama al camarero'],
+    ['4', 'bill', 'Mesa 4: pide la cuenta'],
+    ['Mesa 4', 'bill', 'Mesa 4: pide la cuenta'],
+    ['mesa alta', 'waiter', 'mesa alta: llama al camarero'],
+    ['Terraza 2', 'waiter', 'Mesa Terraza 2: llama al camarero'],
+  ])('says what the table %s wants with %s', (label, kind, text) => {
+    expect(tableCall({ table_id: 't-4', table_label: label, kind })).toEqual({ text })
+  })
+
+  it.each([
+    [undefined],
+    [null],
+    ['bill'],
+    [{}],
+    [{ kind: 'bill' }],
+    [{ table_label: 4, kind: 'bill' }],
+    [{ table_label: '4' }],
+    [{ table_label: '4', kind: 'manager' }],
+    [{ table_label: '4', kind: 'constructor' }],
+    [{ table_label: '4', kind: 3 }],
+  ])('ignores %j', (data) => {
+    expect(tableCall(data)).toBeUndefined()
   })
 })

@@ -85,6 +85,7 @@ export type AnnouncementInput = {
 
 export type Announcement = AnnouncementInput & {
   id: string
+  archived_at?: string | null
   updated_by: string
   updated_at: string
 }
@@ -196,8 +197,14 @@ export const savePage = async (
 ) => versionsOf(await call(`/pages/${encodeURIComponent(slug)}`, 'PUT', input))
 
 /** Every announcement of the bar for the panel, the newest first. */
-export async function loadAnnouncements(): Promise<Announcement[]> {
-  const body = await call('/content/announcements')
+export const loadAnnouncements = () => announcementsAt('/content/announcements')
+
+/** The archived announcements, the last archived first. */
+export const loadArchivedAnnouncements = () =>
+  announcementsAt('/content/announcements?archived=true')
+
+async function announcementsAt(path: string): Promise<Announcement[]> {
+  const body = await call(path)
   const rows = isRecord(body) ? body.items : undefined
   if (!Array.isArray(rows) || !rows.every(isAnnouncement)) throw new ApiError('contract')
   return rows
@@ -209,6 +216,7 @@ export const createAnnouncement = async (input: AnnouncementInput) =>
 export const switchAnnouncement = async (id: string, active: boolean) =>
   announcementOf(await call(`/announcements/${encodeURIComponent(id)}`, 'PATCH', { active }))
 
-export async function deleteAnnouncement(id: string): Promise<void> {
+/** Takes an announcement off the web and keeps its record. */
+export async function archiveAnnouncement(id: string): Promise<void> {
   await call(`/announcements/${encodeURIComponent(id)}`, 'DELETE')
 }

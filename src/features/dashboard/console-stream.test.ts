@@ -63,6 +63,7 @@ describe('the console stream', () => {
     socket.receive({ type: 'order.items_sent' })
     socket.receive({ type: 'alert.raised', data: { kind: 'late_order' } })
     socket.receive({ type: 'print.failed', data: { error: 'paper_out' } })
+    socket.receive({ type: 'table.called', data: { table_label: '4', kind: 'bill' } })
     socket.receive({ type: 'session.revoked' })
     socket.receive({ type: '__proto__' })
     socket.receive({ nothing: true })
@@ -75,6 +76,7 @@ describe('the console stream', () => {
       { type: 'order.items_sent' },
       { type: 'alert.raised', data: { kind: 'late_order' } },
       { type: 'print.failed', data: { error: 'paper_out' } },
+      { type: 'table.called', data: { table_label: '4', kind: 'bill' } },
     ])
     stop()
   })

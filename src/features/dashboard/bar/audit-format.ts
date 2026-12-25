@@ -5,6 +5,8 @@ const ACTIONS: Record<string, string> = {
   'venue.hours_changed': 'Horario',
   'venue.pause': 'Pedidos en pausa',
   'venue.resume': 'Pedidos reanudados',
+  'content.announcement_archived': 'Anuncio archivado',
+  'content.social_post_archived': 'Publicación archivada',
 }
 
 const FIELDS: Record<string, string> = {

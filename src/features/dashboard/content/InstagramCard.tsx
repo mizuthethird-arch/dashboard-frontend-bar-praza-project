@@ -5,9 +5,12 @@ import { CELL } from '../stock/parts'
 import { useFlags } from '../use-flags'
 import { IMAGE_TYPES, imageProblem, uploadImage } from './content-api'
 import { fromLocalInput, whenLabel } from './format'
+import { Archived } from './Archived'
 import {
+  archivePost,
   cancelPost,
   imageIdOf,
+  loadArchivedPosts,
   loadPosts,
   retryPost,
   schedulePost,
@@ -103,6 +106,7 @@ function NewPost({ onScheduled }: { onScheduled: (post: SocialPost) => void }) {
 
 function Posts({ initial }: { initial: SocialPost[] }) {
   const [posts, setPosts] = useState(initial)
+  const [archivedCount, setArchivedCount] = useState(0)
   const { saving, status, run } = useSave()
 
   const retry = (id: string) =>
@@ -115,6 +119,12 @@ function Posts({ initial }: { initial: SocialPost[] }) {
       await cancelPost(id)
       setPosts(posts.filter((post) => post.id !== id))
     }, 'Publicación cancelada.')
+  const archive = (id: string) =>
+    void run(async () => {
+      await archivePost(id)
+      setPosts(posts.filter((post) => post.id !== id))
+      setArchivedCount(archivedCount + 1)
+    }, 'Publicación archivada. En Instagram sigue publicada: si hace falta, bórrala allí.')
 
   return (
     <>
@@ -153,12 +163,24 @@ function Posts({ initial }: { initial: SocialPost[] }) {
                       Cancelar
                     </button>
                   )}
+                  {post.status === 'published' && (
+                    <button
+                      type="button"
+                      aria-label={`Archivar publicación: ${post.caption}`}
+                      disabled={saving}
+                      onClick={() => archive(post.id)}
+                      className={SECONDARY}
+                    >
+                      Archivar
+                    </button>
+                  )}
                 </div>
               </td>
             </tr>
           ))}
         </DataTable>
       )}
+      <Archived load={loadArchivedPosts} textOf={(post) => post.caption} version={archivedCount} />
     </>
   )
 }

@@ -7,6 +7,13 @@ describe('the audit words', () => {
     expect(actionLabel('venue.other')).toBe('venue.other')
   })
 
+  it.each([
+    ['content.announcement_archived', 'Anuncio archivado'],
+    ['content.social_post_archived', 'Publicación archivada'],
+  ])('names %s', (action, label) => {
+    expect(actionLabel(action)).toBe(label)
+  })
+
   it('lists the fields that changed', () => {
     expect(detailOf({ after: '{"city":"Vigo","demo_mode":true}' })).toBe(
       'Ciudad, Modo demostración',
