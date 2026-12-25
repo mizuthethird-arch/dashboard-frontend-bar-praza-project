@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ApiError, type ApiErrorKind } from '../../shared/api/errors'
 import { DishModifiersCard } from './DishModifiersCard'
+import type { ModifierGroup } from './modifier-groups'
 import { loadDishGroups, loadGroups, saveDishGroups } from './modifiers-api'
 
 vi.mock('./modifiers-api', () => ({
@@ -17,8 +18,8 @@ const SALSA = {
   min_choices: 1,
   max_choices: 1,
   modifiers: [
-    { id: 'm1', name: 'Dulce', price_delta_cents: 0 },
-    { id: 'm2', name: 'Picante', price_delta_cents: 0 },
+    { id: 'm1', name: 'Dulce', price_delta_cents: 0, allergens: null },
+    { id: 'm2', name: 'Picante', price_delta_cents: 0, allergens: [] },
   ],
 }
 const QUESO = {
@@ -26,21 +27,32 @@ const QUESO = {
   name: 'Extra de queso',
   min_choices: 0,
   max_choices: 1,
-  modifiers: [{ id: 'm3', name: 'Queso', price_delta_cents: 150 }],
+  modifiers: [
+    {
+      id: 'm3',
+      name: 'Queso',
+      price_delta_cents: 150,
+      allergens: [{ code: 'leche' as const, may_contain: false }],
+    },
+  ],
 }
 const PAN = {
   id: 'g3',
   name: 'Pan',
   min_choices: 0,
   max_choices: 1,
-  modifiers: [{ id: 'm4', name: 'Con pan', price_delta_cents: 100 }],
+  modifiers: [{ id: 'm4', name: 'Con pan', price_delta_cents: 100, allergens: null }],
 }
 /** The group as it is saved: its options go without their ids. */
-const input = (group: typeof SALSA) => ({
+const input = (group: ModifierGroup) => ({
   ...group,
-  modifiers: group.modifiers.map(({ name, price_delta_cents }) => ({ name, price_delta_cents })),
+  modifiers: group.modifiers.map(({ name, price_delta_cents, allergens }) => ({
+    name,
+    price_delta_cents,
+    allergens,
+  })),
 })
-const shared = (group: typeof SALSA) => ({ ...group, products: [{ id: 'd2', name: 'Raxo' }] })
+const shared = (group: ModifierGroup) => ({ ...group, products: [{ id: 'd2', name: 'Raxo' }] })
 
 const onManage = vi.fn()
 const show = () => render(<DishModifiersCard productId="d1" onManage={onManage} />)
