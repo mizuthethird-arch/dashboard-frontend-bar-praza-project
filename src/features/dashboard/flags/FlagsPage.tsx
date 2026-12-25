@@ -6,6 +6,7 @@ import { SettingsSubnav } from '../SettingsSubnav'
 import { SwitchRow } from '../SwitchRow'
 import { useResource } from '../use-resource'
 import { loadFlags, setFlag, type Flag } from './flags-api'
+import { JobsCard } from './JobsCard'
 
 const TITLES: Record<string, string> = {
   'intel.forecast': 'Previsión de demanda',
@@ -36,7 +37,7 @@ function Flags({ flags, onChange }: { flags: Flag[]; onChange: (flags: Flag[]) =
   return (
     <>
       {status}
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul className="flex flex-col gap-4">
         {flags.map((flag) => (
           <li key={flag.key} className="flex flex-col gap-2 border-2 border-ink bg-paper p-4">
             <SwitchRow
@@ -54,7 +55,7 @@ function Flags({ flags, onChange }: { flags: Flag[]; onChange: (flags: Flag[]) =
   )
 }
 
-/** "Funciones": the features of the bar that the owner turns on and off. */
+/** "Funciones y tareas": the features that the owner turns on and off, and the nightly jobs. */
 export function FlagsPage() {
   const resource = useResource(loadFlags)
   return (
@@ -62,12 +63,17 @@ export function FlagsPage() {
       route={FLAGS_ROUTE}
       needs="settings.manage"
       caption="Ajustes · activar funciones por fases"
-      title="Funciones"
+      title="Funciones y tareas"
       tabs={<SettingsSubnav current={FLAGS_ROUTE} />}
     >
-      <Loaded resource={resource} forbidden="No tienes permiso para cambiar las funciones.">
-        {(flags) => <Flags flags={flags} onChange={resource.update} />}
-      </Loaded>
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Loaded resource={resource} forbidden="No tienes permiso para cambiar las funciones.">
+            {(flags) => <Flags flags={flags} onChange={resource.update} />}
+          </Loaded>
+        </div>
+        <JobsCard />
+      </div>
     </SectionPage>
   )
 }

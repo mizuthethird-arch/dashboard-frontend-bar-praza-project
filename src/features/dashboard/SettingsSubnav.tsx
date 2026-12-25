@@ -16,7 +16,7 @@ const LINKS = [
   { label: 'Dispositivos', href: DEVICES_ROUTE },
   { label: 'Claves API', href: KEYS_ROUTE },
   { label: 'Integraciones', href: INTEGRATIONS_ROUTE },
-  { label: 'Funciones', href: FLAGS_ROUTE },
+  { label: 'Funciones y tareas', href: FLAGS_ROUTE },
   { label: 'Seguridad y accesos', href: SECURITY_ROUTE },
   { label: 'Auditoría', href: AUDIT_ROUTE },
 ] as const

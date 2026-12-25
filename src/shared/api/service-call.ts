@@ -36,6 +36,7 @@ const REFUSALS: Record<string, string> = {
   closed_hours: 'El bar está cerrado a esa hora.',
   invalid_transition: 'Otra persona ya cambió esta reserva.',
   venue_unavailable: 'No se pudo comprobar el horario. Inténtalo de nuevo.',
+  job_running: 'El cierre ya está en marcha.',
   duplicate_barcode: 'Otro artículo tiene ese código de barras.',
 }
 

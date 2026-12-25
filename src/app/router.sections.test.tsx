@@ -64,7 +64,7 @@ const SECTIONS = [
     'Integraciones',
     ['integrations.manage', 'settings.manage'],
   ],
-  [FLAGS_ROUTE, '/ajustes/funciones', 'Funciones', ['settings.manage']],
+  [FLAGS_ROUTE, '/ajustes/funciones', 'Funciones y tareas', ['settings.manage']],
   [REVIEWS_ROUTE, '/opiniones', 'Opiniones', ['reports.view']],
   [MY_TIME_ROUTE, '/mi-jornada', 'Mi jornada', ['timeclock.self']],
 ] as const

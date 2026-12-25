@@ -66,7 +66,7 @@ describe('the navigation rules', () => {
     ])
   })
 
-  it('opens Funciones for settings.manage only', () => {
+  it('opens Funciones y tareas for settings.manage only', () => {
     expect(canOpen(FLAGS_ROUTE, ['settings.manage'])).toBe(true)
     expect(canOpen(FLAGS_ROUTE, ['staff.manage'])).toBe(false)
   })
