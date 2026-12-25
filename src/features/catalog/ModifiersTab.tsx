@@ -2,6 +2,7 @@ import { useEffect, useState, type KeyboardEvent } from 'react'
 import type { CartaDish } from './carta-api'
 import {
   emptyGroup,
+  emptyOption,
   groupFormOf,
   groupProblem,
   groupSummary,
@@ -11,6 +12,7 @@ import {
   type OptionRow,
 } from './group-form'
 import { GripIcon, PlusIcon } from './icons'
+import { OptionAllergens } from './OptionAllergens'
 import { loadGroups, removeGroup, saveGroup, type SharedGroup } from './modifiers-api'
 import {
   BUTTON,
@@ -69,7 +71,7 @@ function Options({
           type="button"
           className={BUTTON_SMALL}
           disabled={options.length >= MAX_OPTIONS}
-          onClick={() => onChange([...options, { name: '', price: '' }])}
+          onClick={() => onChange([...options, emptyOption()])}
         >
           <PlusIcon />
           Añadir opción
@@ -87,7 +89,7 @@ function Options({
               setDragged(null)
             }}
             onDragEnd={() => setDragged(null)}
-            className="flex items-center gap-2"
+            className="flex flex-wrap items-center gap-2"
           >
             <span
               role="button"
@@ -99,7 +101,7 @@ function Options({
               <GripIcon />
             </span>
             <input
-              className={INPUT}
+              className={`${INPUT} min-w-32 flex-1`}
               aria-label={`Opción ${index + 1}`}
               maxLength={40}
               value={row.name}
@@ -121,6 +123,11 @@ function Options({
             >
               Quitar
             </button>
+            <OptionAllergens
+              option={index + 1}
+              allergens={row.allergens}
+              onChange={(allergens) => set(index, { allergens })}
+            />
           </li>
         ))}
       </ul>

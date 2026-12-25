@@ -1,10 +1,12 @@
 import { formatEuros, parseSupplement } from './dish-form'
-import type { GroupInput, ModifierGroup } from './modifier-groups'
+import type { GroupInput, ModifierGroup, OptionAllergen } from './modifier-groups'
 import type { SharedGroup } from './modifiers-api'
 
 export const MAX_OPTIONS = 20
 
-export type OptionRow = { name: string; price: string }
+export type OptionRow = { name: string; price: string; allergens: OptionAllergen[] | null }
+
+export const emptyOption = (): OptionRow => ({ name: '', price: '', allergens: null })
 
 /** A group as it is typed. productId is the dish it is saved through. */
 export type GroupForm = {
@@ -21,7 +23,7 @@ export const emptyGroup = (): GroupForm => ({
   name: '',
   min: '1',
   max: '1',
-  options: [{ name: '', price: '' }],
+  options: [emptyOption()],
 })
 
 export const groupFormOf = (group: SharedGroup): GroupForm => ({
@@ -33,6 +35,7 @@ export const groupFormOf = (group: SharedGroup): GroupForm => ({
   options: group.modifiers.map((modifier) => ({
     name: modifier.name,
     price: formatEuros(modifier.price_delta_cents),
+    allergens: modifier.allergens ?? null,
   })),
 })
 
@@ -62,6 +65,7 @@ export const toGroupInput = (form: GroupForm): GroupInput => ({
   modifiers: form.options.map((row) => ({
     name: row.name.trim(),
     price_delta_cents: parseSupplement(row.price) ?? 0,
+    allergens: row.allergens,
   })),
 })
 

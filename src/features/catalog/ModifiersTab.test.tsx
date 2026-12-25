@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ApiError, type ApiErrorKind } from '../../shared/api/errors'
+import { EU_ALLERGENS } from './allergens'
 import type { CartaDish } from './carta-api'
 import { loadGroups, removeGroup, saveGroup } from './modifiers-api'
 import { ModifiersTab } from './ModifiersTab'
@@ -34,20 +35,29 @@ const SALSA = {
   min_choices: 1,
   max_choices: 1,
   modifiers: [
-    { id: 'm1', name: 'Dulce', price_delta_cents: 0 },
-    { id: 'm2', name: 'Picante', price_delta_cents: 50 },
+    { id: 'm1', name: 'Dulce', price_delta_cents: 0, allergens: null },
+    {
+      id: 'm2',
+      name: 'Picante',
+      price_delta_cents: 50,
+      allergens: [
+        { code: 'gluten' as const, may_contain: false },
+        { code: 'leche' as const, may_contain: true },
+      ],
+    },
   ],
   products: [
     { id: 'd1', name: 'Pulpo á feira' },
     { id: 'd2', name: 'Raxo' },
   ],
 }
+const GLUTEN_AND_MILK = SALSA.modifiers[1]?.allergens
 const PAN = {
   id: 'g2',
   name: 'Pan',
   min_choices: 0,
   max_choices: 1,
-  modifiers: [{ id: 'm3', name: 'Con pan', price_delta_cents: 100 }],
+  modifiers: [{ id: 'm3', name: 'Con pan', price_delta_cents: 100, allergens: [] }],
   products: ['Uno', 'Dos', 'Tres', 'Cuatro'].map((name) => ({ id: name, name })),
 }
 
@@ -58,6 +68,24 @@ const fill = (label: string, value: string) =>
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 const valueOf = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value
 const groupButton = (name: RegExp) => screen.getByRole('button', { name })
+
+const summaries = () =>
+  [...document.querySelectorAll('details > summary')].map((summary) => summary.textContent)
+const selectOf = (label: string) => screen.getByLabelText(label) as HTMLSelectElement
+const chosen = (label: string) => selectOf(label).selectedOptions[0]?.textContent
+const reviewed = (option: number) =>
+  screen.getByLabelText(`Alérgenos revisados de la opción ${option}`) as HTMLInputElement
+
+function pick(label: string, text: string) {
+  const option = [...selectOf(label).options].find((item) => item.textContent === text)
+  fireEvent.change(selectOf(label), { target: { value: option?.value } })
+}
+
+async function savedAllergens() {
+  press('Guardar grupo')
+  await screen.findByText('Grupo guardado.')
+  return vi.mocked(saveGroup).mock.calls[0]?.[0].modifiers.map((modifier) => modifier.allergens)
+}
 
 async function openGroup() {
   render(<ModifiersTab dishes={dishes} />)
@@ -146,8 +174,8 @@ describe('ModifiersTab', () => {
         min_choices: 1,
         max_choices: 1,
         modifiers: [
-          { name: 'Picante', price_delta_cents: 50 },
-          { name: 'Brava', price_delta_cents: 150 },
+          { name: 'Picante', price_delta_cents: 50, allergens: GLUTEN_AND_MILK },
+          { name: 'Brava', price_delta_cents: 150, allergens: null },
         ],
       },
       'd1',
@@ -169,7 +197,7 @@ describe('ModifiersTab', () => {
           name: 'Punto',
           min_choices: 1,
           max_choices: 1,
-          modifiers: [{ name: 'Poco hecho', price_delta_cents: 0 }],
+          modifiers: [{ name: 'Poco hecho', price_delta_cents: 0, allergens: null }],
         },
         'd2',
       ),
@@ -271,6 +299,84 @@ describe('ModifiersTab', () => {
     press('Sí, borrar')
     expect(await screen.findByRole('alert')).toBeTruthy()
     expect(groupButton(/^Salsa/)).toBeTruthy()
+  })
+
+  it('says the allergens of each option: not given, none, or their names', async () => {
+    await openGroup()
+    expect(summaries()).toEqual(['Alérgenos: sin indicar', 'Alérgenos: Gluten, Leche (trazas)'])
+    fireEvent.click(groupButton(/^Pan/))
+    expect(summaries()).toEqual(['Alérgenos: ninguno'])
+  })
+
+  it('has the 14 allergens in each option with what was saved', async () => {
+    await openGroup()
+    for (const { label } of EU_ALLERGENS) {
+      const texts = [...selectOf(`${label} en la opción 1`).options].map((item) => item.textContent)
+      expect(texts).toEqual(['No', 'Contiene', 'Trazas'])
+      expect(chosen(`${label} en la opción 1`)).toBe('No')
+    }
+    expect(screen.getAllByLabelText(/ en la opción 2$/)).toHaveLength(14)
+    expect(chosen('Gluten en la opción 2')).toBe('Contiene')
+    expect(chosen('Leche en la opción 2')).toBe('Trazas')
+    expect(chosen('Huevo en la opción 2')).toBe('No')
+    expect([reviewed(1).checked, reviewed(2).checked]).toEqual([false, true])
+  })
+
+  it('ticks "revisados" when an allergen is chosen, and saves it', async () => {
+    await openGroup()
+    pick('Huevo en la opción 1', 'Contiene')
+    expect(reviewed(1).checked).toBe(true)
+    expect(summaries()[0]).toBe('Alérgenos: Huevo')
+    pick('Soja en la opción 1', 'Trazas')
+    expect(await savedAllergens()).toEqual([
+      [
+        { code: 'huevo', may_contain: false },
+        { code: 'soja', may_contain: true },
+      ],
+      GLUTEN_AND_MILK,
+    ])
+  })
+
+  it('changes an allergen to traces and takes another one off', async () => {
+    await openGroup()
+    pick('Gluten en la opción 2', 'Trazas')
+    pick('Leche en la opción 2', 'No')
+    expect(summaries()[1]).toBe('Alérgenos: Gluten (trazas)')
+    expect(await savedAllergens()).toEqual([null, [{ code: 'gluten', may_contain: true }]])
+  })
+
+  it('stays reviewed, with none, when the last allergen is taken off', async () => {
+    await openGroup()
+    pick('Gluten en la opción 2', 'No')
+    pick('Leche en la opción 2', 'No')
+    expect(reviewed(2).checked).toBe(true)
+    expect(summaries()[1]).toBe('Alérgenos: ninguno')
+    expect(await savedAllergens()).toEqual([null, []])
+  })
+
+  it('confirms that an option has none, and forgets the allergens of one not reviewed', async () => {
+    await openGroup()
+    fireEvent.click(reviewed(1))
+    fireEvent.click(reviewed(2))
+    expect(summaries()).toEqual(['Alérgenos: ninguno', 'Alérgenos: sin indicar'])
+    expect(chosen('Gluten en la opción 2')).toBe('No')
+    expect(await savedAllergens()).toEqual([[], null])
+  })
+
+  it('keeps the allergens with their option when it moves', async () => {
+    await openGroup()
+    const handle = screen.getByRole('button', { name: 'Arrastrar para reordenar la opción 2' })
+    fireEvent.keyDown(handle, { key: 'ArrowUp', altKey: true })
+    expect(valueOf('Opción 1')).toBe('Picante')
+    expect(summaries()).toEqual(['Alérgenos: Gluten, Leche (trazas)', 'Alérgenos: sin indicar'])
+    expect(await savedAllergens()).toEqual([GLUTEN_AND_MILK, null])
+  })
+
+  it('starts a new option without allergen information', async () => {
+    await openGroup()
+    press('Añadir opción')
+    expect(summaries()[2]).toBe('Alérgenos: sin indicar')
+    expect(reviewed(3).checked).toBe(false)
   })
 
   it('shows a name with HTML as text', async () => {

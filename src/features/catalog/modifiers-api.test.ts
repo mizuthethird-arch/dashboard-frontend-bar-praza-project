@@ -17,8 +17,8 @@ const SALSA = {
   min_choices: 1,
   max_choices: 1,
   modifiers: [
-    { id: 'm1', name: 'Dulce', price_delta_cents: 0 },
-    { id: 'm2', name: 'Picante', price_delta_cents: 50 },
+    { id: 'm1', name: 'Dulce', price_delta_cents: 0, allergens: null },
+    { id: 'm2', name: 'Picante', price_delta_cents: 50, allergens: [] },
   ],
 }
 const EXTRAS = {
@@ -27,8 +27,18 @@ const EXTRAS = {
   min_choices: 0,
   max_choices: 2,
   modifiers: [
-    { id: 'm3', name: 'Queso', price_delta_cents: 150 },
-    { id: 'm4', name: 'Bacon', price_delta_cents: 200 },
+    {
+      id: 'm3',
+      name: 'Queso',
+      price_delta_cents: 150,
+      allergens: [{ code: 'leche', may_contain: false }],
+    },
+    {
+      id: 'm4',
+      name: 'Bacon',
+      price_delta_cents: 200,
+      allergens: [{ code: 'soja', may_contain: true }],
+    },
   ],
 }
 const SALSA_INPUT = {
@@ -37,8 +47,8 @@ const SALSA_INPUT = {
   min_choices: 1,
   max_choices: 1,
   modifiers: [
-    { name: 'Dulce', price_delta_cents: 0 },
-    { name: 'Picante', price_delta_cents: 50 },
+    { name: 'Dulce', price_delta_cents: 0, allergens: null },
+    { name: 'Picante', price_delta_cents: 50, allergens: [] },
   ],
 }
 const EXTRAS_INPUT = {
@@ -47,8 +57,8 @@ const EXTRAS_INPUT = {
   min_choices: 0,
   max_choices: 2,
   modifiers: [
-    { name: 'Queso', price_delta_cents: 150 },
-    { name: 'Bacon', price_delta_cents: 200 },
+    { name: 'Queso', price_delta_cents: 150, allergens: [{ code: 'leche', may_contain: false }] },
+    { name: 'Bacon', price_delta_cents: 200, allergens: [{ code: 'soja', may_contain: true }] },
   ],
 }
 const SHARED: SharedGroup = {
@@ -58,6 +68,12 @@ const SHARED: SharedGroup = {
     { id: 'd2', name: 'Raxo' },
   ],
 }
+
+const withAllergens = (allergens: unknown) => ({
+  groups: [
+    { ...SHARED, modifiers: [{ id: 'm1', name: 'Dulce', price_delta_cents: 0, allergens }] },
+  ],
+})
 
 type Answer = () => Response
 
@@ -104,6 +120,11 @@ describe('reading the groups', () => {
     ['a group without a name', { groups: [{ ...SHARED, name: 5 }] }],
     ['a group without options', { groups: [{ ...SHARED, modifiers: null }] }],
     ['an option without a price', { groups: [{ ...SHARED, modifiers: [{ id: 'm', name: 'x' }] }] }],
+    ['allergens that are a text', withAllergens('leche')],
+    ['an allergen that is a text', withAllergens(['leche'])],
+    ['an allergen without a code', withAllergens([{ may_contain: true }])],
+    ['an allergen without its traces mark', withAllergens([{ code: 'leche' }])],
+    ['a traces mark that is a text', withAllergens([{ code: 'leche', may_contain: 'no' }])],
     ['a group without its dishes', { groups: [SALSA] }],
   ])('refuses an answer with %s', async (_name, body) => {
     stub({ [GROUPS_URL]: () => Response.json(body) })
@@ -158,13 +179,29 @@ describe('saveGroup', () => {
     ])
   })
 
+  it('sends null for an option of another group whose allergens the service does not send', async () => {
+    const modifiers = [{ id: 'm3', name: 'Queso', price_delta_cents: 150 }]
+    const fetcher = stub({
+      [DISH_URL]: detail([{ ...EXTRAS, modifiers }, SALSA]),
+      [SAVE_URL]: saved,
+    })
+    await saveGroup(SALSA_INPUT, 'd1')
+    const sent = [{ name: 'Queso', price_delta_cents: 150, allergens: null }]
+    expect(puts(fetcher)).toEqual([
+      [
+        '/api/v1/products/d1/modifiers',
+        { groups: [{ ...EXTRAS_INPUT, modifiers: sent }, SALSA_INPUT] },
+      ],
+    ])
+  })
+
   it('adds a new group after the ones of the dish', async () => {
     const fetcher = stub({ [DISH_URL]: detail([EXTRAS]), [SAVE_URL]: saved })
     const created = {
       name: 'Pan',
       min_choices: 0,
       max_choices: 1,
-      modifiers: [{ name: 'Con pan', price_delta_cents: 100 }],
+      modifiers: [{ name: 'Con pan', price_delta_cents: 100, allergens: null }],
     }
     await saveGroup(created, 'd1')
     expect(puts(fetcher)).toEqual([
