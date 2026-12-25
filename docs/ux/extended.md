@@ -2,7 +2,7 @@
 
 Textos en castellano (es) y gallego (gl) de las seis pantallas ampliadas, con su imagen de diseño. Los datos de las imágenes son de ejemplo. Los textos en gallego necesitan la revisión de una persona que lo hable antes de publicarse.
 
-La revisión con el encargado en tableta y móvil está pendiente. Los cambios que pida se anotan al final.
+La revisión con el encargado en tableta y móvil queda para la fase 2. Los cambios que pida se anotan al final.
 
 ## Pagar ahora
 
@@ -98,4 +98,4 @@ Aplicación: televisor del local. Imagen: [con-tv-ready](../design/console/con-t
 
 ## Cambios tras la revisión
 
-Pendiente de la revisión con el encargado.
+**DEMO, pendiente de confirmar.** El encargado no ha hecho la revisión y nadie que hable gallego ha leído los textos. La parte 1 usa las seis pantallas y los textos tal como están. Los cambios se anotan aquí en la fase 2.
