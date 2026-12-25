@@ -10,12 +10,14 @@ const COLUMNS = [
 /** The three console columns, each with its count and cards, oldest first. */
 export function ConsoleBoard({
   board,
+  movingIds,
   canMove,
   canCharge,
   onMove,
   onCharge,
 }: {
   board: Board
+  movingIds: string[]
   canMove: boolean
   canCharge: boolean
   onMove: (card: ConsoleCard) => void
@@ -37,6 +39,7 @@ export function ConsoleBoard({
             <OrderCard
               key={card.id}
               card={card}
+              moving={movingIds.includes(card.id)}
               canMove={canMove}
               canCharge={canCharge}
               onMove={onMove}

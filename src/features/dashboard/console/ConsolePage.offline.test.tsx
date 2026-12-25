@@ -121,6 +121,24 @@ describe('the console without network', () => {
     expect(screen.getByText('Pendiente de enviar · 1')).toBeTruthy()
   })
 
+  it('lets the next step be tapped once the first tap is kept', async () => {
+    stubPanelApi({ ...AROUND, [BOARD]: ok(NEW) })
+    const user = await openConsole()
+    goOffline()
+    await user.click(await tap('Empezar a preparar #44'))
+    expect(await screen.findByText('Pendiente de enviar · 1')).toBeTruthy()
+    const next = await tap('Marcar listo #44')
+    await waitFor(() => expect((next as HTMLButtonElement).disabled).toBe(false))
+
+    await user.click(next)
+
+    expect(await screen.findByText('Pendiente de enviar · 2')).toBeTruthy()
+    expect(await readMoves()).toMatchObject([
+      { order_id: 'o44', to: 'preparing' },
+      { order_id: 'o44', to: 'ready' },
+    ])
+  })
+
   it('says what stays when another device was first', async () => {
     const { routes } = stubPanelApi({ ...AROUND, [BOARD]: ok(NEW) })
     const user = await openConsole()
