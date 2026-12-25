@@ -17,7 +17,7 @@ const sum = <T,>(rows: T[], pick: (row: T) => number) =>
 
 function Delta({ text, down }: { text: string | null; down?: boolean }) {
   if (!text) return null
-  return <span className={`font-bold ${down ? 'text-vino' : 'text-olive'}`}>{text}</span>
+  return <span className={`font-bold ${down ? 'text-vino' : 'text-ink'}`}>{text}</span>
 }
 
 const isDown = (text: string | null) => Boolean(text?.startsWith('−'))
@@ -104,8 +104,14 @@ export function DaysCard({ days }: { days: DayOrders[] }) {
       ) : (
         <>
           <p className="flex gap-4 [font:var(--text-small)] text-ink-muted">
-            <span>■ App</span>
-            <span>■ Barra y mesa</span>
+            <span className="flex items-center gap-2">
+              <i aria-hidden="true" className="size-3 border border-ink bg-naranja" />
+              App
+            </span>
+            <span className="flex items-center gap-2">
+              <i aria-hidden="true" className="size-3 border border-ink bg-ink" />
+              Barra y mesa
+            </span>
           </p>
           <div
             role="img"
@@ -298,7 +304,12 @@ export function CompareCard({
   const appBefore = sum(report.previousDays, (day) => day.app)
   return (
     <Block id="comparar" title="Comparar con el periodo anterior">
-      <div className="overflow-x-auto border-2 border-ink">
+      <div
+        role="region"
+        aria-label="Comparar periodos"
+        tabIndex={0}
+        className="overflow-x-auto border-2 border-ink"
+      >
         <table
           aria-label="Comparar periodos"
           className="w-full min-w-[32rem] border-collapse [font:var(--text-small)]"

@@ -28,6 +28,9 @@ import {
   NOTE_TEXT,
   SWITCH,
 } from './ui'
+import { phoneCards } from '../dashboard/phone-cards'
+
+const HEADINGS = ['Menú', 'Precio', 'Cuándo', 'Activo'] as const
 
 const LOAD_FAILED = 'No se pudieron cargar los menús.'
 const SAVE_FAILED = 'No se pudo guardar el menú. Inténtalo de nuevo.'
@@ -230,10 +233,10 @@ export function BundlesTab() {
       <div className="grid items-start gap-5 xl:grid-cols-2">
         {bundles !== null && bundles.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
+            <table {...phoneCards(HEADINGS)} className="w-full border-collapse">
               <thead>
                 <tr>
-                  {['Menú', 'Precio', 'Cuándo', 'Activo'].map((title) => (
+                  {HEADINGS.map((title) => (
                     <th key={title} scope="col" className={CELL}>
                       {title}
                     </th>

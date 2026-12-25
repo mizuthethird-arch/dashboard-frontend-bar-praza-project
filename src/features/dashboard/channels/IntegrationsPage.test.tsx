@@ -80,4 +80,12 @@ describe('IntegrationsPage', () => {
     expect(await screen.findByText('La sincronización con Google está desactivada.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Sincronizar horario con Google' })).toBeNull()
   })
+
+  it('has the section tabs before its heading', async () => {
+    stubChannelsApi({ [GOOGLE]: google('synced') })
+    openPage(<IntegrationsPage />)
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Integraciones' })
+    const tabs = screen.getByRole('navigation', { name: 'Subsecciones' })
+    expect(tabs.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
 })

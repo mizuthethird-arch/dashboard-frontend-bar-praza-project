@@ -22,6 +22,7 @@ import {
 import { PunchForDialog } from './PunchForDialog'
 import { ShiftTabs } from './ShiftTabs'
 import { loadEntries, type EntryList, type Person, type TimeEntry } from './timeclock-api'
+import { phoneCards } from '../phone-cards'
 
 const CAPTION = '[font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase'
 const CELL = 'border-b border-ink p-3 text-left align-middle'
@@ -108,6 +109,7 @@ function EntryTable({
   return (
     <div className="overflow-x-auto border-2 border-ink">
       <table
+        {...phoneCards(HEADINGS)}
         aria-label="Registro de jornada"
         className="w-full min-w-[60rem] border-collapse [font:var(--text-small)]"
       >

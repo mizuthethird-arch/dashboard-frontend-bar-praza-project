@@ -25,6 +25,7 @@ describe('TallyPage', () => {
     stubReportsApi()
     openPage(<TallyPage />)
     expect(await screen.findByRole('heading', { name: 'Cierre y exportaciones' })).toBeTruthy()
+    expect(screen.getByText('Informes · el día se cierra solo a las 06:00')).toBeTruthy()
     const card = within(screen.getByRole('region', { name: 'Recuento App vs WhatsApp' }))
     expect(await card.findByText('mar 8 dic')).toBeTruthy()
     expect(card.getByText('36')).toBeTruthy()
@@ -95,5 +96,13 @@ describe('TallyPage', () => {
     stubReportsApi({ [WEEK_URL]: () => new Response(null, { status: 401 }) })
     openPage(<TallyPage />)
     expect(await screen.findByText('Login page')).toBeTruthy()
+  })
+
+  it('has the section tabs before its heading', async () => {
+    stubReportsApi()
+    openPage(<TallyPage />)
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Cierre y exportaciones' })
+    const tabs = screen.getByRole('navigation', { name: 'Informes' })
+    expect(tabs.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 })

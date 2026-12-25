@@ -35,6 +35,15 @@ describe('AgendaPage', () => {
     )
   })
 
+  it('labels the cells of its table for the phone cards', async () => {
+    stubContentApi()
+    openPage(<AgendaPage />)
+    await screen.findByText('Magosto na praza')
+    const table = screen.getByRole('table')
+    expect(table.hasAttribute('data-phone-cards')).toBe(true)
+    expect(table.style.getPropertyValue('--h1')).toBe('"Evento"')
+  })
+
   it('filters by category and status', async () => {
     stubContentApi()
     const user = openPage(<AgendaPage />)

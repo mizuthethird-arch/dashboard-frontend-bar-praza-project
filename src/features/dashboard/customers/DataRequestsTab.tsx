@@ -12,6 +12,9 @@ import {
   type DataRequest,
   type RequestStatus,
 } from './data-requests-api'
+import { phoneCards } from '../phone-cards'
+
+const HEADINGS = ['Cliente', 'Tipo', 'Recibida', 'Vence', 'Estado'] as const
 
 const CELL = 'border-b border-ink p-3 text-left align-middle'
 const HEAD =
@@ -180,12 +183,13 @@ export function DataRequestsTab() {
           ) : (
             <div className="overflow-x-auto border-2 border-ink">
               <table
+                {...phoneCards(HEADINGS)}
                 aria-label="Solicitudes de datos"
                 className="w-full min-w-[44rem] border-collapse [font:var(--text-small)]"
               >
                 <thead>
                   <tr>
-                    {['Cliente', 'Tipo', 'Recibida', 'Vence', 'Estado'].map((heading) => (
+                    {HEADINGS.map((heading) => (
                       <th key={heading} scope="col" className={HEAD}>
                         {heading}
                       </th>

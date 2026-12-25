@@ -106,7 +106,7 @@ export function MemberDrawer({
             aria-checked={active}
             aria-label="Cuenta activa"
             onClick={() => setActive((value) => !value)}
-            className={`relative inline-block h-[30px] w-[52px] shrink-0 rounded-full border-2 border-ink ${active ? 'bg-olive' : 'bg-paper-deep'}`}
+            className={`relative inline-block before:absolute before:-inset-2 before:content-[""] h-[30px] w-[52px] shrink-0 rounded-full border-2 border-ink ${active ? 'bg-olive' : 'bg-paper-deep'}`}
           >
             <span
               aria-hidden="true"

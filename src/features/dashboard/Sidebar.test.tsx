@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render as renderPlain, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render as renderPlain, screen, within } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router'
+import { removeScrollIntoView, stubScrollIntoView } from '../../test/scroll-into-view'
 import { Sidebar } from './Sidebar'
 import { visibleNav, NAV_ITEMS } from './nav'
 import { ALL_PERMISSIONS } from './api/permissions'
@@ -10,7 +11,10 @@ import { DASHBOARD_ROUTE, DEVICES_ROUTE, STOCK_ROUTE, TEAM_ROUTE } from '../auth
 
 const render = (ui: ReactElement) => renderPlain(ui, { wrapper: MemoryRouter })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  removeScrollIntoView()
+})
 
 const OWNER = {
   staffId: 'staff-owner',
@@ -52,6 +56,24 @@ describe('the sidebar navigation', () => {
     }
     const current = screen.getByText('Resumen').closest('[aria-current]')
     expect(current?.getAttribute('aria-current')).toBe('page')
+  })
+
+  it('brings the current item of the main navigation into view', () => {
+    const { scroll } = stubScrollIntoView()
+    render(<Sidebar current={STOCK_ROUTE} me={OWNER} onLogout={() => {}} />)
+    const main = within(screen.getByRole('navigation', { name: 'Principal' }))
+    expect(scroll.mock.contexts).toEqual([main.getByRole('link', { current: 'page' })])
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest', inline: 'center' })
+  })
+
+  it('brings it into view when the visitor is known after the first render', () => {
+    const { scroll } = stubScrollIntoView()
+    const { rerender } = render(
+      <Sidebar current={STOCK_ROUTE} me={undefined} onLogout={() => {}} />,
+    )
+    expect(scroll).not.toHaveBeenCalled()
+    rerender(<Sidebar current={STOCK_ROUTE} me={OWNER} onLogout={() => {}} />)
+    expect(scroll).toHaveBeenCalledOnce()
   })
 
   it('hides the items the visitor has no permission for', () => {

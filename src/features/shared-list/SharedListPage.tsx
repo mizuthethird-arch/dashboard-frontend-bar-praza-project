@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
+import { phoneCards } from '../dashboard/phone-cards'
 import { CAPTION, CELL, HEAD } from '../dashboard/stock/parts'
 import { quantityText } from '../dashboard/stock/quantity'
 import { loadSharedList, type SharedLine } from '../dashboard/stock/shopping-api'
+
+const HEADINGS = ['Artículo', 'Comprar', 'Proveedor', 'Estado'] as const
 
 type View =
   | { kind: 'loading' }
@@ -40,62 +43,67 @@ export function SharedListPage() {
   }, [attemptNo])
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 px-4 py-8">
-      <div className="flex flex-col gap-2">
-        <p className={CAPTION}>Bar Praza · solo lectura</p>
-        <h1 className="[font:var(--text-display-m)] uppercase">Lista de compra</h1>
-      </div>
-      {view.kind === 'loading' && <p>Cargando…</p>}
-      {(view.kind === 'not_found' || view.kind === 'expired') && (
-        <p className="font-bold">{MESSAGES[view.kind]}</p>
-      )}
-      {view.kind === 'failed' && (
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-vino">No se pudo cargar la lista.</p>
-          <button
-            type="button"
-            onClick={() => setAttemptNo((n) => n + 1)}
-            className="min-h-11 border-2 border-ink px-4"
+    <main className="min-h-dvh bg-paper font-body text-ink [font:var(--text-body)]">
+      <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
+        <div className="flex flex-col gap-2">
+          <p className={CAPTION}>Bar Praza · solo lectura</p>
+          <h1 className="[font:var(--text-display-m)] uppercase">Lista de compra</h1>
+        </div>
+        {view.kind === 'loading' && <p>Cargando…</p>}
+        {(view.kind === 'not_found' || view.kind === 'expired') && (
+          <p className="font-bold">{MESSAGES[view.kind]}</p>
+        )}
+        {view.kind === 'failed' && (
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-vino">No se pudo cargar la lista.</p>
+            <button
+              type="button"
+              onClick={() => setAttemptNo((n) => n + 1)}
+              className="min-h-11 border-2 border-ink px-4"
+            >
+              Reintentar
+            </button>
+          </div>
+        )}
+        {view.kind === 'lines' && view.lines.length === 0 && (
+          <p className="font-bold">No hay nada que comprar ahora mismo.</p>
+        )}
+        {view.kind === 'lines' && view.lines.length > 0 && (
+          <div
+            role="region"
+            aria-label="Artículo"
+            tabIndex={0}
+            className="overflow-x-auto border-2 border-ink"
           >
-            Reintentar
-          </button>
-        </div>
-      )}
-      {view.kind === 'lines' && view.lines.length === 0 && (
-        <p className="font-bold">No hay nada que comprar ahora mismo.</p>
-      )}
-      {view.kind === 'lines' && view.lines.length > 0 && (
-        <div
-          role="region"
-          aria-label="Artículo"
-          tabIndex={0}
-          className="overflow-x-auto border-2 border-ink"
-        >
-          <table className="w-full border-collapse [font:var(--text-small)]">
-            <thead>
-              <tr>
-                {['Artículo', 'Comprar', 'Proveedor', 'Estado'].map((heading) => (
-                  <th key={heading} scope="col" className={HEAD}>
-                    {heading}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {view.lines.map((line) => (
-                <tr key={line.name} className={line.bought ? 'bg-paper-deep' : ''}>
-                  <td className={`${CELL} font-bold`}>{line.name}</td>
-                  <td className={`${CELL} tabular-nums`}>
-                    {quantityText(line.quantity_milli, line.unit)}
-                  </td>
-                  <td className={CELL}>{line.supplier_name ?? 'Sin proveedor'}</td>
-                  <td className={CELL}>{line.bought ? 'Comprado' : 'Por comprar'}</td>
+            <table
+              {...phoneCards(HEADINGS)}
+              className="w-full border-collapse [font:var(--text-small)]"
+            >
+              <thead>
+                <tr>
+                  {HEADINGS.map((heading) => (
+                    <th key={heading} scope="col" className={HEAD}>
+                      {heading}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {view.lines.map((line) => (
+                  <tr key={line.name} className={line.bought ? 'bg-paper-deep' : ''}>
+                    <td className={`${CELL} font-bold`}>{line.name}</td>
+                    <td className={`${CELL} tabular-nums`}>
+                      {quantityText(line.quantity_milli, line.unit)}
+                    </td>
+                    <td className={CELL}>{line.supplier_name ?? 'Sin proveedor'}</td>
+                    <td className={CELL}>{line.bought ? 'Comprado' : 'Por comprar'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </main>
   )
 }

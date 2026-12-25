@@ -68,10 +68,13 @@ describe('the roles page', () => {
   it('shows each permission under its group, with its label and key', async () => {
     await openPage()
 
-    for (const group of ['Orders', 'Payments', 'Admin', 'Management']) {
-      expect(screen.getByText(group)).toBeTruthy()
+    const table = within(screen.getByRole('table'))
+    for (const group of ['Pedidos', 'Cobros', 'Administración', 'Gestión']) {
+      expect(table.getByText(group)).toBeTruthy()
     }
-    expect(within(permissionRow('Ver pedidos')).getByText('orders.view')).toBeTruthy()
+    expect(table.getByText('Equipo, roles y PIN')).toBeTruthy()
+    expect(table.queryByText('Gestionar personal')).toBeNull()
+    expect(within(permissionRow('Ver pedidos y consola')).getByText('orders.view')).toBeTruthy()
   })
 
   it('shows the owner-locked permission as always held for the owner and owner-only for the rest', async () => {
@@ -89,7 +92,8 @@ describe('the roles page', () => {
 
     expect(toggleOf('Cancelar pedidos', 'Sala y barra').checked).toBe(true)
     expect(toggleOf('Cancelar pedidos', 'Cocina').checked).toBe(false)
-    expect(toggleOf('Ver pedidos', 'Encargado').checked).toBe(true)
+    expect(toggleOf('Ver pedidos y consola', 'Encargado').checked).toBe(true)
+    expect(toggleOf('Carta, platos, precios y alérgenos', 'Turno de tarde').checked).toBe(true)
   })
 
   it('shows the empty words when there are no roles', async () => {

@@ -3,12 +3,16 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render as renderPlain, screen, within } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router'
+import { removeScrollIntoView, stubScrollIntoView } from '../../test/scroll-into-view'
 import { SettingsSubnav } from './SettingsSubnav'
 import { DEVICES_ROUTE, FLAGS_ROUTE, ROLES_ROUTE, TEAM_ROUTE } from '../auth/routes'
 
 const render = (ui: ReactElement) => renderPlain(ui, { wrapper: MemoryRouter })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  removeScrollIntoView()
+})
 
 describe('the settings subnav', () => {
   it('reaches the team, roles and devices pages from any of them', () => {
@@ -41,6 +45,17 @@ describe('the settings subnav', () => {
       'Seguridad y accesos',
       'Auditoría',
     ])
+  })
+
+  it('is one sideways row that follows the current page', () => {
+    const { scroll, scrolled } = stubScrollIntoView()
+    const { rerender } = render(<SettingsSubnav current={TEAM_ROUTE} />)
+    rerender(<SettingsSubnav current={ROLES_ROUTE} />)
+    expect(scrolled()).toEqual(['Equipo', 'Roles y permisos'])
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest', inline: 'center' })
+    const nav = screen.getByRole('navigation', { name: 'Subsecciones' })
+    expect(nav.classList.contains('overflow-x-auto')).toBe(true)
+    expect(nav.classList.contains('flex-wrap')).toBe(false)
   })
 
   it('marks only the page the visitor is on', () => {

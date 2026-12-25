@@ -25,7 +25,7 @@ export function SwitchRow({
         aria-label={title}
         disabled={disabled}
         onClick={onToggle}
-        className={`relative h-8 w-14 shrink-0 rounded-pill border-2 border-ink disabled:opacity-40 ${on ? 'bg-olive' : 'bg-paper'}`}
+        className={`relative before:absolute before:-inset-2 before:content-[""] h-8 w-14 shrink-0 rounded-pill border-2 border-ink disabled:opacity-40 ${on ? 'bg-olive' : 'bg-paper'}`}
       >
         <span
           aria-hidden="true"

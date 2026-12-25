@@ -36,6 +36,16 @@ describe('OrdersToday on the bp-ordering list', () => {
     expect(screen.getByText('ABIERTO')).toBeTruthy()
   })
 
+  it.each([
+    [3, 'artículos'],
+    [1, 'artículo'],
+  ])('names the count of %i for the cards and hides the word on desktop', (itemsCount, word) => {
+    show([{ ...ROW, itemsCount }])
+
+    expect(screen.getByRole('cell', { name: `${itemsCount} ${word}` })).toBeTruthy()
+    expect(screen.getByText(word).className).toBe('xl:hidden')
+  })
+
   it('shows paid and cancelled orders as plain text', () => {
     show([
       { ...ROW, id: 'a', number: 1, status: 'paid' },

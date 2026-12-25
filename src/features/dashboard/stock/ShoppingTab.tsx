@@ -13,6 +13,9 @@ import {
   type ShoppingLine,
   type ShoppingLinePatch,
 } from './shopping-api'
+import { phoneCards } from '../phone-cards'
+
+const HEADINGS = ['Comprado', 'Artículo', 'Proveedor', 'Hay', 'Mínimo', 'Comprar'] as const
 
 const BAD_AMOUNT = 'La cantidad es un número mayor que 0, como 2 o 0,5.'
 const GONE = 'Este artículo ya no está bajo mínimo.'
@@ -134,16 +137,17 @@ export function ShoppingTab({ canShare }: { canShare: boolean }) {
                 tabIndex={0}
                 className="overflow-x-auto border-2 border-ink"
               >
-                <table className="w-full min-w-[40rem] border-collapse [font:var(--text-small)]">
+                <table
+                  {...phoneCards(HEADINGS)}
+                  className="w-full min-w-[40rem] border-collapse [font:var(--text-small)]"
+                >
                   <thead>
                     <tr>
-                      {['Comprado', 'Artículo', 'Proveedor', 'Hay', 'Mínimo', 'Comprar'].map(
-                        (heading) => (
-                          <th key={heading} scope="col" className={HEAD}>
-                            {heading}
-                          </th>
-                        ),
-                      )}
+                      {HEADINGS.map((heading) => (
+                        <th key={heading} scope="col" className={HEAD}>
+                          {heading}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>

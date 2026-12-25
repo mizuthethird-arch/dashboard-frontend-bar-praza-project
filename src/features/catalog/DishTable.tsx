@@ -11,9 +11,20 @@ import {
 import { DishThumb } from './DishThumb'
 import { EyeIcon, EyeOffIcon, PencilIcon, SearchIcon, WarningIcon } from './icons'
 import { BUTTON_SMALL, CHECK, FIELD, INPUT, LINK, NOTE_TEXT, SWITCH, TAG } from './ui'
+import { phoneCards } from '../dashboard/phone-cards'
+
+const HEADINGS = [
+  'Plato',
+  'Variantes y precios',
+  'Alérgenos',
+  'Distintivo',
+  'Visible en',
+  'Disponible',
+  'Acciones',
+] as const
 
 export const HEADER =
-  'border-b-[length:var(--line-ui)] border-ink bg-paper-deep px-2 py-2.5 text-left text-ink-muted [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase whitespace-nowrap'
+  'border-b-[length:var(--line-ui)] border-ink bg-paper-deep px-2 py-2.5 text-left text-ink-muted [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase'
 export const CELL = 'border-b border-ink-muted px-2 py-3 align-middle [font:var(--text-small)]'
 
 /** The search and the three selectors above the dishes. */
@@ -110,30 +121,14 @@ export function DishTable({
 }) {
   return (
     <div className="relative overflow-x-auto border-[length:var(--line-ui)] border-ink">
-      <table className="w-full border-collapse">
+      <table {...phoneCards(HEADINGS)} className="w-full border-collapse">
         <thead>
           <tr>
-            <th scope="col" className={HEADER}>
-              Plato
-            </th>
-            <th scope="col" className={HEADER}>
-              Variantes y precios
-            </th>
-            <th scope="col" className={HEADER}>
-              Alérgenos
-            </th>
-            <th scope="col" className={HEADER}>
-              Distintivo
-            </th>
-            <th scope="col" className={HEADER}>
-              Visible en
-            </th>
-            <th scope="col" className={HEADER}>
-              Disponible
-            </th>
-            <th scope="col" className={HEADER}>
-              <span className="sr-only">Acciones</span>
-            </th>
+            {HEADINGS.map((heading) => (
+              <th key={heading} scope="col" className={HEADER}>
+                {heading === 'Acciones' ? <span className="sr-only">Acciones</span> : heading}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
@@ -143,7 +138,7 @@ export function DishTable({
               <tr key={dish.id} className={dish.is_available ? '' : 'bg-naranja/25'}>
                 <td className={CELL}>
                   <div className="flex items-center gap-2.5">
-                    <DishThumb photo={dish.photo} name={dish.name} className="h-[42px] w-14" />
+                    <DishThumb photo={dish.photo} className="h-[42px] w-14" />
                     <div className="flex flex-col items-start gap-1">
                       <button
                         type="button"

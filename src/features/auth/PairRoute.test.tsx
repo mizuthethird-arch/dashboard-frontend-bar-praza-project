@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { PairRoute } from './PairRoute'
 import { DISPLAY_ROUTE, LOGIN_ROUTE, PAIR_ROUTE } from './routes'
@@ -78,6 +78,19 @@ describe('the pairing screen at /pair', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Tablet vinculada' })).toBeTruthy()
     expect(screen.getByText('Tablet terraza')).toBeTruthy()
     expect(codes).toEqual(['482917'])
+  })
+
+  it('has its own theme button in the band, before and after pairing', async () => {
+    stubPair()
+    renderPair()
+    const themeButton = () =>
+      within(screen.getByRole('complementary')).getByRole('button', { name: /Activar modo/ })
+    expect(themeButton()).toBeTruthy()
+
+    tap('482917')
+
+    await screen.findByRole('heading', { level: 1, name: 'Tablet vinculada' })
+    expect(themeButton()).toBeTruthy()
   })
 
   it('sends the paired tablet on to the login route', async () => {

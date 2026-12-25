@@ -118,4 +118,11 @@ describe('ApiKeysPage', () => {
     openPage(<ApiKeysPage />)
     expect(await screen.findByText('No tienes permiso para gestionar las claves API.')).toBeTruthy()
   })
+
+  it('has the section tabs before its heading', async () => {
+    await openWith()
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Claves API' })
+    const tabs = screen.getByRole('navigation', { name: 'Subsecciones' })
+    expect(tabs.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
 })

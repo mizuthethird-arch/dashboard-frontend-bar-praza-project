@@ -390,7 +390,6 @@ export function ProductForm({
                 photo={
                   form.photoUrl === null ? null : { url: form.photoUrl, thumb_url: form.photoUrl }
                 }
-                name={form.name}
                 className="h-24 w-32"
               />
               <p className={NOTE_TEXT}>JPG, PNG o WebP · máx. 8 MB · mín. 1200 px</p>

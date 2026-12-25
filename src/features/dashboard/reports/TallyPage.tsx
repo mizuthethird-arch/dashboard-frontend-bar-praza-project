@@ -145,13 +145,13 @@ export function TallyPage() {
   return (
     <StaffShell current={REPORTS_CLOSE_ROUTE} me={me} compact={compact} needs="reports.view">
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pt-6 pb-10 md:px-8 md:pt-8">
+        <ReportsTabs current={REPORTS_CLOSE_ROUTE} />
         <div className="flex min-w-0 flex-col gap-2">
-          <p className={CAPTION}>Informes · el día se cierra solo a las 02:00</p>
+          <p className={CAPTION}>Informes · el día se cierra solo a las 06:00</p>
           <h1 className="[font:var(--text-display-m)] uppercase xl:[font:var(--text-display-l)]">
             Cierre y exportaciones
           </h1>
         </div>
-        <ReportsTabs current={REPORTS_CLOSE_ROUTE} />
         <ExportCard today={today} />
         <section
           aria-labelledby="recuento"

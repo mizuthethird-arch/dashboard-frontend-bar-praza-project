@@ -11,33 +11,49 @@ function routerAt(path: string) {
 afterEach(cleanup)
 
 describe('the floating theme toggle', () => {
-  it.each(['/pair', '/reset', '/switch', '/console'])('is on %s', (path) => {
+  it.each([
+    '/console',
+    '/cocina',
+    '/switch',
+    '/lista-compra',
+    '/auth/magic',
+    '/auth/google/callback',
+  ])('is on %s', (path) => {
     render(<FloatingThemeToggle router={routerAt(path)} />)
     expect(screen.getByRole('button', { name: /Activar modo/ })).toBeTruthy()
   })
 
-  it.each(['/dashboard', '/dashboard/carta', '/ajustes/equipo', '/contenido/agenda', '/clientes'])(
-    'is not on %s, whose sidebar has its own',
-    (path) => {
-      render(<FloatingThemeToggle router={routerAt(path)} />)
-      expect(screen.queryByRole('button')).toBeNull()
-    },
-  )
-
-  it('is not on the login page, which has its own', () => {
-    render(<FloatingThemeToggle router={routerAt('/login')} />)
+  it.each([
+    '/login',
+    '/display',
+    '/pair',
+    '/auth/invite',
+    '/auth/reset',
+    '/auth/second-factor',
+    '/staff/pin/new',
+    '/pedidos',
+    '/reservas',
+    '/reservas/eventos',
+    '/mesas',
+    '/canales',
+    '/turnos',
+    '/turnos/cuadrante',
+    '/mi-jornada',
+    '/opiniones',
+    '/tomar-pedido',
+    '/crecimiento/promos',
+    '/dashboard',
+    '/ajustes/equipo',
+    '/no-existe',
+  ])('is not on %s', (path) => {
+    render(<FloatingThemeToggle router={routerAt(path)} />)
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('is not on the TV board, which nobody touches', () => {
-    render(<FloatingThemeToggle router={routerAt('/display')} />)
-    expect(screen.queryByRole('button')).toBeNull()
-  })
-
-  it('appears when the visitor navigates away from the login page', async () => {
+  it('appears when the visitor navigates to a page that needs it', async () => {
     const router = routerAt('/login')
     render(<FloatingThemeToggle router={router} />)
-    await router.navigate('/pair')
+    await router.navigate('/console')
     expect(await screen.findByRole('button', { name: /Activar modo/ })).toBeTruthy()
   })
 })

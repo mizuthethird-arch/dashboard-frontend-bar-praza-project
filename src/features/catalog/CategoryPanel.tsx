@@ -35,7 +35,7 @@ export function CategoryPanel({
   return (
     <section
       aria-labelledby="categories-title"
-      className="flex w-full flex-none flex-col self-start border-[length:var(--line-ui)] border-ink bg-paper-deep lg:w-[300px]"
+      className="flex w-full flex-none flex-col self-start border-[length:var(--line-ui)] border-ink bg-paper-deep lg:w-[260px]"
     >
       <div className="flex items-center justify-between border-b-[length:var(--line-ui)] border-ink px-3 py-3.5">
         <h2 id="categories-title" className={CARD_TITLE}>
