@@ -24,7 +24,7 @@ const HEADINGS = [
 ] as const
 
 export const HEADER =
-  'border-b-[length:var(--line-ui)] border-ink bg-paper-deep px-2 py-2.5 text-left text-ink-muted [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase whitespace-nowrap'
+  'border-b-[length:var(--line-ui)] border-ink bg-paper-deep px-2 py-2.5 text-left text-ink-muted [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase'
 export const CELL = 'border-b border-ink-muted px-2 py-3 align-middle [font:var(--text-small)]'
 
 /** The search and the three selectors above the dishes. */

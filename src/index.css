@@ -271,6 +271,10 @@ html[data-sign-in]::view-transition-new(root) {
 
   [data-phone-cards] thead {
     position: absolute;
+    display: block;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
     clip-path: inset(50%);
   }
 
@@ -309,35 +313,35 @@ html[data-sign-in]::view-transition-new(root) {
   }
 
   [data-phone-cards] tbody :is(td, th):nth-child(2)::before {
-    content: var(--h2, '');
+    content: var(--h2);
   }
 
   [data-phone-cards] tbody :is(td, th):nth-child(3)::before {
-    content: var(--h3, '');
+    content: var(--h3);
   }
 
   [data-phone-cards] tbody :is(td, th):nth-child(4)::before {
-    content: var(--h4, '');
+    content: var(--h4);
   }
 
   [data-phone-cards] tbody :is(td, th):nth-child(5)::before {
-    content: var(--h5, '');
+    content: var(--h5);
   }
 
   [data-phone-cards] tbody :is(td, th):nth-child(6)::before {
-    content: var(--h6, '');
+    content: var(--h6);
   }
 
   [data-phone-cards] tbody :is(td, th):nth-child(7)::before {
-    content: var(--h7, '');
+    content: var(--h7);
   }
 
   [data-phone-cards] tbody :is(td, th):nth-child(8)::before {
-    content: var(--h8, '');
+    content: var(--h8);
   }
 
   [data-phone-cards] tbody :is(td, th):nth-child(9)::before {
-    content: var(--h9, '');
+    content: var(--h9);
   }
 }
 

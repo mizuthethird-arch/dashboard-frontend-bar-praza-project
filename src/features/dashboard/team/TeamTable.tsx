@@ -89,7 +89,9 @@ function MemberRow({
           </span>
           <span className="flex min-w-0 flex-col">
             <span className="[font:var(--text-price)]">{member.name}</span>
-            <span className="[font:var(--text-small)] text-ink-muted">{member.email}</span>
+            <span className="[font:var(--text-small)] break-all text-ink-muted">
+              {member.email}
+            </span>
           </span>
         </span>
       </th>
@@ -110,7 +112,7 @@ function MemberRow({
           <button
             type="button"
             onClick={() => onOpen(member)}
-            className={`${ACTION} border-[length:var(--line-hair)] border-ink bg-paper px-4 py-2 shadow-block`}
+            className={`${ACTION} border-[length:var(--line-hair)] border-ink bg-paper px-4 py-2 whitespace-nowrap shadow-block`}
           >
             Ver ficha
           </button>
