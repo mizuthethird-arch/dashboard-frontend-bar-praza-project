@@ -24,6 +24,7 @@ const PERMISSION_TEXT: Record<string, string> = {
   'devices.manage': 'Vincular y desconectar dispositivos',
   'settings.manage': 'Datos del bar, modo demostración y alertas',
   'audit.view': 'Auditoría',
+  'hardware.manage': 'Impresoras y estaciones',
   'integrations.manage': 'Integraciones, claves API y webhooks',
   'timeclock.self': 'Fichar entrada y salida',
   'schedule.manage': 'Cuadrante y propinas',

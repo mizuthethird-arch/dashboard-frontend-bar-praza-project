@@ -77,6 +77,7 @@ describe('the words for the permissions', () => {
     ['growth.manage', 'Sellos, promos y tarjetas regalo'],
     ['procurement.manage', 'Pedidos a proveedores y facturas'],
     ['fiscal.manage', 'Facturas, informes Z y contabilidad'],
+    ['hardware.manage', 'Impresoras y estaciones'],
   ])('names %s in Spanish', (key, text) => {
     expect(permissionLabel({ key, label: 'API text' })).toBe(text)
   })
