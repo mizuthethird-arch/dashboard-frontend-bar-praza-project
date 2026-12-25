@@ -179,6 +179,14 @@ afterEach(() => {
 })
 
 describe('ConsolePage', () => {
+  it('has one theme button in the page header', async () => {
+    stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
+    openConsole()
+    await screen.findByRole('region', { name: 'Nuevos' })
+    const header = screen.getByRole('heading', { level: 1 }).closest('header')!
+    expect(within(header).getAllByRole('button', { name: /Activar modo/ })).toHaveLength(1)
+  })
+
   it('shows the three columns with their counts and cards', async () => {
     stubApi({ 'GET /api/v1/console/orders': json(BOARD) })
     openConsole()
