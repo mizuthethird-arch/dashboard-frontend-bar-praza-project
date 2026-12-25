@@ -122,7 +122,10 @@ export function OrdersToday({
                   <Pickup order={order} />
                 </td>
                 <td className="text-ink-muted xl:table-cell xl:py-3 xl:text-ink">
-                  {order.itemsCount}
+                  {order.itemsCount}{' '}
+                  <span className="xl:hidden">
+                    {order.itemsCount === 1 ? 'artículo' : 'artículos'}
+                  </span>
                 </td>
                 <td className="ml-auto [font:var(--text-price)] xl:table-cell xl:ml-0 xl:py-3">
                   {euro(order.totalCents)}

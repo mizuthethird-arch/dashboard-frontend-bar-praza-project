@@ -61,6 +61,8 @@ describe('the gift cards', () => {
     const sold = within(screen.getByRole('region', { name: 'Vendidas este mes' }))
     expect(sold.getByText('14')).toBeTruthy()
     expect(sold.getByText('610,00 €')).toBeTruthy()
+    expect(screen.getByText('por canjear')).toBeTruthy()
+    expect(screen.queryByText('pasivo pendiente')).toBeNull()
   })
 
   it('opens the movements of a card', async () => {

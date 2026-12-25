@@ -120,11 +120,7 @@ function Board({ resource }: { resource: Resource<GiftCardBoard> }) {
       {(board) => (
         <>
           <div className="grid gap-4 md:grid-cols-3">
-            <Tile
-              label="Saldo vivo"
-              value={euros(board.live_balance_cents)}
-              note="pasivo pendiente"
-            />
+            <Tile label="Saldo vivo" value={euros(board.live_balance_cents)} note="por canjear" />
             <Tile
               label="Vendidas este mes"
               value={String(board.sold_month.count)}

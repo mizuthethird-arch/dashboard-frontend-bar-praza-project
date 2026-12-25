@@ -104,8 +104,14 @@ export function DaysCard({ days }: { days: DayOrders[] }) {
       ) : (
         <>
           <p className="flex gap-4 [font:var(--text-small)] text-ink-muted">
-            <span>■ App</span>
-            <span>■ Barra y mesa</span>
+            <span className="flex items-center gap-2">
+              <i aria-hidden="true" className="size-3 border border-ink bg-naranja" />
+              App
+            </span>
+            <span className="flex items-center gap-2">
+              <i aria-hidden="true" className="size-3 border border-ink bg-ink" />
+              Barra y mesa
+            </span>
           </p>
           <div
             role="img"

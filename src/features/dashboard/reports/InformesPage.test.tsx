@@ -67,6 +67,17 @@ describe('InformesPage', () => {
     expect(days.getByText('Mejor día: dom 15, 50 pedidos.')).toBeTruthy()
   })
 
+  it.each([
+    ['App', 'bg-naranja'],
+    ['Barra y mesa', 'bg-ink'],
+  ])('marks %s in the legend with a square of its colour', async (label, colour) => {
+    await openReport()
+    const days = card('Pedidos por día')
+    const square = days.getByText(label).querySelector('i[aria-hidden="true"]')
+    expect(square?.classList.contains(colour)).toBe(true)
+    expect(days.queryByText(/■/)).toBeNull()
+  })
+
   it('splits the orders by channel in percent', async () => {
     await openReport()
     const channels = card('Por canal')

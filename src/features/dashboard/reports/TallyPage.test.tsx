@@ -25,6 +25,7 @@ describe('TallyPage', () => {
     stubReportsApi()
     openPage(<TallyPage />)
     expect(await screen.findByRole('heading', { name: 'Cierre y exportaciones' })).toBeTruthy()
+    expect(screen.getByText('Informes · el día se cierra solo a las 06:00')).toBeTruthy()
     const card = within(screen.getByRole('region', { name: 'Recuento App vs WhatsApp' }))
     expect(await card.findByText('mar 8 dic')).toBeTruthy()
     expect(card.getByText('36')).toBeTruthy()
