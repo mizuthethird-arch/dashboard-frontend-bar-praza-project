@@ -7,8 +7,8 @@ import {
   type ConsoleCard,
   type MoveTarget,
 } from '../../../shared/api/console'
-import { CONTROL } from '../../auth/controls'
 import { LOGIN_ROUTE, SWITCH_ROUTE } from '../../auth/routes'
+import { ThemeToggle } from '../../theme/ThemeToggle'
 import { loadAlertRules, type AlertEvent } from '../alerts/alerts-api'
 import { DashboardServices } from '../api/services'
 import { BillDialog } from '../payments/BillDialog'
@@ -320,7 +320,7 @@ export function ConsolePage() {
 
   return (
     <main className="flex min-h-dvh flex-col bg-paper font-body text-ink">
-      <header className="flex flex-wrap items-center gap-3 border-b-[length:var(--line-ui)] border-ink p-3">
+      <header className="flex flex-wrap items-center gap-x-1.5 gap-y-2 border-b-[length:var(--line-ui)] border-ink p-3 md:gap-3">
         <h1 className="flex flex-col">
           <span className="[font:var(--text-band-label)] text-naranja-text">Praza</span>
           <span className="[font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase">
@@ -342,10 +342,8 @@ export function ConsolePage() {
           {soundOn ? 'Sonido activo' : 'Activar sonido'}
         </button>
         {canView && <PushToggle />}
-        <Link
-          to={SWITCH_ROUTE}
-          className={`${CONTROL} max-w-xs border-[length:var(--line-hair)] border-ink`}
-        >
+        <ThemeToggle />
+        <Link to={SWITCH_ROUTE} className="inline-flex min-h-12 items-center underline">
           Cambiar de persona
         </Link>
         <time className="ml-auto [font:var(--text-display-m)] tabular-nums">{madridTime(now)}</time>

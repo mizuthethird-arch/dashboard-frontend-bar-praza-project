@@ -16,7 +16,11 @@ function Clock() {
     return () => clearInterval(timer)
   }, [])
 
-  return <time className="[font:var(--text-display-l)] tabular-nums">{madridTime(now)}</time>
+  return (
+    <time className="[font:var(--text-display-m)] tabular-nums md:[font:var(--text-display-l)]">
+      {madridTime(now)}
+    </time>
+  )
 }
 
 function Numbers({ numbers, className }: { numbers: string[]; className: string }) {
@@ -49,9 +53,11 @@ export function DisplayPage({ connect = connectConsoleStream }: { connect?: Conn
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden bg-band font-body text-on-band">
-      <header className="flex items-center justify-between gap-8 border-b-[length:var(--line-bold)] border-on-band px-10 py-6">
-        <p className="text-naranja [font:var(--text-display-l)]">PRAZA</p>
-        <h1 className="[font:var(--text-display-m)]">Recogida</h1>
+      <header className="flex items-center flex-wrap justify-between gap-x-2 md:gap-x-8 border-b-[length:var(--line-bold)] border-on-band px-4 py-4 md:px-10 md:py-6">
+        <p className="text-naranja [font:var(--text-display-m)] md:[font:var(--text-display-l)]">
+          PRAZA
+        </p>
+        <h1 className="[font:var(--text-band-label)] md:[font:var(--text-display-m)]">Recogida</h1>
         <Clock />
       </header>
       {status === 'failed' && (
@@ -62,34 +68,38 @@ export function DisplayPage({ connect = connectConsoleStream }: { connect?: Conn
           Sin conexión. Reconectando…
         </p>
       )}
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <section
           aria-label="En preparación"
-          className="flex min-w-0 flex-1 flex-col gap-8 border-r-[length:var(--line-bold)] border-on-band p-10"
+          className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 border-b-[length:var(--line-bold)] border-on-band p-4 md:gap-8 md:border-r-[length:var(--line-bold)] md:border-b-0 md:p-10"
         >
-          <h2 className="text-on-band/70 [font:var(--text-display-m)]">En preparación</h2>
+          <h2 className="text-on-band/70 [font:var(--text-band-label)] md:[font:var(--text-display-m)]">
+            En preparación
+          </h2>
           <Numbers
             numbers={board.preparing}
-            className="gap-x-10 gap-y-6 [font:var(--text-tv-number)]"
+            className="gap-x-10 gap-y-6 [font:var(--text-display-l)] md:[font:var(--text-tv-number)]"
           />
         </section>
         <section
           aria-label="Listo · pasa a por él"
           aria-live="polite"
-          className="flex min-w-0 flex-[1.4] flex-col gap-8 bg-art-olive p-10"
+          className="flex min-h-0 min-w-0 flex-[1.4] flex-col gap-4 bg-art-olive p-4 md:gap-8 md:p-10"
         >
-          <h2 className="[font:var(--text-display-m)]">Listo · pasa a por él</h2>
+          <h2 className="[font:var(--text-band-label)] md:[font:var(--text-display-m)]">
+            Listo · pasa a por él
+          </h2>
           <Numbers
             numbers={board.ready}
             className={
               board.ready.length > MAX_LARGE
-                ? 'gap-x-10 gap-y-6 [font:var(--text-tv-number)]'
-                : 'gap-x-12 gap-y-6 [font:var(--text-tv-number-ready)]'
+                ? 'gap-x-10 gap-y-6 [font:var(--text-display-l)] md:[font:var(--text-tv-number)]'
+                : 'gap-x-12 gap-y-6 [font:var(--text-tv-number)] md:[font:var(--text-tv-number-ready)]'
             }
           />
         </section>
       </div>
-      <footer className="border-t-[length:var(--line-bold)] border-on-band px-10 py-4 text-center [font:var(--text-tv-footer)]">
+      <footer className="border-t-[length:var(--line-bold)] border-on-band px-4 py-4 text-center [font:var(--text-small)] md:px-10 md:[font:var(--text-tv-footer)]">
         Pide en la app o escaneando el QR de tu mesa · solo se muestra el número, nunca el nombre
       </footer>
     </main>

@@ -11,19 +11,17 @@ function routerAt(path: string) {
 afterEach(cleanup)
 
 describe('the floating theme toggle', () => {
+  it.each(['/switch', '/lista-compra', '/auth/magic', '/auth/google/callback'])(
+    'is on %s',
+    (path) => {
+      render(<FloatingThemeToggle router={routerAt(path)} />)
+      expect(screen.getByRole('button', { name: /Activar modo/ })).toBeTruthy()
+    },
+  )
+
   it.each([
     '/console',
     '/cocina',
-    '/switch',
-    '/lista-compra',
-    '/auth/magic',
-    '/auth/google/callback',
-  ])('is on %s', (path) => {
-    render(<FloatingThemeToggle router={routerAt(path)} />)
-    expect(screen.getByRole('button', { name: /Activar modo/ })).toBeTruthy()
-  })
-
-  it.each([
     '/login',
     '/display',
     '/pair',
@@ -53,7 +51,7 @@ describe('the floating theme toggle', () => {
   it('appears when the visitor navigates to a page that needs it', async () => {
     const router = routerAt('/login')
     render(<FloatingThemeToggle router={router} />)
-    await router.navigate('/console')
+    await router.navigate('/switch')
     expect(await screen.findByRole('button', { name: /Activar modo/ })).toBeTruthy()
   })
 })

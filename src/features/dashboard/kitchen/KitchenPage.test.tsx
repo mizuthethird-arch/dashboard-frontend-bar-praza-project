@@ -87,6 +87,13 @@ afterEach(() => {
 })
 
 describe('the kitchen display', () => {
+  it('has one theme button in the page header', async () => {
+    open()
+    await screen.findByRole('article', { name: 'Comanda #41, Cocina' })
+    const header = screen.getByRole('heading', { level: 1 }).closest('header')!
+    expect(within(header).getAllByRole('button', { name: /Activar modo/ })).toHaveLength(1)
+  })
+
   it('shows every station, with the late ticket and the line without a station', async () => {
     open()
     const card = within(await screen.findByRole('article', { name: 'Comanda #41, Cocina' }))

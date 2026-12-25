@@ -197,7 +197,7 @@ export function DishTable({
                       aria-label={`Editar ${dish.name}`}
                       disabled={disabled}
                       onClick={() => onEdit(dish.id)}
-                      className={`${BUTTON_SMALL} size-9 !px-0`}
+                      className={`${BUTTON_SMALL} size-9 max-md:size-11 !px-0`}
                     >
                       <PencilIcon size={18} />
                     </button>

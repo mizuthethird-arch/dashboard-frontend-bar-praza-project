@@ -1,6 +1,7 @@
 import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { LOGIN_ROUTE, SWITCH_ROUTE } from '../../auth/routes'
+import { ThemeToggle } from '../../theme/ThemeToggle'
 import { DashboardServices } from '../api/services'
 import { BlockFailure } from '../blocks'
 import { channelLabel, madridTime, orderNumber } from '../console/console-board'
@@ -293,6 +294,7 @@ export function KitchenPage() {
         <Link to={SWITCH_ROUTE} className="inline-flex min-h-12 items-center underline">
           Cambiar de persona
         </Link>
+        <ThemeToggle />
         <time className="ml-auto [font:var(--text-display-m)] tabular-nums">{madridTime(now)}</time>
       </header>
       <div className="flex flex-wrap items-center gap-3 px-4 pt-3 empty:hidden">
