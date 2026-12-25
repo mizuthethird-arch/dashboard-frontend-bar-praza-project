@@ -5,7 +5,7 @@ export type TabLink = { label: string; href: string }
 
 /** One row that scrolls sideways on the phone. */
 export const TAB_ROW =
-  'flex overflow-x-auto [scrollbar-width:none] md:flex-wrap md:overflow-visible border-b-2 border-ink [&::-webkit-scrollbar]:hidden'
+  'flex shrink-0 overflow-x-auto [scrollbar-width:none] md:flex-wrap md:overflow-visible border-b-2 border-ink [&::-webkit-scrollbar]:hidden'
 
 /** The pages of a section, one tab each. The page the visitor is on is marked by `current`. */
 export function TabLinks({

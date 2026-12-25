@@ -17,7 +17,7 @@ const sum = <T,>(rows: T[], pick: (row: T) => number) =>
 
 function Delta({ text, down }: { text: string | null; down?: boolean }) {
   if (!text) return null
-  return <span className={`font-bold ${down ? 'text-vino' : 'text-olive'}`}>{text}</span>
+  return <span className={`font-bold ${down ? 'text-vino' : 'text-ink'}`}>{text}</span>
 }
 
 const isDown = (text: string | null) => Boolean(text?.startsWith('−'))

@@ -12,6 +12,7 @@ import {
   type DailyKind,
   type DailyPick,
 } from './carta-api'
+import { TAB_ROW } from '../dashboard/TabLinks'
 import { BundlesTab } from './BundlesTab'
 import { CategoryPanel } from './CategoryPanel'
 import { emptyDish, MAX_PER_KIND, type DishForm } from './dish-form'
@@ -26,7 +27,7 @@ import { TodayPanel } from './TodayPanel'
 import { BANNER, BUTTON, BUTTON_PRIMARY, ERROR_TEXT, EYEBROW, NOTE_TEXT, PAGE_TITLE } from './ui'
 
 const TAB =
-  'min-h-12 px-4 [font:var(--text-price)] border-[length:var(--line-ui)] border-transparent'
+  'min-h-12 shrink-0 px-4 whitespace-nowrap [font:var(--text-price)] border-[length:var(--line-ui)] border-transparent'
 const TAB_ON = `${TAB} -mb-0.5 border-ink border-b-paper-deep bg-paper-deep`
 const TABS = [
   { id: 'dishes', label: 'Platos' },
@@ -206,11 +207,7 @@ export function CatalogPage() {
         </div>
       </header>
 
-      <div
-        role="tablist"
-        aria-label="Carta"
-        className="flex flex-wrap border-b-[length:var(--line-ui)] border-ink"
-      >
+      <div role="tablist" aria-label="Carta" className={TAB_ROW}>
         {TABS.map(({ id, label }) => (
           <button
             key={id}

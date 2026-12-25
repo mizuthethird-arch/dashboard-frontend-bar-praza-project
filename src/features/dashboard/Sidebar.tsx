@@ -10,7 +10,7 @@ import type { Me } from './api/contracts'
 const SECTIONS = ['Hoy', 'Carta y almacén', 'El bar', 'Contenido'] as const
 
 const CURRENT_LINK =
-  'flex items-center gap-3 bg-naranja px-4 py-[var(--sidebar-row-pad)] text-left text-on-naranja [font:var(--sidebar-font)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
+  'flex scroll-my-12 items-center gap-3 bg-naranja px-4 py-[var(--sidebar-row-pad)] text-left text-on-naranja [font:var(--sidebar-font)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
 const LINK =
   'flex items-center gap-3 px-4 py-[var(--sidebar-row-pad)] text-left text-on-band [font:var(--sidebar-font)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-band'
 
