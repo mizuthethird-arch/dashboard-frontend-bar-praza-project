@@ -10,6 +10,8 @@ export function useCurrentInView(current: string) {
     const link = nav.current?.querySelector('[aria-current="page"]')
     if (!link) return
     shown.current = current
+    // A link the visitor just pressed is in view already: the menu stays where it is.
+    if (link.contains(document.activeElement)) return
     link.scrollIntoView?.({ block: 'nearest', inline: 'center' })
   })
 

@@ -117,6 +117,7 @@ import { IntegrationsPage } from '../features/dashboard/channels/IntegrationsPag
 import { FlagsPage } from '../features/dashboard/flags/FlagsPage'
 import { ReviewsPage } from '../features/dashboard/reviews/ReviewsPage'
 import { ProtectedLayout } from './ProtectedLayout'
+import { StaffLayout } from './StaffLayout'
 
 /**
  * The page for each protected route. The record is keyed by PROTECTED_ROUTES, so a route without a
@@ -170,6 +171,27 @@ const PROTECTED_PAGES: Record<(typeof PROTECTED_ROUTES)[number], ReactNode> = {
   [REVIEWS_ROUTE]: <ReviewsPage />,
 }
 
+/** The protected pages that fill the whole screen. Every other one is shown beside the menu. */
+const PAGES_WITHOUT_MENU: readonly string[] = [
+  CONSOLE_ROUTE,
+  KITCHEN_ROUTE,
+  PIN_NEW_ROUTE,
+  SWITCH_ROUTE,
+]
+
+/** The protected pages with or without the menu, under one layout and the sign-in guard. */
+function protectedGroup(layout: ReactNode, withMenu: boolean): RouteObject {
+  return {
+    loader: guardRoute,
+    // The guards run before the first paint: nothing is drawn while they decide.
+    HydrateFallback: () => null,
+    element: layout,
+    children: PROTECTED_ROUTES.filter((path) => PAGES_WITHOUT_MENU.includes(path) !== withMenu).map(
+      (path) => ({ path, element: PROTECTED_PAGES[path] }),
+    ),
+  }
+}
+
 export const routes: RouteObject[] = [
   { index: true, element: <Navigate to={LOGIN_ROUTE} replace /> },
   // A signed-in visitor never sees the login form again: they are sent to the dashboard.
@@ -218,16 +240,11 @@ export const routes: RouteObject[] = [
   // The addresses the login used to have keep working.
   ...OLD_LOGIN_ROUTES.map((path) => ({ path, element: <Navigate to={LOGIN_ROUTE} replace /> })),
   /**
-   * Every page behind the sign-in goes under this route: a new protected page is a new entry in
+   * Every page behind the sign-in goes under these routes: a new protected page is a new entry in
    * PROTECTED_ROUTES and PROTECTED_PAGES, never a route of its own.
    */
-  {
-    loader: guardRoute,
-    // The guards run before the first paint: nothing is drawn while they decide.
-    HydrateFallback: () => null,
-    element: <ProtectedLayout />,
-    children: PROTECTED_ROUTES.map((path) => ({ path, element: PROTECTED_PAGES[path] })),
-  },
+  protectedGroup(<StaffLayout />, true),
+  protectedGroup(<ProtectedLayout />, false),
   { path: '*', element: <Navigate to={LOGIN_ROUTE} replace /> },
 ]
 

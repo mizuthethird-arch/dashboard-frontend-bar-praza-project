@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { announceAuthEvent } from '../auth/auth-sync'
 import { DASHBOARD_ROUTE, LOGIN_ROUTE } from '../auth/routes'
@@ -10,43 +10,74 @@ import { useScrollLock } from './scroll-lock'
 import { Sidebar } from './Sidebar'
 import { DashboardServices } from './api/services'
 import { loadSidebarData } from './sidebar-data'
+import { InsideStaffFrame } from './staff-frame'
 import { useResource } from './use-resource'
 import type { Me } from './api/contracts'
 import type { Resource } from './use-resource'
 import { Toast } from '../auth/AuthShell'
 
+type FrameProps = {
+  current: string
+  me: Resource<Me>
+  compact: boolean
+  children: ReactNode
+}
+
+/**
+ * A staff page: its content, or "Sin acceso" without the permission. The menu comes from the
+ * layout above the pages; a page shown without that layout brings its own.
+ */
+export function StaffShell({
+  needs,
+  children,
+  ...frame
+}: FrameProps & {
+  /** The permission the page needs, or a list of which one is enough. Without it the visitor sees "Sin acceso". */
+  needs?: string | readonly string[]
+}) {
+  const insideFrame = useContext(InsideStaffFrame)
+  const needed = typeof needs === 'string' ? [needs] : needs
+  const held = frame.me.data?.permissions
+  const denied =
+    needed !== undefined && held !== undefined && !needed.some((key) => held.includes(key))
+  const content = denied ? <NoAccess /> : children
+
+  return insideFrame ? content : <StaffFrame {...frame}>{content}</StaffFrame>
+}
+
 /**
  * The frame every signed-in page shares: the sidebar beside the content, or on the phone a bar
  * with a menu drawer. It also signs the visitor out, and says so when that fails.
  */
-export function StaffShell({
-  current,
-  me,
-  compact,
-  needs,
-  children,
-}: {
-  current: string
-  me: Resource<Me>
-  compact: boolean
-  /** The permission the page needs, or a list of which one is enough. Without it the visitor sees "Sin acceso". */
-  needs?: string | readonly string[]
-  children: ReactNode
-}) {
+export function StaffFrame({ current, me, compact, children }: FrameProps) {
   const navigate = useNavigate()
   const { api } = useContext(DashboardServices)
   const permissions = me.data?.permissions
-  const sidebarData = useResource(
+  const { data: sidebarData, reload } = useResource(
     () => (permissions ? loadSidebarData(api, permissions) : Promise.resolve(undefined)),
     permissions?.join(','),
-  ).data
+  )
   const { pathname } = useLocation()
-  const [menuOpenOn, setMenuOpenOn] = useState<string | undefined>(undefined)
-  const menuOpen = menuOpenOn === pathname
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [shownOn, setShownOn] = useState(pathname)
+  // The frame outlives the page, so the drawer closes when the page changes.
+  if (shownOn !== pathname) {
+    setShownOn(pathname)
+    setMenuOpen(false)
+  }
   const [signOutFailed, setSignOutFailed] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const signingOut = useRef(false)
+
+  // Another page: the counts load again, and the old ones stay until the new ones arrive.
+  const refreshCounts = useEffectEvent(reload)
+  const countedOn = useRef(pathname)
+  useEffect(() => {
+    if (countedOn.current === pathname) return
+    countedOn.current = pathname
+    refreshCounts()
+  }, [pathname])
 
   useEffect(() => {
     if (menuOpen) closeButton.current?.focus()
@@ -55,7 +86,7 @@ export function StaffShell({
   useScrollLock(compact && menuOpen)
 
   const { leaving: menuLeaving, exit: closeMenu } = useExitMotion(() => {
-    setMenuOpenOn(undefined)
+    setMenuOpen(false)
     menuButton.current?.focus()
   })
 
@@ -71,11 +102,6 @@ export function StaffShell({
     announceAuthEvent('logout')
     navigate(LOGIN_ROUTE, { replace: true })
   }
-
-  const needed = typeof needs === 'string' ? [needs] : needs
-  const held = me.data?.permissions
-  const denied =
-    needed !== undefined && held !== undefined && !needed.some((key) => held.includes(key))
 
   const sidebar = (
     <Sidebar
@@ -108,7 +134,7 @@ export function StaffShell({
             ref={menuButton}
             aria-expanded={menuOpen}
             aria-controls="menu-principal"
-            onClick={menuOpen ? closeMenu : () => setMenuOpenOn(pathname)}
+            onClick={menuOpen ? closeMenu : () => setMenuOpen(true)}
             className="min-h-12 border-[length:var(--line-hair)] border-on-band px-4 py-2 [font:var(--text-price)] text-on-band"
           >
             Menú
@@ -154,7 +180,7 @@ export function StaffShell({
         </div>
       )}
 
-      {denied ? <NoAccess /> : children}
+      {children}
 
       {signOutFailed && (
         <Toast
