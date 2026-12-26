@@ -7,7 +7,10 @@ import type { Duration, VenueStatus as Status } from './api/contracts'
 import type { ApiError, DashboardApi } from './api/client'
 import { untilLabel } from './format'
 
-/** The open or paused badge. */
+/**
+ * The open or paused badge, in the look of the button beside it. Its smaller text gets more padding,
+ * so both come out at the same height.
+ */
 export function VenueBadge({
   status,
   error,
@@ -35,7 +38,7 @@ export function VenueBadge({
     : 'PEDIDOS ABIERTOS'
   return (
     <span
-      className={`${full ? 'block' : 'inline-block'} px-3 py-2 [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase ${
+      className={`${full ? 'flex' : 'inline-flex'} min-h-[var(--control-min-height)] items-center justify-center border-[length:var(--line-hair)] border-ink px-4 py-4 shadow-block [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase ${
         paused ? 'bg-vino text-paper' : 'bg-olive text-paper'
       }`}
     >
