@@ -429,6 +429,16 @@ describe('modal and page motion', () => {
   })
 })
 
+describe('page enter motion', () => {
+  // A kept last frame leaves a transform on the content, which then holds its fixed children: a
+  // dialog's backdrop would cover the content only, and the menu beside it would stay usable.
+  it('lets go of the content once it has ended', () => {
+    const rules = sources['src/index.css'].match(/\[data-motion='enter'\]\s*{[^}]*}/g) ?? []
+    expect(rules.join('\n')).toMatch(/animation:\s*panel-enter\b/)
+    expect(rules.filter((rule) => /\b(?:both|forwards)\b/.test(rule))).toEqual([])
+  })
+})
+
 describe('modal closing motion', () => {
   it('defines the leaving state for the backdrop and the modal', () => {
     const css = sources['src/index.css']

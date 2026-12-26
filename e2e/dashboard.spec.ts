@@ -103,3 +103,29 @@ test('the phone layout keeps the pause control whole and full width at the botto
   const viewport = page.viewportSize()
   expect(box && viewport && box.width >= viewport.width - 40).toBe(true)
 })
+
+test('the backdrop of a page dialog covers the whole window, the menu included', async ({
+  page,
+}) => {
+  await openDashboard(page, 1280)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  // The visitor has arrived: the enter motion of the page is over.
+  await page
+    .locator('[data-motion="enter"]')
+    .evaluateAll((elements) =>
+      Promise.all(elements.flatMap((el) => el.getAnimations().map((motion) => motion.finished))),
+    )
+
+  await page.getByRole('button', { name: 'Pausar pedidos' }).click()
+  await expect(page.getByRole('dialog', { name: 'Pausar pedidos' })).toBeVisible()
+
+  const backdrop = page.locator('[data-motion="backdrop"]')
+  expect(await backdrop.boundingBox()).toEqual({ x: 0, y: 0, width: 1280, height: 800 })
+  const menu = await page.getByRole('complementary').boundingBox()
+  if (!menu) throw new Error('The menu is not drawn')
+  const covered = await backdrop.evaluate(
+    (element, [x, y]) => element.contains(document.elementFromPoint(x, y)),
+    [menu.x + menu.width / 2, menu.y + menu.height / 2],
+  )
+  expect(covered, 'the backdrop lies over the menu').toBe(true)
+})

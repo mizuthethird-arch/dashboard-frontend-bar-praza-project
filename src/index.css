@@ -119,7 +119,7 @@ html[data-sign-in]::view-transition-new(root) {
 }
 
 [data-motion='enter'] {
-  animation: panel-enter var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: panel-enter var(--panel-duration) cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
 
 /* Modals: the backdrop fades in and the panel rises into place. */
