@@ -68,16 +68,17 @@ export function Sidebar({
       <Link
         to={DASHBOARD_ROUTE}
         aria-label="Bar Praza, ir a Resumen"
-        className="block px-4 pt-[var(--sidebar-space)] text-naranja [font:var(--text-band-label)]"
+        className="block px-4 pt-[var(--sidebar-space)] text-center text-naranja [font:var(--text-band-label)]"
       >
         PRAZA
-        <small className="mt-1 block text-on-band [font:var(--text-caption)] tracking-[var(--wordmark-tracking)]">
+        <small className="mt-1 block pl-[var(--wordmark-tracking)] text-on-band [font:var(--text-caption)] tracking-[var(--wordmark-tracking)]">
           BAR
         </small>
       </Link>
+      {/* As high as a button: the border is not seen, it only takes the button's border width. */}
       {accepting !== undefined && (
         <p
-          className={`mx-4 mt-[var(--sidebar-space)] w-fit rounded-pill border-[length:var(--line-ui)] px-3 [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase ${
+          className={`mt-[var(--sidebar-space)] flex min-h-[var(--control-min-height)] flex-none items-center justify-center border-y-[length:var(--line-hair)] border-transparent py-4 [font:var(--text-caption)] tracking-[var(--caption-tracking)] uppercase ${
             accepting ? 'bg-olive text-paper' : 'bg-vino text-paper'
           }`}
         >
@@ -85,11 +86,7 @@ export function Sidebar({
         </p>
       )}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [--scrollbar-thumb:var(--on-band)] [--scrollbar-track:var(--band)]">
-        <nav
-          ref={nav}
-          aria-label="Principal"
-          className="mt-[var(--sidebar-space)] flex flex-col gap-[var(--sidebar-gap)]"
-        >
+        <nav ref={nav} aria-label="Principal" className="flex flex-col gap-[var(--sidebar-gap)]">
           {SECTIONS.map((section) => {
             const inSection = main.filter((item) => item.section === section)
             if (inSection.length === 0) return null

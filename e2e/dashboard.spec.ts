@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { meBody } from './me-body'
 import { ALL_PERMISSIONS } from '../src/features/dashboard/api/permissions'
 
@@ -128,4 +128,141 @@ test('the backdrop of a page dialog covers the whole window, the menu included',
     [menu.x + menu.width / 2, menu.y + menu.height / 2],
   )
   expect(covered, 'the backdrop lies over the menu').toBe(true)
+})
+
+/** The filled block around the order status inside `area`. */
+const statusBlock = (area: Locator) =>
+  area
+    .getByText(/pedidos (abiertos|pausados)/i)
+    .locator(
+      'xpath=ancestor-or-self::*[contains(@class,"bg-olive") or contains(@class,"bg-vino")][1]',
+    )
+
+async function boxOf(element: Locator) {
+  const box = await element.boundingBox()
+  if (!box) throw new Error('The element is not drawn')
+  return box
+}
+
+async function pauseOrders(page: Page) {
+  await page.getByRole('button', { name: 'Pausar pedidos' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Pausar pedidos' })
+  await dialog.getByRole('button', { name: '15 min' }).click()
+  await expect(dialog).toHaveCount(0)
+}
+
+/** The WCAG contrast of an element's text on its own fill, and on how many lines the text stands. */
+function textOf(element: Locator) {
+  return element.evaluate((block) => {
+    const luminance = (colour: string) => {
+      const [r, g, b] = (colour.match(/\d+(?:\.\d+)?/g) ?? []).map((channel) => {
+        const value = Number(channel) / 255
+        return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const { color, backgroundColor } = getComputedStyle(block)
+    const [dark, light] = [luminance(color), luminance(backgroundColor)].sort((a, b) => a - b)
+    const range = document.createRange()
+    range.selectNodeContents(block)
+    const tops = [...range.getClientRects()].map((rect) => Math.round(rect.top))
+    return { contrast: (light + 0.05) / (dark + 0.05), lines: new Set(tops).size }
+  })
+}
+
+test('the order status matches the button beside it, open and paused, in both themes', async ({
+  page,
+}) => {
+  for (const theme of ['day', 'night']) {
+    await page.addInitScript((value) => localStorage.setItem('praza-theme', value), theme)
+    for (const [width, height] of [
+      [1280, 800],
+      [390, 844],
+    ]) {
+      await openDashboard(page, width)
+      await page.setViewportSize({ width, height })
+      const status = statusBlock(page.locator('main'))
+
+      for (const state of ['open', 'paused']) {
+        if (state === 'paused') await pauseOrders(page)
+        const where = `${theme}, ${width} px, ${state}`
+        await expect(status, where).toContainText(state === 'open' ? /abiertos/i : /hasta \d/i)
+        const name = state === 'open' ? 'Pausar pedidos' : 'Reanudar pedidos'
+        const block = await boxOf(status)
+        const button = await boxOf(page.getByRole('button', { name }))
+
+        expect(Math.abs(block.height - button.height), `height: ${where}`).toBeLessThan(0.5)
+        // On the phone the button stands at the bottom of the page, not beside the status.
+        if (width >= 768) expect(Math.abs(block.y - button.y), `top: ${where}`).toBeLessThan(0.5)
+        const text = await textOf(status)
+        expect(text.lines, `lines: ${where}`).toBe(1)
+        expect(text.contrast, `contrast: ${where}`).toBeGreaterThanOrEqual(4.5)
+        expect(await sidewaysOverflow(page), where).toBeLessThanOrEqual(0)
+      }
+    }
+  }
+})
+
+/** The middle of the letters of each word of the wordmark, and how many entries of the menu are whole on screen. */
+function menuFacts(menu: Locator) {
+  return menu.evaluate((aside) => {
+    const range = document.createRange()
+    const words = ['PRAZA', 'BAR'].map((word) => {
+      const walker = document.createTreeWalker(aside, NodeFilter.SHOW_TEXT)
+      while (walker.nextNode()) {
+        if (walker.currentNode.textContent?.trim() !== word) continue
+        range.selectNodeContents(walker.currentNode)
+        const rect = range.getBoundingClientRect()
+        // The space after the last letter is not seen.
+        const { letterSpacing } = getComputedStyle(walker.currentNode.parentElement ?? aside)
+        return rect.left + (rect.width - (parseFloat(letterSpacing) || 0)) / 2
+      }
+      throw new Error(`The menu does not say ${word}`)
+    })
+    const whole = [...aside.querySelectorAll('nav a')].filter((entry) => {
+      const { top, bottom } = entry.getBoundingClientRect()
+      const box = entry.closest('.overflow-y-auto')?.getBoundingClientRect()
+      const from = Math.max(0, box?.top ?? 0)
+      const to = Math.min(innerHeight, box?.bottom ?? innerHeight)
+      return top >= from - 0.5 && bottom <= to + 0.5
+    })
+    return { words, whole: whole.length }
+  })
+}
+
+test('the menu starts with a centred wordmark and a status bar from edge to edge', async ({
+  page,
+}) => {
+  // The last number: the entries that were whole on screen before the status became a bar.
+  for (const [width, height, entries] of [
+    [1280, 800, 9],
+    [1440, 900, 10],
+    [390, 844, 9],
+  ]) {
+    await openDashboard(page, width)
+    await page.setViewportSize({ width, height })
+    const button = await boxOf(page.getByRole('button', { name: 'Pausar pedidos' }))
+    if (width < 768) {
+      await page.getByRole('button', { name: 'Menú', exact: true }).click()
+      await page
+        .locator('[data-motion="drawer-panel"]')
+        .evaluate((panel) => Promise.all(panel.getAnimations().map((motion) => motion.finished)))
+    }
+    const menu = page.getByRole('complementary')
+    const frame = await boxOf(menu)
+    const bar = await boxOf(statusBlock(menu))
+    const facts = await menuFacts(menu)
+    const where = `${width} px`
+
+    expect(Math.abs(bar.x), `left: ${where}`).toBeLessThan(0.5)
+    expect(Math.abs(bar.width - frame.width), `width: ${where}`).toBeLessThan(0.5)
+    // The phone page squeezes its button to the least height, and never shows it beside the bar.
+    const tolerance = width < 768 ? 2 : 0.5
+    expect(Math.abs(bar.height - button.height), `height: ${where}`).toBeLessThanOrEqual(tolerance)
+    for (const middle of facts.words) {
+      const off = Math.abs(middle - (frame.x + frame.width / 2))
+      expect(off, `wordmark: ${where}`).toBeLessThanOrEqual(1)
+    }
+    expect(facts.whole, `whole entries: ${where}`).toBeGreaterThanOrEqual(entries)
+  }
 })
