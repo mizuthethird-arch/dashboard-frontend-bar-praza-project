@@ -14,6 +14,7 @@ import {
   type MagicVerifyOutcome,
 } from './magic-link'
 import { readSession } from './session'
+import { startUse } from '../../shared/last-use'
 import { LOGIN_ROUTE, SECOND_FACTOR_ROUTE } from './routes'
 
 const IOS_BROWSER_MESSAGE =
@@ -62,8 +63,9 @@ export function MagicLinkRoute() {
         if (outcome.kind === 'network') {
           // The request may have gone through: /me says whether the sign-in took.
           const session = await readSession()
-          if (session) return goHome()
-          return setShown('unavailable')
+          if (!session) return setShown('unavailable')
+          startUse()
+          return goHome()
         }
         if (outcome.kind === 'second-factor') {
           return navigate(SECOND_FACTOR_ROUTE, { replace: true })
@@ -74,6 +76,7 @@ export function MagicLinkRoute() {
         if (outcome.kind === 'rate-limited') return setShown('rate-limited')
         return setShown('server')
       }
+      startUse()
       if (isIosBrowser()) return setShown('ios')
       const acknowledged = await announceLogin()
       if (acknowledged && (await fetchSessionCheck()).kind === 'in') return setShown('done')

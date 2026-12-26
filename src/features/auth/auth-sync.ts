@@ -3,6 +3,7 @@ import { send } from '../../shared/api/http'
 import { homeFor } from './magic-route'
 import { LOGIN_ROUTE, PROTECTED_ROUTES } from './routes'
 import { onSessionExpired } from '../../shared/api/session-expired'
+import { startUse } from '../../shared/last-use'
 
 /**
  * Keeps the sign-in state the same in every tab of the browser. A tab that changes the session
@@ -264,8 +265,9 @@ function openChannel(): BroadcastChannel | null {
  */
 let listening: BroadcastChannel | null = null
 
-/** Tells the other tabs that the session changed. Only the event name travels. */
+/** Tells the other tabs that the session changed. Only the event name travels. A sign-in here starts the time of use. */
 export function announceAuthEvent(type: AuthEvent): void {
+  if (type === 'login') startUse()
   if (listening) {
     listening.postMessage({ type })
     return
