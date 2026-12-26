@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { ApiError } from './api/client'
 import { HoursCard } from './HoursCard'
 
@@ -18,7 +19,7 @@ function card(overrides: Partial<Parameters<typeof HoursCard>[0]> = {}) {
     onRetrySettings: vi.fn(),
     ...overrides,
   }
-  render(<HoursCard {...props} />)
+  render(<HoursCard {...props} />, { wrapper: MemoryRouter })
   return props
 }
 
