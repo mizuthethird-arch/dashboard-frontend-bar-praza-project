@@ -33,6 +33,18 @@ describe('the mock dashboard client', () => {
     expect(paused.pause?.until).toBeNull()
   })
 
+  it('leaves the setting that accepts orders on during a pause, as the venue service does', async () => {
+    const api = createDashboardApi('mock')
+
+    const answers = [await api.pause('15m'), await api.venueStatus(), await api.resume()]
+
+    expect(answers.map(({ acceptingOrders, paused }) => ({ acceptingOrders, paused }))).toEqual([
+      { acceptingOrders: true, paused: true },
+      { acceptingOrders: true, paused: true },
+      { acceptingOrders: true, paused: false },
+    ])
+  })
+
   it('keeps an availability change and lists it in the products', async () => {
     const api = createDashboardApi('mock')
     const before = await api.products()

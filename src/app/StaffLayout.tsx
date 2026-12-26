@@ -3,7 +3,7 @@ import { Outlet, useLoaderData, useLocation } from 'react-router'
 import { DashboardServices } from '../features/dashboard/api/services'
 import { canOpen } from '../features/dashboard/nav'
 import { NoAccess } from '../features/dashboard/NoAccess'
-import { InsideStaffFrame } from '../features/dashboard/staff-frame'
+import { StaffFrameStatus, useOrderStatus } from '../features/dashboard/staff-frame'
 import { StaffFrame } from '../features/dashboard/StaffShell'
 import { useCompactLayout } from '../features/dashboard/use-compact'
 import { useLiveResource } from '../features/dashboard/use-live-resource'
@@ -17,12 +17,13 @@ export function StaffLayout() {
   const { api } = useContext(DashboardServices)
   const compact = useCompactLayout()
   const me = useLiveResource(() => api.me())
+  const status = useOrderStatus()
   const guard = useLoaderData() as { allowed?: boolean } | undefined
   // The guard answers for the page the visitor arrived on; after that the visitor's permissions decide.
   const allowed = me.data ? canOpen(pathname, me.data.permissions) : guard?.allowed !== false
 
   return (
-    <InsideStaffFrame value={true}>
+    <StaffFrameStatus value={status}>
       <StaffFrame current={pathname} me={me} compact={compact}>
         <div
           key={pathname}
@@ -32,6 +33,6 @@ export function StaffLayout() {
           {allowed ? <Outlet /> : <NoAccess />}
         </div>
       </StaffFrame>
-    </InsideStaffFrame>
+    </StaffFrameStatus>
   )
 }

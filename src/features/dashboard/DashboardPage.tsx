@@ -11,6 +11,7 @@ import { StaffShell } from './StaffShell'
 import { businessDateLabel } from './format'
 import { useResource } from './use-resource'
 import { useLiveResource } from './use-live-resource'
+import { useOrderStatus } from './staff-frame'
 import { useCompactLayout } from './use-compact'
 import type { Product } from './api/contracts'
 import { lowRatingText, type StreamEvent } from './console-stream'
@@ -64,7 +65,7 @@ export function DashboardPage() {
   const inFlight = useRef(new Set<string>())
 
   const me = useLiveResource(() => api.me())
-  const status = useResource(() => api.venueStatus())
+  const status = useOrderStatus()
   const orders = useResource(() => api.orders())
   const products = useResource(() => api.products(category), category)
   const hours = useResource(() => api.hours())

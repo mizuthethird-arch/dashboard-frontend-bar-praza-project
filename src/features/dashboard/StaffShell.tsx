@@ -9,8 +9,8 @@ import { keepFocusInside } from './focus-trap'
 import { useScrollLock } from './scroll-lock'
 import { Sidebar } from './Sidebar'
 import { DashboardServices } from './api/services'
-import { loadSidebarData } from './sidebar-data'
-import { InsideStaffFrame } from './staff-frame'
+import { loadSidebarCounts } from './sidebar-data'
+import { StaffFrameStatus, useOrderStatus } from './staff-frame'
 import { useResource } from './use-resource'
 import type { Me } from './api/contracts'
 import type { Resource } from './use-resource'
@@ -35,7 +35,7 @@ export function StaffShell({
   /** The permission the page needs, or a list of which one is enough. Without it the visitor sees "Sin acceso". */
   needs?: string | readonly string[]
 }) {
-  const insideFrame = useContext(InsideStaffFrame)
+  const insideFrame = useContext(StaffFrameStatus) !== undefined
   const needed = typeof needs === 'string' ? [needs] : needs
   const held = frame.me.data?.permissions
   const denied =
@@ -53,8 +53,9 @@ export function StaffFrame({ current, me, compact, children }: FrameProps) {
   const navigate = useNavigate()
   const { api } = useContext(DashboardServices)
   const permissions = me.data?.permissions
-  const { data: sidebarData, reload } = useResource(
-    () => (permissions ? loadSidebarData(api, permissions) : Promise.resolve(undefined)),
+  const status = useOrderStatus().data
+  const { data: counts, reload } = useResource(
+    () => (permissions ? loadSidebarCounts(api, permissions) : Promise.resolve(undefined)),
     permissions?.join(','),
   )
   const { pathname } = useLocation()
@@ -108,8 +109,8 @@ export function StaffFrame({ current, me, compact, children }: FrameProps) {
       current={current}
       me={me.data}
       meFailed={me.error !== undefined}
-      accepting={sidebarData?.accepting}
-      counts={sidebarData?.counts}
+      accepting={status && !status.paused}
+      counts={counts}
       onRetryMe={me.reload}
       onLogout={signOut}
     />

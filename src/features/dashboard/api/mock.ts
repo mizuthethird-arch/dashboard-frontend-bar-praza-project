@@ -190,7 +190,7 @@ export function createMockServer(options: MockOptions = {}) {
 
   function status() {
     return {
-      accepting_orders: pause === null,
+      accepting_orders: true,
       paused: pause !== null,
       pause,
       open_now: true,

@@ -47,6 +47,40 @@ describe('the data of one block', () => {
     expect(result.current.data).toBe('second')
   })
 
+  it('shows the answer of a reload also when the page updated the value meanwhile', async () => {
+    const next = deferred<string>()
+    let calls = 0
+    const { result } = renderHook(() =>
+      useResource(() => (calls++ === 0 ? Promise.resolve('first') : next.promise)),
+    )
+    await waitFor(() => expect(result.current.data).toBe('first'))
+
+    act(() => result.current.reload())
+    act(() => result.current.update('from the page'))
+    expect(result.current.data).toBe('from the page')
+    await act(async () => next.resolve('from the server'))
+
+    expect(result.current.data).toBe('from the server')
+  })
+
+  it('shows the answer for the new key also when the old one is updated meanwhile', async () => {
+    const answers = { old: Promise.resolve('old answer'), new: deferred<string>() }
+    const { result, rerender } = renderHook(
+      ({ id }: { id: 'old' | 'new' }) =>
+        useResource(() => (id === 'old' ? answers.old : answers.new.promise), id),
+      { initialProps: { id: 'old' } },
+    )
+    await waitFor(() => expect(result.current.data).toBe('old answer'))
+    const updateOld = result.current.update
+
+    rerender({ id: 'new' })
+    act(() => updateOld('old answer, changed'))
+    expect(result.current.data).toBeUndefined()
+    await act(async () => answers.new.resolve('new answer'))
+
+    expect(result.current.data).toBe('new answer')
+  })
+
   it('keeps the last good answer when a reload fails, and reports the failure', async () => {
     let calls = 0
     const { result } = renderHook(() =>
