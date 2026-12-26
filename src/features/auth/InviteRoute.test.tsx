@@ -15,6 +15,9 @@ import {
 const PASSWORD = 'Pulpo-a-feira-2026'
 
 beforeEach(() => {
+  // A finished sign-in leaves the time of the last use; the next case starts without it.
+  localStorage.clear()
+  sessionStorage.clear()
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
 })
 

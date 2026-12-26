@@ -1,6 +1,15 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test'
 import { meBody } from './me-body'
 
+/** After a sign-in the browser keeps the time of the last use, digits only, and nothing else. */
+const ONLY_LAST_USE = { local: [['bp-last-use', expect.stringMatching(/^\d+$/)]], session: [] }
+
+const browserStorage = (page: Page) =>
+  page.evaluate(() => ({
+    local: Object.entries(localStorage),
+    session: Object.entries(sessionStorage),
+  }))
+
 const PHONE = { width: 390, height: 844 }
 const SESSION = {
   user: { id: 'u-1', email: 'encargado@example.com', displayName: 'Encargado Test' },
@@ -781,7 +790,7 @@ test.describe('protected routes', () => {
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
 
-    expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0)
+    expect(await browserStorage(page)).toEqual(ONLY_LAST_USE)
     await page.reload()
 
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
@@ -1068,7 +1077,7 @@ test.describe('login API', () => {
     await expect(page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
 
     expect(await page.content()).not.toContain(SESSION.user.email)
-    expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0)
+    expect(await browserStorage(page)).toEqual(ONLY_LAST_USE)
     expect(await page.evaluate(() => document.cookie)).toBe('')
   })
 })

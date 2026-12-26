@@ -61,11 +61,11 @@ export function MagicLinkRoute() {
     const settle = async (outcome: MagicVerifyOutcome) => {
       if (!outcome.ok) {
         if (outcome.kind === 'network') {
-          // The request may have gone through: /me says whether the sign-in took.
+          // The request may have gone through: /me says whether the sign-in took. It may also be
+          // an older session, so this alone does not start the time of use.
           const session = await readSession()
-          if (!session) return setShown('unavailable')
-          startUse()
-          return goHome()
+          if (session) return goHome()
+          return setShown('unavailable')
         }
         if (outcome.kind === 'second-factor') {
           return navigate(SECOND_FACTOR_ROUTE, { replace: true })

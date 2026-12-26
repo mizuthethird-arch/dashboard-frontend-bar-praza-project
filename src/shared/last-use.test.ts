@@ -76,6 +76,16 @@ describe('whether the panel was used recently', () => {
     expect(wasUsedRecently()).toBe(false)
   })
 
+  it('is false with nothing stored, also when the clock stands in the first hours of 1970', () => {
+    vi.setSystemTime(HOUR)
+    expect(wasUsedRecently()).toBe(false)
+    noteUse()
+    expect(stored()).toBeNull()
+
+    startUse()
+    expect(wasUsedRecently()).toBe(true)
+  })
+
   it('is false when the storage throws, and nothing breaks the page', () => {
     startUse()
     expect(wasUsedRecently()).toBe(true)
@@ -144,6 +154,24 @@ describe('the watch over the page', () => {
     vi.advanceTimersByTime(HOUR)
     touch(type)
     expect(stored()).toBe(String(START + HOUR))
+  })
+
+  it('counts the press of a key, but not the key that stays down', () => {
+    const key = (repeat: boolean) =>
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', repeat, bubbles: true }))
+    startUse()
+    stopWatching = watchUse()
+    vi.advanceTimersByTime(HOUR)
+    key(false)
+    const pressed = String(START + HOUR)
+    expect(stored()).toBe(pressed)
+
+    for (let minute = 0; minute < 13 * 60; minute += 1) {
+      vi.advanceTimersByTime(MINUTE)
+      key(true)
+    }
+    expect(stored()).toBe(pressed)
+    expect(wasUsedRecently()).toBe(false)
   })
 
   it('writes at most once in 30 seconds, however often the page is touched', () => {

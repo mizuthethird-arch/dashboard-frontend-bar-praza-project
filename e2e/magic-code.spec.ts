@@ -134,13 +134,15 @@ test.describe('magic code', () => {
       const cacheNames = 'caches' in window ? await caches.keys() : []
       const everything = JSON.stringify({ ...localStorage, ...sessionStorage })
       return {
-        local: localStorage.length,
+        local: Object.entries(localStorage),
         session: sessionStorage.length,
         databases: databases.length,
         caches: cacheNames.length,
         leak: everything.includes('abc123') || everything.includes('123456'),
       }
     })
-    expect(stored).toEqual({ local: 0, session: 0, databases: 0, caches: 0, leak: false })
+    // After the sign-in only the time of the last use is kept, digits and nothing else.
+    const local = [['bp-last-use', expect.stringMatching(/^\d+$/)]]
+    expect(stored).toEqual({ local, session: 0, databases: 0, caches: 0, leak: false })
   })
 })

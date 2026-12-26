@@ -23,7 +23,8 @@ export function startUse(): void {
 /** True when the last use is less than 12 hours ago. False when it is unknown. */
 export function wasUsedRecently(): boolean {
   try {
-    const age = Date.now() - Number(localStorage.getItem(LAST_USE_KEY))
+    // Nothing stored or no number gives NaN, which is in neither limit.
+    const age = Date.now() - Number.parseInt(localStorage.getItem(LAST_USE_KEY) ?? '', 10)
     return age < LIMIT_MS && age >= -CLOCK_SLACK_MS
   } catch {
     return false
@@ -38,7 +39,9 @@ export function noteUse(): void {
 /** Notes the touches on this page, at most one every 30 seconds. Returns the stop. */
 export function watchUse(): () => void {
   let noted = 0
-  const onTouch = () => {
+  const onTouch = (event: Event) => {
+    // A key that stays down, such as with something lying on it, is no person at work.
+    if (event instanceof KeyboardEvent && event.repeat) return
     if (Math.abs(Date.now() - noted) < WRITE_EVERY_MS) return
     noted = Date.now()
     noteUse()

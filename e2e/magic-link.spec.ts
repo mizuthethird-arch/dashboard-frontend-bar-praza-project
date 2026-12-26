@@ -205,13 +205,15 @@ test.describe('magic link: the route', () => {
       const databases = indexedDB.databases ? await indexedDB.databases() : []
       const cacheNames = 'caches' in window ? await caches.keys() : []
       return {
-        local: localStorage.length,
+        local: Object.entries(localStorage),
         session: sessionStorage.length,
         databases: databases.length,
         caches: cacheNames.length,
         token: JSON.stringify({ ...localStorage, ...sessionStorage }).includes('abc123'),
       }
     })
-    expect(stored).toEqual({ local: 0, session: 0, databases: 0, caches: 0, token: false })
+    // After the sign-in only the time of the last use is kept, digits and nothing else.
+    const local = [['bp-last-use', expect.stringMatching(/^\d+$/)]]
+    expect(stored).toEqual({ local, session: 0, databases: 0, caches: 0, token: false })
   })
 })

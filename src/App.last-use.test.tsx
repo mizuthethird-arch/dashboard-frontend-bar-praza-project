@@ -21,8 +21,8 @@ const SESSION = {
 /** Each case runs on a later day, so nothing a module remembers from the last case reaches it. */
 let today = Date.parse('2026-12-26T08:00:00.000Z')
 let signedIn = false
-/** The connection breaks while a sign-in is on its way, once the API has opened the session or before. */
-let lostAnswer: 'after the sign-in' | 'before the sign-in' | undefined
+/** The connection breaks while a sign-in is on its way: whoever was signed in before still is. */
+let connectionLost = false
 let meRequests = 0
 let channels: FakeChannel[] = []
 
@@ -69,7 +69,7 @@ function openMailLink() {
 
 beforeEach(() => {
   today += DAY
-  lostAnswer = undefined
+  connectionLost = false
   signedIn = false
   meRequests = 0
   channels = []
@@ -86,8 +86,8 @@ beforeEach(() => {
       }
       const signsIn = path.endsWith('/auth/login') || path.endsWith('/auth/magic-link/verify')
       if (signsIn && init?.method === 'POST') {
-        signedIn = lostAnswer !== 'before the sign-in'
-        if (lostAnswer) throw new TypeError('Failed to fetch')
+        if (connectionLost) throw new TypeError('Failed to fetch')
+        signedIn = true
         return Response.json(SESSION)
       }
       return new Response(null, { status: 404 })
@@ -152,16 +152,17 @@ describe('the time of the last use in the panel', () => {
     expect(stored()).toBe(String(today))
   })
 
-  it('starts again when the answer to the link is lost but the visitor is signed in', async () => {
-    lostAnswer = 'after the sign-in'
-    lastUsed(3 * DAY)
+  it('stays old when the answer to the link is lost and an older session is still open', async () => {
+    signedIn = true
+    connectionLost = true
+    const old = lastUsed(12 * HOUR + 5 * MINUTE)
     const link = openMailLink()
     await waitFor(() => expect(link.state.location.pathname).toBe(DASHBOARD_ROUTE))
-    expect(stored()).toBe(String(today))
+    expect(stored()).toBe(old)
   })
 
   it('stays old when the answer to the link is lost and nobody is signed in', async () => {
-    lostAnswer = 'before the sign-in'
+    connectionLost = true
     const old = lastUsed(3 * DAY)
     const link = openMailLink()
     await screen.findByRole('button', { name: 'Volver al inicio de sesión' })
