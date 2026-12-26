@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { HOURS_ROUTE } from '../auth/routes'
 import type { Hours, Settings } from './api/contracts'
 import type { ApiError } from './api/client'
@@ -64,12 +65,12 @@ export function HoursCard({
           onRetry={onRetrySettings}
         />
       )}
-      <a
-        href={HOURS_ROUTE}
+      <Link
+        to={HOURS_ROUTE}
         className={`${ACTION} border-[length:var(--line-hair)] border-ink bg-paper shadow-block`}
       >
         Editar horario
-      </a>
+      </Link>
     </Block>
   )
 }

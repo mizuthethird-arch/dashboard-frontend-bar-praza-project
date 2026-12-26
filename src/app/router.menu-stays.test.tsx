@@ -9,6 +9,7 @@ import {
   CONSOLE_ROUTE,
   CUSTOMERS_ROUTE,
   DASHBOARD_ROUTE,
+  HOURS_ROUTE,
   KITCHEN_ROUTE,
   LOGIN_ROUTE,
   ORDERS_ROUTE,
@@ -280,6 +281,20 @@ describe('the menu on a page change', () => {
     expect(after !== null, 'the content plays the motion').toBe(true)
     expect(after !== before, 'the content sits in a fresh element').toBe(true)
     expect(menuNow().closest(ENTER) === null, 'the menu is outside the motion').toBe(true)
+  })
+})
+
+describe('a link inside a page', () => {
+  it('opens the hours from Resumen without loading the app again', async () => {
+    server.state.me = meBody({ permissions: ['hours.manage'] })
+    const { at } = open(DASHBOARD_ROUTE)
+    await menuShows('Ana Ruiz')
+    const menu = menuNow()
+
+    const reloads = fireEvent.click(screen.getByRole('link', { name: 'Editar horario' }))
+    expect(reloads, 'the browser loads the whole app again').toBe(false)
+    await at(HOURS_ROUTE)
+    expect(findMenu() === menu, 'the menu is the same element').toBe(true)
   })
 })
 
