@@ -1,3 +1,5 @@
+import { relative, sep } from 'node:path'
+
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -37,6 +39,15 @@ const pwa = VitePWA({
     ],
   },
 })
+
+// Every watched file is read again on each round, over the slow Windows mount. Only what the
+// page is built from is watched, so page requests do not wait behind docs, e2e or stray folders.
+const WATCHED = /^(src|public|index\.html|vite\.config\.ts|package\.json|tsconfig.*\.json|\.env.*)$/
+
+function isUnwatched(path: string) {
+  const [top] = relative(import.meta.dirname, path).split(sep)
+  return top !== '' && top !== '..' && !WATCHED.test(top)
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -85,7 +96,9 @@ export default defineConfig({
     watch: {
       // Source is bind-mounted from a Windows drive, where inotify events are unreliable.
       usePolling: true,
-      interval: 300,
+      interval: 2000,
+      binaryInterval: 2000,
+      ignored: isUnwatched,
     },
   },
 })

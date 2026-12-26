@@ -1,6 +1,11 @@
-@import 'tailwindcss';
+/* The files with class names are named here. The automatic search walks the whole project again
+   on every save, which takes up to 25 seconds on the Windows mount. */
+@import 'tailwindcss' source(none);
 @import './styles/fonts.css';
 @import './styles/tokens.css';
+
+@source './**/*.{ts,tsx}';
+@source not './**/*.test.{ts,tsx}';
 
 /* Every interactive control is clickable by pointer, links included. A disabled
    control keeps its own cursor so the state stays obvious. */
